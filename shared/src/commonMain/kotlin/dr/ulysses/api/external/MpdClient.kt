@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Kristine as a client of an MPD server, like `mpc`: it plays and browses MPD's library and follows MPD's one queue,
@@ -64,16 +65,25 @@ internal class MpdClient {
             queue = songs(command("playlistinfo"))
             onConnected()
             onWindow(window())
-            while (true) {
-                val changed =
-                    idleSocket.idle("idle player playlist database mixer options").mapTo(HashSet()) { it.second }
-                if ("database" in changed) {
-                    library = null
+            coroutineScope {
+                // MPD closes a connection unused for its connection_timeout, 60 s by default; one waiting in idle it spares
+                launch {
+                    while (true) {
+                        delay(30.seconds)
+                        command("ping")
+                    }
                 }
-                if ("playlist" in changed) {
-                    queue = songs(command("playlistinfo"))
+                while (true) {
+                    val changed =
+                        idleSocket.idle("idle player playlist database mixer options").mapTo(HashSet()) { it.second }
+                    if ("database" in changed) {
+                        library = null
+                    }
+                    if ("playlist" in changed) {
+                        queue = songs(command("playlistinfo"))
+                    }
+                    onWindow(window())
                 }
-                onWindow(window())
             }
         } finally {
             commands = null

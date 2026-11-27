@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
 
 data class ServerInfo(
     val port: Int,
@@ -150,19 +151,25 @@ object NetworkManager {
         )
     }
 
+    /**
+     * Ends the connection before, [job] when it was to MPD, so its end can't reset the next one.
+     */
+    private suspend fun endPrevious(job: Job?) {
+        endRequested = true
+        job?.cancelAndJoin()
+        client.disconnectAndWait()
+        endRequested = false
+        connectionError.value = null
+        certificateChange.value = null
+    }
+
     fun connect(
         address: String,
         port: Int,
     ) = scope.launch {
-        // The connection before ends first, so its end can't reset this one
-        endRequested = true
-        mpdJob?.cancelAndJoin()
-        client.disconnectAndWait()
-        endRequested = false
-        connectionError.value = null
+        endPrevious(mpdJob)
         serverType.value = ServerType.Kristine
         currentServer.value = address to port
-        certificateChange.value = null
         client.connect(
             address = address,
             port = port,
@@ -233,43 +240,52 @@ object NetworkManager {
     ) {
         val previous = mpdJob
         mpdJob = scope.launch {
-            // The connection before ends first, so its end can't reset this one
-            endRequested = true
-            previous?.cancelAndJoin()
-            client.disconnectAndWait()
-            endRequested = false
-            connectionError.value = null
-            serverType.value = ServerType.Mpd
-            currentServer.value = address to port
-            certificateChange.value = null
-            try {
-                mpd.connect(
-                    address = address,
-                    port = port,
-                    password = password,
-                    onConnected = {
-                        isConnected.value = true
-                        Player.setRemote(true)
-                        rememberServer(
-                            RecentServer(
-                                address = address,
-                                port = port,
-                                type = ServerType.Mpd
+            endPrevious(previous)
+            // A connection that ended, e.g. when MPD restarted or the computer slept, is tried again until the user
+            // disconnects; a first one that fails is not
+            var wasConnected = false
+            while (true) {
+                serverType.value = ServerType.Mpd
+                currentServer.value = address to port
+                try {
+                    mpd.connect(
+                        address = address,
+                        port = port,
+                        password = password,
+                        onConnected = {
+                            wasConnected = true
+                            connectionError.value = null
+                            isConnected.value = true
+                            Player.setRemote(true)
+                            rememberServer(
+                                RecentServer(
+                                    address = address,
+                                    port = port,
+                                    type = ServerType.Mpd
+                                )
                             )
-                        )
-                    },
-                    onWindow = Player::onRemoteWindow
-                )
-            } catch (e: Exception) {
-                ensureActive()
-                Logger.e(e) { "MPD connection to $address:$port failed" }
-                connectionError.value = "The connection to $address failed: ${e.message ?: e::class.simpleName}"
-            } finally {
-                // Also when the server closes the connection, so the app falls back to its own library
-                isConnected.value = false
-                currentServer.value = null
-                serverType.value = ServerType.Kristine
-                Player.setRemote(false)
+                        },
+                        onWindow = Player::onRemoteWindow
+                    )
+                } catch (e: Exception) {
+                    ensureActive()
+                    Logger.e(e) { "MPD connection to $address:$port failed" }
+                    connectionError.value = if (wasConnected) {
+                        "The connection to $address ended, reconnecting"
+                    } else {
+                        "The connection to $address failed: ${e.message ?: e::class.simpleName}"
+                    }
+                } finally {
+                    // Also when the server closes the connection, so the app falls back to its own library
+                    isConnected.value = false
+                    currentServer.value = null
+                    serverType.value = ServerType.Kristine
+                    Player.setRemote(false)
+                }
+                if (!wasConnected) {
+                    break
+                }
+                delay(5.seconds)
             }
         }
     }
