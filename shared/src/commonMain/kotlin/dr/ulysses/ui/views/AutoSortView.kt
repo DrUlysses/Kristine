@@ -28,13 +28,19 @@ const val AUTO_SORT = "Auto-sort"
 fun AutoSortView() {
     val state by AutoSort.state.collectAsState()
     // By path: unchecking is the exception
-    var unchecked by remember { mutableStateOf(emptySet<String>()) }
+    var unchecked by remember {
+        mutableStateOf(emptySet<String>())
+    }
     LaunchedEffect(Unit) {
         AutoSort.start()
     }
     // Once per change: the confidence rules run over every match
-    val proposals = remember(state.matches) { state.proposals }
-    val selected = proposals.filter { it.song.path !in unchecked }
+    val proposals = remember(state.matches) {
+        state.proposals
+    }
+    val selected = proposals.filter {
+        it.song.path !in unchecked
+    }
     val listState = rememberLazyListState()
 
     Column(
@@ -51,7 +57,9 @@ fun AutoSortView() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LinearProgressIndicator(
-                    progress = { state.checked / state.total.coerceAtLeast(1).toFloat() },
+                    progress = {
+                        state.checked / state.total.coerceAtLeast(1).toFloat()
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -65,7 +73,9 @@ fun AutoSortView() {
             val sorting = state.sorting
             Button(
                 enabled = selected.isNotEmpty() && sorting == null,
-                onClick = { AutoSort.sort(selected) }
+                onClick = {
+                    AutoSort.sort(selected)
+                }
             ) {
                 Text(
                     if (sorting != null) {
@@ -86,7 +96,9 @@ fun AutoSortView() {
             ) {
                 items(
                     items = proposals,
-                    key = { it.song.path }
+                    key = {
+                        it.song.path
+                    }
                 ) { proposal ->
                     val match = proposal.match
                     val isChecked = proposal.song.path !in unchecked

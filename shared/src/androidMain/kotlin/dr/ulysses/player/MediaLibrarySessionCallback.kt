@@ -32,8 +32,7 @@ internal fun Song.toMediaItem(mediaId: String = path): MediaItem = MediaItem.Bui
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .build()
-    )
-    .build()
+    ).build()
 
 /**
  * Serves the library to Android Auto, Bluetooth and other browsers:
@@ -65,10 +64,11 @@ open class MediaLibrarySessionCallback(context: Context) :
         MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
             .also { builder ->
                 customLayoutCommandButtons.forEach { commandButton ->
-                    commandButton.sessionCommand?.let { builder.add(it) }
+                    commandButton.sessionCommand?.let {
+                        builder.add(it)
+                    }
                 }
-            }
-            .build()
+            }.build()
 
     @UnstableApi
     val mediaPlayerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().build()
@@ -232,16 +232,26 @@ open class MediaLibrarySessionCallback(context: Context) :
         )
         val songs = when (kind) {
             SONGS -> library()
-            ARTIST -> library().filter { it.artist == name }
-            ALBUM -> library().filter { it.album == name }
+            ARTIST -> library().filter {
+                it.artist == name
+            }
+
+            ALBUM -> library().filter {
+                it.album == name
+            }
+
             PLAYLIST -> PlaylistRepository.getPlaylistSongs(name)
             SEARCH -> SongRepository.search(name)
             else -> return null
         }
-        return songs.filter { it.state != Song.State.NotDownloaded }
+        return songs.filter {
+            it.state != Song.State.NotDownloaded
+        }
     }
 
-    private suspend fun library() = SongRepository.getAllSongs().sortedBy { it.title.lowercase() }
+    private suspend fun library() = SongRepository.getAllSongs().sortedBy {
+        it.title.lowercase()
+    }
 
     override fun onAddMediaItems(
         mediaSession: MediaSession,
@@ -261,14 +271,20 @@ open class MediaLibrarySessionCallback(context: Context) :
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         // A song picked while browsing, or a voice request ("play …"), starts its whole folder
         val picked = mediaItems.singleOrNull()?.let { item ->
-            item.requestMetadata.searchQuery?.let { "$SEARCH$SEP$it$PLAY" } ?: item.mediaId.takeIf { PLAY in it }
+            item.requestMetadata.searchQuery?.let {
+                "$SEARCH$SEP$it$PLAY"
+            } ?: item.mediaId.takeIf {
+                PLAY in it
+            }
         } ?: return Futures.immediateFuture(
             MediaSession.MediaItemsWithStartPosition(resolveMediaItems(mediaItems), startIndex, startPositionMs)
         )
         return future {
             val parentId = picked.substringBefore(PLAY)
             val songs = songsOf(parentId).orEmpty()
-            val index = songs.indexOfFirst { it.path == picked.substringAfter(PLAY) }.coerceAtLeast(0)
+            val index = songs.indexOfFirst {
+                it.path == picked.substringAfter(PLAY)
+            }.coerceAtLeast(0)
             // The app shows what the device now plays
             withContext(Dispatchers.Main) {
                 Player.onQueueSetByDevice(
@@ -279,7 +295,9 @@ open class MediaLibrarySessionCallback(context: Context) :
                     trackNum = index
                 )
             }
-            MediaSession.MediaItemsWithStartPosition(songs.map { it.toMediaItem() }, index, 0)
+            MediaSession.MediaItemsWithStartPosition(songs.map {
+                it.toMediaItem()
+            }, index, 0)
         }
     }
 
@@ -321,7 +339,9 @@ open class MediaLibrarySessionCallback(context: Context) :
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        val mediaItems = Player.state.currentPlaylist.songs.map { it.toMediaItem() }
+        val mediaItems = Player.state.currentPlaylist.songs.map {
+            it.toMediaItem()
+        }
         return Futures.immediateFuture(
             MediaSession.MediaItemsWithStartPosition(mediaItems, Player.state.currentTrackNum, 0)
         )
@@ -330,12 +350,18 @@ open class MediaLibrarySessionCallback(context: Context) :
     // Callbacks run on the main thread; their database reads move off it
     private fun <T> future(block: suspend () -> T): ListenableFuture<T> = SettableFuture.create<T>().also { result ->
         scope.launch {
-            runCatching { block() }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .fold(
-                    onSuccess = { result.set(it) },
-                    onFailure = { result.setException(it) }
-                )
+            runCatching {
+                block()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+            }.fold(
+                onSuccess = {
+                    result.set(it)
+                },
+                onFailure = {
+                    result.setException(it)
+                }
+            )
         }
     }
 
@@ -351,8 +377,7 @@ open class MediaLibrarySessionCallback(context: Context) :
                 .setIsPlayable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                 .build()
-        )
-        .build()
+        ).build()
 
     private fun List<MediaItem>.page(
         page: Int,

@@ -59,7 +59,11 @@ internal class MpdClient {
                 idleSocket.command("password ${quote(password)}")
             }
             // Pictures in a few large chunks instead of many 8 KiB ones; servers before 0.22.4 don't know it
-            runCatching { commandSocket.command("binarylimit 1048576") }.onFailure { currentCoroutineContext().ensureActive() }
+            runCatching {
+                commandSocket.command("binarylimit 1048576")
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+            }
             commands = commandSocket
             library = null
             queue = songs(command("playlistinfo"))
@@ -75,7 +79,9 @@ internal class MpdClient {
                 }
                 while (true) {
                     val changed =
-                        idleSocket.idle("idle player playlist database mixer options").mapTo(HashSet()) { it.second }
+                        idleSocket.idle("idle player playlist database mixer options").mapTo(HashSet()) {
+                            it.second
+                        }
                     if ("database" in changed) {
                         library = null
                     }
@@ -98,7 +104,9 @@ internal class MpdClient {
                 play(command)
             } catch (e: Exception) {
                 ensureActive()
-                Logger.e(e) { "MPD: ${command::class.simpleName} failed" }
+                Logger.e(e) {
+                    "MPD: ${command::class.simpleName} failed"
+                }
             }
         }
     }
@@ -109,13 +117,17 @@ internal class MpdClient {
             is SetPlaylistCommand -> commandList(
                 buildList {
                     add("clear")
-                    command.songs.mapTo(this) { "add ${quote(it.path)}" }
+                    command.songs.mapTo(this) {
+                        "add ${quote(it.path)}"
+                    }
                     add("play ${command.currentSongIndex}")
                 }
             )
 
             is PlaySongCommand -> {
-                val position = queue.indexOfFirst { it.path == command.song.path }
+                val position = queue.indexOfFirst {
+                    it.path == command.song.path
+                }
                 if (position >= 0) {
                     command("play $position")
                 } else {
@@ -165,7 +177,9 @@ internal class MpdClient {
 
         LibraryRoutes.SONG_BY_PATH -> {
             val path = Json.decodeFromString<String>(body)
-            Json.encodeToString(library().find { it.path == path })
+            Json.encodeToString(library().find {
+                it.path == path
+            })
         }
 
         LibraryRoutes.SONGS_SEARCH -> {
@@ -206,12 +220,21 @@ internal class MpdClient {
             val request = Json.decodeFromString<PlaylistSaveRequest>(body)
             val name = request.playlist.name
             // playlistadd would add to the other playlist of that name
-            if (name != request.oldName && playlists().any { it.name == name }) {
+            if (
+                name != request.oldName &&
+                playlists().any {
+                    it.name == name
+                }
+            ) {
                 throw MpdException("A playlist named $name exists")
             }
             commandList(
-                listOfNotNull(request.oldName?.let { "rm ${quote(it)}" }) +
-                        request.playlist.songs.map { "playlistadd ${quote(name)} ${quote(it.path)}" }
+                listOfNotNull(request.oldName?.let {
+                    "rm ${quote(it)}"
+                }) +
+                        request.playlist.songs.map {
+                            "playlistadd ${quote(name)} ${quote(it.path)}"
+                        }
             )
             Json.encodeToString(Unit)
         }
@@ -242,7 +265,9 @@ internal class MpdClient {
         var data = ByteArray(0)
         do {
             val (pairs, bytes) = try {
-                lock.withLock { connected().binary("$command ${quote(path)} ${data.size}") }
+                lock.withLock {
+                    connected().binary("$command ${quote(path)} ${data.size}")
+                }
             } catch (_: MpdException) {
                 // No such picture
                 return null
@@ -263,12 +288,18 @@ internal class MpdClient {
         return QueueWindowUpdate(
             current = position?.let(queue::getOrNull),
             next = status["nextsong"]?.toIntOrNull()?.let(queue::getOrNull),
-            previous = position?.let { queue.getOrNull(it - 1) },
+            previous = position?.let {
+                queue.getOrNull(it - 1)
+            },
             isPlaying = playState == "play",
             queue = queue,
             position = status["elapsed"]?.toDoubleOrNull()?.toInt(),
             // -1 where MPD has no mixer to set
-            volume = status["volume"]?.toIntOrNull()?.takeIf { it >= 0 }?.let { it / 100f },
+            volume = status["volume"]?.toIntOrNull()?.takeIf {
+                it >= 0
+            }?.let {
+                it / 100f
+            },
             shuffle = status["random"] == "1",
             repeatMode = when {
                 status["repeat"] != "1" -> RepeatMode.None
@@ -278,12 +309,20 @@ internal class MpdClient {
         )
     }
 
-    private suspend fun library() = library ?: songs(command("listallinfo")).also { library = it }
+    private suspend fun library() = library ?: songs(command("listallinfo")).also {
+        library = it
+    }
 
     private suspend fun playlists() =
-        command("listplaylists").filter { it.first == "playlist" }.map { Playlist(name = it.second) }
+        command("listplaylists").filter {
+            it.first == "playlist"
+        }.map {
+            Playlist(name = it.second)
+        }
 
-    private suspend fun command(line: String) = lock.withLock { connected().command(line) }
+    private suspend fun command(line: String) = lock.withLock {
+        connected().command(line)
+    }
 
     // One answer for all of [lines], which MPD runs in order and stops at the first failing one
     private suspend fun commandList(lines: List<String>) = command(

@@ -88,8 +88,7 @@ class KeepAliveService : Service() {
                 packageManager.getLaunchIntentForPackage(packageName),
                 PendingIntent.FLAG_IMMUTABLE
             )
-        )
-        .build()
+        ).build()
 
     companion object {
         private const val NOTIFICATION_ID = 229
@@ -106,10 +105,16 @@ class KeepAliveService : Service() {
             NetworkManager.currentServer,
             BackgroundTasks.running
         ) { server, tasks ->
-            (listOfNotNull(server?.let { "Connected to ${it.first}" }) + tasks.map { it.text })
-                .joinToString(" · ")
-                .ifEmpty { null }
-                .also { current = it }
+            (listOfNotNull(server?.let {
+                "Connected to ${it.first}"
+            }) + tasks.map {
+                it.text
+            }).joinToString(" · ")
+                .ifEmpty {
+                    null
+                }.also {
+                    current = it
+                }
         }.distinctUntilChanged()
 
         /**
@@ -117,7 +122,11 @@ class KeepAliveService : Service() {
          */
         fun watch(context: Context) {
             MainScope().launch {
-                reasons().map { it != null }.distinctUntilChanged().filter { it }.collect {
+                reasons().map {
+                    it != null
+                }.distinctUntilChanged().filter {
+                    it
+                }.collect {
                     runCatching {
                         ContextCompat.startForegroundService(
                             context,
@@ -125,7 +134,11 @@ class KeepAliveService : Service() {
                         )
                     }
                         // Not allowed from the background (Android 12+): the reason came up without the user
-                        .onFailure { Logger.w(it) { "Couldn't keep the app running in the background" } }
+                        .onFailure {
+                            Logger.w(it) {
+                                "Couldn't keep the app running in the background"
+                            }
+                        }
                 }
             }
         }

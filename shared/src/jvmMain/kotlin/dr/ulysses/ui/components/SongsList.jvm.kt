@@ -47,9 +47,15 @@ actual fun SongsList(
         )
     }
 
-    var draggedIndex by remember { mutableStateOf<Int?>(null) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
-    var rememberedSongs by remember { mutableStateOf(emptyList<Song>()) }
+    var draggedIndex by remember {
+        mutableStateOf<Int?>(null)
+    }
+    var dragOffset by remember {
+        mutableStateOf(Offset.Zero)
+    }
+    var rememberedSongs by remember {
+        mutableStateOf(emptyList<Song>())
+    }
     rememberedSongs = songs
 
     Box(
@@ -70,7 +76,9 @@ actual fun SongsList(
                     items = rememberedSongs
                 ) { index, song ->
                     val isDragging = draggedIndex == index
-                    var image: ByteArray? by remember { mutableStateOf(song.artwork) }
+                    var image: ByteArray? by remember {
+                        mutableStateOf(song.artwork)
+                    }
                     if (image == null) {
                         LaunchedEffect(song.path) {
                             image = MainViewModel.artwork(song.path)
@@ -90,7 +98,9 @@ actual fun SongsList(
                                             )
                                         )
                                     }
-                                }.onFailure { currentCoroutineContext().ensureActive() }
+                                }.onFailure {
+                                    currentCoroutineContext().ensureActive()
+                                }
                             }
                         }
                     }
@@ -106,7 +116,9 @@ actual fun SongsList(
                                 action(song)
                             }
                         },
-                        onClick = { onClick(song) },
+                        onClick = {
+                            onClick(song)
+                        },
                         modifier = if (!rearrangeable) {
                             Modifier
                         } else {
@@ -120,8 +132,7 @@ actual fun SongsList(
                                         Color.DarkGray
                                     },
                                     shape = RoundedCornerShape(8.dp)
-                                )
-                                .padding(8.dp)
+                                ).padding(8.dp)
                                 .offset {
                                     if (isDragging) {
                                         IntOffset(
@@ -134,10 +145,11 @@ actual fun SongsList(
                                             y = 0
                                         )
                                     }
-                                }
-                                .pointerInput(Unit) {
+                                }.pointerInput(Unit) {
                                     detectDragGestures(
-                                        onDragStart = { draggedIndex = index },
+                                        onDragStart = {
+                                            draggedIndex = index
+                                        },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             dragOffset += Offset(

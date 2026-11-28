@@ -30,12 +30,20 @@ const val SYNC = "Sync"
 fun SyncView() {
     val state by Sync.state.collectAsState()
     // By path: downloads can be large, so nothing is checked at first
-    var checked by remember { mutableStateOf(emptySet<String>()) }
+    var checked by remember {
+        mutableStateOf(emptySet<String>())
+    }
     LaunchedEffect(Unit) {
         Sync.compare()
     }
     val missing = remember(state.missing) {
-        state.missing.sortedWith(compareBy({ artistOf(it).lowercase() }, { albumOf(it)?.lowercase() }, { it.title }))
+        state.missing.sortedWith(compareBy({
+            artistOf(it).lowercase()
+        }, {
+            albumOf(it)?.lowercase()
+        }, {
+            it.title
+        }))
     }
     val isIdle = state.step == null
     val listState = rememberLazyListState()
@@ -58,7 +66,9 @@ fun SyncView() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LinearProgressIndicator(
-                    progress = { state.done / state.total.coerceAtLeast(1).toFloat() },
+                    progress = {
+                        state.done / state.total.coerceAtLeast(1).toFloat()
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -80,7 +90,11 @@ fun SyncView() {
                 ) {
                     Button(
                         enabled = isIdle && (state.toSort.isNotEmpty() || checked.isNotEmpty()),
-                        onClick = { Sync.sync(missing.filter { it.path in checked }) }
+                        onClick = {
+                            Sync.sync(missing.filter {
+                                it.path in checked
+                            })
+                        }
                     ) {
                         Text("Sync")
                     }
@@ -90,7 +104,9 @@ fun SyncView() {
                             checked = if (checked.size == missing.size) {
                                 emptySet()
                             } else {
-                                missing.mapTo(HashSet()) { it.path }
+                                missing.mapTo(HashSet()) {
+                                    it.path
+                                }
                             }
                         }
                     ) {
@@ -115,7 +131,9 @@ fun SyncView() {
             ) {
                 items(
                     items = missing,
-                    key = { it.path }
+                    key = {
+                        it.path
+                    }
                 ) { song ->
                     val isChecked = song.path in checked
                     ListItem(

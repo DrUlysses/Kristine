@@ -47,7 +47,9 @@ fun Main() {
     )
     val pagerState = rememberPagerState(
         initialPage = 1
-    ) { tabs.size }
+    ) {
+        tabs.size
+    }
     val searchText = stringResource(Res.string.search)
     val addPlaylistText = stringResource(Res.string.add_playlist)
     val manageUnsortedText = stringResource(Res.string.manage_unsorted)
@@ -56,7 +58,9 @@ fun Main() {
     val refreshSongsText = stringResource(Res.string.refresh_songs)
     val settingsText = stringResource(Res.string.settings)
     val searchTooltip = stringResource(Res.string.search_tooltip)
-    val permissionsGranted = rememberSaveable { mutableStateOf(false) }
+    val permissionsGranted = rememberSaveable {
+        mutableStateOf(false)
+    }
     val scope = rememberCoroutineScope()
     // Read in composition; lambdas that run later read MainViewModel.state for the current value
     val state = MainViewModel.state
@@ -66,11 +70,15 @@ fun Main() {
     val playlistsListState = rememberLazyListState()
 
     val navStack = rememberNavBackStack(config, Songs)
-    var pendingRoutes by remember { mutableStateOf(emptyList<NavKey>()) }
+    var pendingRoutes by remember {
+        mutableStateOf(emptyList<NavKey>())
+    }
 
     PermissionsAlert(
         permissionsGranted = permissionsGranted.value,
-        onPermissionsChange = { permissionsGranted.value = it }
+        onPermissionsChange = {
+            permissionsGranted.value = it
+        }
     )
 
     // The NavDisplay is only composed while a title is shown, so navigation waits for it
@@ -154,7 +162,9 @@ fun Main() {
             return
         }
         MainViewModel.closeDetail()
-        scope.launch { pagerState.scrollToPage(MainViewModel.state.previousTabIndex) }
+        scope.launch {
+            pagerState.scrollToPage(MainViewModel.state.previousTabIndex)
+        }
         // Tags edited there show up in the lists, like after "Refresh songs"
         if (leaving == ManageSong || leaving == ManageUnsortedList) {
             MainViewModel.scanLibrary()
@@ -184,8 +194,12 @@ fun Main() {
     NetworkManager.connectionError.collectAsState().value?.let { error ->
         AlertDialog(
             onDismissRequest = NetworkManager::dismissConnectionError,
-            title = { Text("Disconnected") },
-            text = { Text(error) },
+            title = {
+                Text("Disconnected")
+            },
+            text = {
+                Text(error)
+            },
             confirmButton = {
                 TextButton(
                     onClick = NetworkManager::dismissConnectionError
@@ -250,7 +264,9 @@ fun Main() {
                     SettingsDropdownEntry(
                         text = task.text,
                         icon = Icons.Default.Sync,
-                        onClick = { openTask(task.screen) }
+                        onClick = {
+                            openTask(task.screen)
+                        }
                     )
                 }
             )
@@ -269,16 +285,24 @@ fun Main() {
                         onBack = ::close,
                         entryProvider = entryProvider {
                             entry<Artists> {
-                                LaunchedEffect(Unit) { pagerState.scrollToPage(0) }
+                                LaunchedEffect(Unit) {
+                                    pagerState.scrollToPage(0)
+                                }
                             }
                             entry<Songs> {
-                                LaunchedEffect(Unit) { pagerState.scrollToPage(1) }
+                                LaunchedEffect(Unit) {
+                                    pagerState.scrollToPage(1)
+                                }
                             }
                             entry<Albums> {
-                                LaunchedEffect(Unit) { pagerState.scrollToPage(2) }
+                                LaunchedEffect(Unit) {
+                                    pagerState.scrollToPage(2)
+                                }
                             }
                             entry<Playlists> {
-                                LaunchedEffect(Unit) { pagerState.scrollToPage(3) }
+                                LaunchedEffect(Unit) {
+                                    pagerState.scrollToPage(3)
+                                }
                             }
                             entry<ArtistSongs> {
                                 ArtistView(
@@ -294,7 +318,9 @@ fun Main() {
                                 )
                             }
                             entry<PlaylistSongs> {
-                                var songs by remember { mutableStateOf(emptyList<Song>()) }
+                                var songs by remember {
+                                    mutableStateOf(emptyList<Song>())
+                                }
                                 LaunchedEffect(state.currentPlaylist.name) {
                                     songs = MainViewModel.playlistSongs(state.currentPlaylist.name)
                                 }
@@ -319,7 +345,9 @@ fun Main() {
                                     } else {
                                         { song ->
                                             IconButton(
-                                                onClick = { Player.onRemoveFromQueueCommand(song) }
+                                                onClick = {
+                                                    Player.onRemoveFromQueueCommand(song)
+                                                }
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.RemoveCircleOutline,
@@ -339,7 +367,9 @@ fun Main() {
                                         navStack.add(PlaylistSongs)
                                     },
                                     onQueryChanged = { query ->
-                                        MainViewModel.setTopBarText(query.ifEmpty { searchText })
+                                        MainViewModel.setTopBarText(query.ifEmpty {
+                                            searchText
+                                        })
                                     }
                                 )
                             }
@@ -350,9 +380,14 @@ fun Main() {
                                     onDelete = key.originalName?.let { name ->
                                         {
                                             scope.launch {
-                                                runCatching { PlaylistRepository.delete(name) }
-                                                    .onFailure { currentCoroutineContext().ensureActive() }
-                                                    .onFailure { Logger.e(it) { "Deleting playlist $name failed" } }
+                                                runCatching {
+                                                    PlaylistRepository.delete(name)
+                                                }.onFailure {
+                                                    currentCoroutineContext().ensureActive()
+                                                    Logger.e(it) {
+                                                        "Deleting playlist $name failed"
+                                                    }
+                                                }
                                                 MainViewModel.loadPlaylists()
                                                 // Its page goes too: back to the list
                                                 navStack.removeLastOrNull()
@@ -363,7 +398,9 @@ fun Main() {
                                 )
                             }
                             entry<ManageUnsortedList> {
-                                var unsortedSongs by remember { mutableStateOf<List<Song>?>(null) }
+                                var unsortedSongs by remember {
+                                    mutableStateOf<List<Song>?>(null)
+                                }
                                 // Also after returning from Duplicates, which may have removed some
                                 LaunchedEffect(Unit) {
                                     unsortedSongs = SongRepository.getByNotState(Song.State.Sorted)
@@ -403,14 +440,23 @@ fun Main() {
                                 MergeNamesView()
                             }
                             entry<ManageSong> {
-                                var unsortedSongs by remember { mutableStateOf(emptyList<Song>()) }
+                                var unsortedSongs by remember {
+                                    mutableStateOf(emptyList<Song>())
+                                }
                                 LaunchedEffect(Unit) {
                                     val opened = MainViewModel.state.selectedSong
                                     // Only songs with their file; the others wait in Missing files
                                     val unsorted = SongRepository.getByNotState(Song.State.Sorted)
-                                        .filter { it.state != Song.State.NotDownloaded }
+                                        .filter {
+                                            it.state != Song.State.NotDownloaded
+                                        }
                                     // A song opened from the player may be sorted already: it comes first, then the unsorted ones
-                                    unsortedSongs = if (opened == null || unsorted.any { it.path == opened.path }) {
+                                    unsortedSongs = if (
+                                        opened == null ||
+                                        unsorted.any {
+                                            it.path == opened.path
+                                        }
+                                    ) {
                                         unsorted
                                     } else {
                                         listOf(opened) + unsorted
@@ -418,7 +464,9 @@ fun Main() {
                                 }
                                 val currentSong = state.selectedSong
                                 // By path: the selected song is a draft whose title/artist may differ from the list's copy
-                                val currentSongIndex = unsortedSongs.indexOfFirst { it.path == currentSong?.path }
+                                val currentSongIndex = unsortedSongs.indexOfFirst {
+                                    it.path == currentSong?.path
+                                }
 
                                 // Another song takes the screen, so the one being left leaves the queue if it plays
                                 fun showSong(index: Int) {
@@ -533,7 +581,9 @@ fun Main() {
                             }
 
                             3 -> {
-                                LaunchedEffect(Unit) { MainViewModel.loadPlaylists() }
+                                LaunchedEffect(Unit) {
+                                    MainViewModel.loadPlaylists()
+                                }
 
                                 if (state.isLoadingPlaylists) {
                                     LoadingIndicator()
@@ -542,13 +592,17 @@ fun Main() {
                                         playlists = state.currentPlaylists,
                                         listState = playlistsListState,
                                         initialLoad = !state.returningFromDetail,
-                                        onPlaylistsChanged = { MainViewModel.loadPlaylists() },
+                                        onPlaylistsChanged = {
+                                            MainViewModel.loadPlaylists()
+                                        },
                                         onQueueClicked = {
                                             open(
                                                 title = CURRENT_QUEUE,
                                                 route = CurrentQueue
                                             )
-                                        }.takeIf { Player.state.currentPlaylist.songs.isNotEmpty() },
+                                        }.takeIf {
+                                            Player.state.currentPlaylist.songs.isNotEmpty()
+                                        },
                                         onPlaylistClicked = { playlist ->
                                             MainViewModel.setCurrentPlaylist(playlist)
                                             open(
@@ -626,19 +680,22 @@ fun Main() {
                                         playlist = playlist,
                                         oldName = route.originalName
                                     )
-                                }
-                                    .onFailure { currentCoroutineContext().ensureActive() }
-                                    .onSuccess {
-                                        MainViewModel.loadPlaylists()
-                                        if (route.originalName == null) {
-                                            close()
-                                        } else {
-                                            // Back to the playlist's page, under its new name
-                                            navStack.removeLastOrNull()
-                                            MainViewModel.setTopBarText(playlist.name)
-                                        }
+                                }.onFailure {
+                                    currentCoroutineContext().ensureActive()
+                                }.onSuccess {
+                                    MainViewModel.loadPlaylists()
+                                    if (route.originalName == null) {
+                                        close()
+                                    } else {
+                                        // Back to the playlist's page, under its new name
+                                        navStack.removeLastOrNull()
+                                        MainViewModel.setTopBarText(playlist.name)
                                     }
-                                    .onFailure { Logger.e(it) { "Saving playlist ${playlist.name} failed" } }
+                                }.onFailure {
+                                    Logger.e(it) {
+                                        "Saving playlist ${playlist.name} failed"
+                                    }
+                                }
                             }
                         }
                     ) {
@@ -652,7 +709,9 @@ fun Main() {
                     FloatingActionButton(
                         onClick = {
                             scope.launch {
-                                MainViewModel.state.selectedSong?.let { MainViewModel.saveSong(it) }
+                                MainViewModel.state.selectedSong?.let {
+                                    MainViewModel.saveSong(it)
+                                }
                                 MainViewModel.setSelectedSong(null)
                                 close()
                             }

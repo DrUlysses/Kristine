@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dr.ulysses.entities.FileChanges
 import dr.ulysses.inject.initKoin
 import dr.ulysses.network.KeepAliveService
 import dr.ulysses.network.NetworkManager
@@ -28,6 +29,9 @@ class AppActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        FileChanges.attach(this)
+        setContent {
+            App()
+        }
     }
 }

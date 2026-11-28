@@ -43,15 +43,18 @@ fun Connections(onSync: () -> Unit) {
 
     // What another device needs to connect here, copied right away; null where this device runs no server
     val ownServer = localServer.addresses.firstOrNull()
-        ?.takeIf { localServer.fingerprint != null }
-        ?.let {
+        ?.takeIf {
+            localServer.fingerprint != null
+        }?.let {
             serverText(
                 address = it,
                 port = localServer.port
             )
         }
     LaunchedEffect(ownServer) {
-        ownServer?.let { clipboard.setClipEntry(it.toClipEntry()) }
+        ownServer?.let {
+            clipboard.setClipEntry(it.toClipEntry())
+        }
     }
 
     Column(
@@ -86,7 +89,9 @@ fun Connections(onSync: () -> Unit) {
         if (ownServer != null) {
             NearbyServers(
                 // This device hears its own announcements too, also over loopback
-                servers = discoveredServers.filterKeys { it !in localServer.addresses && !it.startsWith("127.") },
+                servers = discoveredServers.filterKeys {
+                    it !in localServer.addresses && !it.startsWith("127.")
+                },
                 currentServer = currentServer
             )
             OwnServerCard(
@@ -118,23 +123,39 @@ private fun parseServer(
         delimiter = ':',
         missingDelimiterValue = ""
     )
-    if (address.isEmpty() || address.any { it.isWhitespace() }) {
+    if (
+        address.isEmpty() ||
+        address.any {
+            it.isWhitespace()
+        }
+    ) {
         return null
     }
     val port = if (portText.isEmpty()) {
         defaultPort
     } else {
-        portText.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+        portText.toIntOrNull()?.takeIf {
+            it in 1..65535
+        } ?: return null
     }
     return address to port
 }
 
 @Composable
 private fun ConnectField() {
-    var text by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(ServerType.Kristine) }
-    var password by remember { mutableStateOf("") }
-    var isInvalid by remember { mutableStateOf(false) }
+    var text by remember {
+        mutableStateOf("")
+    }
+    var type by remember {
+        mutableStateOf(ServerType.Kristine)
+    }
+    var password by remember {
+        mutableStateOf("")
+    }
+    var isInvalid by remember {
+        mutableStateOf(false)
+    }
+
     fun connect() {
         val server = parseServer(
             text = text,
@@ -168,7 +189,9 @@ private fun ConnectField() {
         ServerType.entries.forEachIndexed { index, entry ->
             SegmentedButton(
                 selected = type == entry,
-                onClick = { type = entry },
+                onClick = {
+                    type = entry
+                },
                 shape = SegmentedButtonDefaults.itemShape(
                     index = index,
                     count = ServerType.entries.size
@@ -184,7 +207,9 @@ private fun ConnectField() {
             text = it
             isInvalid = false
         },
-        label = { Text("Server address") },
+        label = {
+            Text("Server address")
+        },
         placeholder = {
             Text(
                 when (type) {
@@ -196,7 +221,9 @@ private fun ConnectField() {
         singleLine = true,
         isError = isInvalid,
         supportingText = if (isInvalid) {
-            { Text("Expected an address like 127.0.0.1, optionally with :port") }
+            {
+                Text("Expected an address like 127.0.0.1, optionally with :port")
+            }
         } else {
             null
         },
@@ -214,15 +241,21 @@ private fun ConnectField() {
             imeAction = ImeAction.Go
         ),
         keyboardActions = KeyboardActions(
-            onGo = { connect() }
+            onGo = {
+                connect()
+            }
         ),
         modifier = Modifier.fillMaxWidth()
     )
     if (type == ServerType.Mpd) {
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
-            label = { Text("Password (optional)") },
+            onValueChange = {
+                password = it
+            },
+            label = {
+                Text("Password (optional)")
+            },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
@@ -260,7 +293,9 @@ private fun RecentServers(currentServer: Pair<String, Int>?) {
                         )
                     )
                 },
-                supportingContent = { Text(server.type.label) },
+                supportingContent = {
+                    Text(server.type.label)
+                },
                 leadingContent = {
                     Icon(
                         imageVector = Icons.Filled.History,
@@ -501,7 +536,11 @@ private fun OwnServerCard(localServer: ServerInfo) {
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
-                        onClick = { scope.launch { clipboard.setClipEntry(text.toClipEntry()) } }
+                        onClick = {
+                            scope.launch {
+                                clipboard.setClipEntry(text.toClipEntry())
+                            }
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.Filled.ContentCopy,
@@ -554,7 +593,9 @@ private fun CertificateChangeCard(change: NetworkManager.CertificateChange) {
                     Text("Don't connect")
                 }
                 TextButton(
-                    onClick = { NetworkManager.trustChangedCertificate(change) }
+                    onClick = {
+                        NetworkManager.trustChangedCertificate(change)
+                    }
                 ) {
                     Text("Trust and connect")
                 }

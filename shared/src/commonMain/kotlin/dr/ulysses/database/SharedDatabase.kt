@@ -11,7 +11,9 @@ class SharedDatabase(
 
     suspend operator fun <R> invoke(block: suspend (Database) -> R): R {
         val db = mutex.withLock {
-            database ?: Database(driverFactory.createDriver("kristine.db")).also { database = it }
+            database ?: Database(driverFactory.createDriver("kristine.db")).also {
+                database = it
+            }
         }
         return block(db)
     }

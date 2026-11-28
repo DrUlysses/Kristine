@@ -11,6 +11,5 @@ actual suspend fun deleteSongFile(path: String): Boolean = withContext(Dispatche
     }.isSuccess
 }
 
-actual fun needsAllFilesAccess(): Boolean = false
-
-actual fun requestAllFilesAccess() = Unit
+// Desktop files have no owner app
+actual suspend fun allowChanges(paths: List<String>) = Unit

@@ -14,7 +14,9 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 internal val http = HttpClient()
-internal val json = Json { ignoreUnknownKeys = true }
+internal val json = Json {
+    ignoreUnknownKeys = true
+}
 
 /**
  * Asks [url] for JSON within the service's rate limit: past it, Deezer answers "Quota limit exceeded" and iTunes 429,
@@ -27,13 +29,21 @@ internal suspend inline fun <reified T> getJson(
     when {
         url.startsWith("https://api.deezer.com/") -> DEEZER_LIMIT.acquire()
         // shortcut: iTunes allows about 20 a minute, too few to wait for in Auto-sort; Deezer and AcoustID cover it
-        url.startsWith("https://itunes.apple.com/") -> check(ITUNES_LIMIT.tryAcquire()) { "$url: over its limit" }
+        url.startsWith("https://itunes.apple.com/") -> check(ITUNES_LIMIT.tryAcquire()) {
+            "$url: over its limit"
+        }
     }
-    val response = http.get(url) { block() }
-    check(response.status.isSuccess()) { "$url: ${response.status}" }
+    val response = http.get(url) {
+        block()
+    }
+    check(response.status.isSuccess()) {
+        "$url: ${response.status}"
+    }
     val body = response.bodyAsText()
     // Deezer answers its errors with 200
-    check(!body.startsWith("{\"error\"")) { "$url: $body" }
+    check(!body.startsWith("{\"error\"")) {
+        "$url: $body"
+    }
     return json.decodeFromString(body)
 }
 
@@ -60,7 +70,11 @@ internal class RateLimit(
      * Takes a slot if one is free.
      */
     suspend fun tryAcquire(): Boolean = mutex.withLock {
-        while (calls.firstOrNull()?.let { it.elapsedNow() >= window } == true) {
+        while (
+            calls.firstOrNull()?.let {
+                it.elapsedNow() >= window
+            } == true
+        ) {
             calls.removeFirst()
         }
         (calls.size < count).also { isFree ->

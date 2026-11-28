@@ -79,7 +79,9 @@ internal object LibraryClient {
     suspend fun sameSound(prints: List<IntArray>): List<Song?> = call(
         route = LibraryRoutes.SAME_SOUND,
         body = prints,
-        fallback = prints.map { null }
+        fallback = prints.map {
+            null
+        }
     )
 
     suspend fun scan(): Unit = call(
@@ -135,7 +137,9 @@ internal object LibraryClient {
      */
     suspend fun organize(moves: List<Move>): List<Move> = call(
         route = LibraryRoutes.ORGANIZE,
-        body = moves.map { it.song.path },
+        body = moves.map {
+            it.song.path
+        },
         fallback = moves
     )
 
@@ -146,7 +150,9 @@ internal object LibraryClient {
         route = LibraryRoutes.DUPLICATES_RESOLVE,
         body = ResolveRequest(
             group = group,
-            keep = keep.map { group.recordings.indexOf(it) }
+            keep = keep.map {
+                group.recordings.indexOf(it)
+            }
         ),
         fallback = group.songs
     )
@@ -182,7 +188,9 @@ internal object LibraryClient {
         }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        Logger.e(e) { "Library call $route failed" }
+        Logger.e(e) {
+            "Library call $route failed"
+        }
         fallback
     }
 }

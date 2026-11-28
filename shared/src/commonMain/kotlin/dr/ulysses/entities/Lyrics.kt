@@ -47,15 +47,27 @@ object Lyrics {
             return known[song.path]
         }
         // Synced lyrics win wherever they are: tags often hold plain ones while LRCLIB has them with times
-        val local = localLyrics(song.path)?.let(::parse)?.takeIf { it.isNotEmpty() }
-        if (local?.first()?.time != null) {
-            return local.also { known[song.path] = it }
+        val local = localLyrics(song.path)?.let(::parse)?.takeIf {
+            it.isNotEmpty()
         }
-        val online = runCatching { LrcLib.find(song) }
-            .onFailure { currentCoroutineContext().ensureActive() }
-            .onFailure { Logger.d(it) { "Lyrics lookup failed for ${song.path}" } }
-            .getOrElse { return local }
-        val parsed = online?.let(::parse)?.takeIf { it.isNotEmpty() }
+        if (local?.first()?.time != null) {
+            return local.also {
+                known[song.path] = it
+            }
+        }
+        val online = runCatching {
+            LrcLib.find(song)
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.d(it) {
+                "Lyrics lookup failed for ${song.path}"
+            }
+        }.getOrElse {
+            return local
+        }
+        val parsed = online?.let(::parse)?.takeIf {
+            it.isNotEmpty()
+        }
         if (online != null && parsed != null && (local == null || parsed.first().time != null)) {
             saveLyricsFile(
                 path = song.path,
@@ -67,7 +79,9 @@ object Lyrics {
         } else {
             local ?: parsed
         }
-        return best.also { known[song.path] = it }
+        return best.also {
+            known[song.path] = it
+        }
     }
 
     /**
@@ -90,9 +104,15 @@ object Lyrics {
             }.toList()
         }
         if (timed.isNotEmpty()) {
-            return timed.sortedBy { it.time }
+            return timed.sortedBy {
+                it.time
+            }
         }
-        return lines.map { it.trim() }.filter { it.isNotEmpty() && !INFO.matches(it) }.map {
+        return lines.map {
+            it.trim()
+        }.filter {
+            it.isNotEmpty() && !INFO.matches(it)
+        }.map {
             LyricLine(
                 time = null,
                 text = it

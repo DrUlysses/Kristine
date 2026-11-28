@@ -38,7 +38,9 @@ suspend fun loadArtworkFromFile(path: String): ByteArray? = withContext(Dispatch
         }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        Logger.e(e) { "Couldn't load the artwork of $path" }
+        Logger.e(e) {
+            "Couldn't load the artwork of $path"
+        }
         null
     }
 }

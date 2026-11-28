@@ -27,13 +27,19 @@ internal actual class MpdSocket(
     // thread waits for the next frame every time. Not cancellable once sent: an answer left half read would be
     // taken for the next command's, e.g. when scrolling cancels the artwork of songs leaving the screen
     actual suspend fun command(line: String): List<Pair<String, String>> =
-        withContext(NonCancellable + Dispatchers.IO) { send(line).first }
+        withContext(NonCancellable + Dispatchers.IO) {
+            send(line).first
+        }
 
     actual suspend fun idle(line: String): List<Pair<String, String>> =
-        withContext(Dispatchers.IO) { send(line).first }
+        withContext(Dispatchers.IO) {
+            send(line).first
+        }
 
     actual suspend fun binary(line: String): Pair<List<Pair<String, String>>, ByteArray> =
-        withContext(NonCancellable + Dispatchers.IO) { send(line) }
+        withContext(NonCancellable + Dispatchers.IO) {
+            send(line)
+        }
 
     actual fun close() = socket.close()
 

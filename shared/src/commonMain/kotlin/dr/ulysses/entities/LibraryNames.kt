@@ -21,7 +21,9 @@ fun albumTitleOf(song: Song) = albumOf(song)?.let { album ->
     ).replace(
         regex = EDITION_AT_END,
         replacement = ""
-    ).trim().ifEmpty { album }
+    ).trim().ifEmpty {
+        album
+    }
 }
 
 /**
@@ -36,7 +38,11 @@ fun artistOf(song: Song) = song.artist.split(
 /**
  * The artists credited besides [artistOf]: "Guest" for "Artist, Guest".
  */
-fun featuredOf(song: Song) = song.artist.split(FEATURING).drop(1).map { it.trim() }.filter { it.isNotEmpty() }
+fun featuredOf(song: Song) = song.artist.split(FEATURING).drop(1).map {
+    it.trim()
+}.filter {
+    it.isNotEmpty()
+}
 
 /**
  * Equal for the spellings of one name: case, punctuation and "&" for "and" aside.
@@ -44,12 +50,18 @@ fun featuredOf(song: Song) = song.artist.split(FEATURING).drop(1).map { it.trim(
 fun nameKey(name: String) = name.lowercase().replace(
     oldValue = "&",
     newValue = "and"
-).filter { it.isLetterOrDigit() }
+).filter {
+    it.isLetterOrDigit()
+}
 
 /**
  * The spelling most of [names] use.
  */
-fun mostCommon(names: List<String>) = names.groupingBy { it }.eachCount().maxBy { it.value }.key
+fun mostCommon(names: List<String>) = names.groupingBy {
+    it
+}.eachCount().maxBy {
+    it.value
+}.key
 
 private val FEATURING = Regex(
     pattern = """,\s*|\s+(?:feat\.?|ft\.?|featuring)\s+""",

@@ -13,7 +13,9 @@ actual suspend fun downloadAudio(
 ): String = withContext(Dispatchers.IO) {
     val folder = File(songsFolder())
     // Usually another copy of the same song, which then already has its own entry
-    folder.listFiles()?.find { it.nameWithoutExtension == fileName }?.let {
+    folder.listFiles()?.find {
+        it.nameWithoutExtension == fileName
+    }?.let {
         error("${it.name} already exists in $folder")
     }
     // yt-dlp works in a folder of its own: in the music folder it would take an existing file of the same name
@@ -34,7 +36,9 @@ actual suspend fun downloadAudio(
             "--no-simulate",
             query
         )
-        check(exitCode == 0) { "yt-dlp failed: $output" }
+        check(exitCode == 0) {
+            "yt-dlp failed: $output"
+        }
         val downloaded = File(output.lines().last())
         // copyTo refuses to overwrite, should a file of that name have appeared meanwhile
         val target = downloaded.copyTo(File(folder, downloaded.name))
@@ -51,7 +55,9 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
         "--print", VIDEO_LINE,
         link
     )
-    check(exitCode == 0) { "yt-dlp failed: $output" }
+    check(exitCode == 0) {
+        "yt-dlp failed: $output"
+    }
     youTubeVideosOf(output)
 }
 
@@ -60,7 +66,9 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
  */
 // shortcut: java.lang.ProcessBuilder, as Kotlin has no API to run a program on the JVM
 private suspend fun ytDlp(vararg arguments: String): Pair<Int, String> {
-    val ytDlp = SettingsRepository.get(SettingKey.YtDlpPath)?.value?.takeIf { it.isNotBlank() } ?: "yt-dlp"
+    val ytDlp = SettingsRepository.get(SettingKey.YtDlpPath)?.value?.takeIf {
+        it.isNotBlank()
+    } ?: "yt-dlp"
     val process = ProcessBuilder(
         ytDlp,
         // A network with broken IPv6 otherwise hangs on the first request; YouTube serves IPv4 everywhere

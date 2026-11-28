@@ -28,7 +28,9 @@ object PlayerObject {
 
 // The player must be called on the main thread
 private fun onMain(block: MediaPlayer.() -> Unit) {
-    MainScope().launch { PlayerObject.player?.block() }
+    MainScope().launch {
+        PlayerObject.player?.block()
+    }
 }
 
 @UnstableApi
@@ -43,15 +45,23 @@ actual fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit) {
 
 @UnstableApi
 actual fun setPlayListOnDevice(songs: List<Song>) {
-    val mediaItems = songs.map { it.toMediaItem() }
-    onMain { setMediaItems(mediaItems) }
+    val mediaItems = songs.map {
+        it.toMediaItem()
+    }
+    onMain {
+        setMediaItems(mediaItems)
+    }
 }
 
 @UnstableApi
-actual fun removeFromPlayListOnDevice(index: Int) = onMain { removeMediaItem(index) }
+actual fun removeFromPlayListOnDevice(index: Int) = onMain {
+    removeMediaItem(index)
+}
 
 @UnstableApi
-actual fun pauseCurrentSongOnDevice() = onMain { pause() }
+actual fun pauseCurrentSongOnDevice() = onMain {
+    pause()
+}
 
 @UnstableApi
 actual fun resumeCurrentSongOnDevice() = onMain {
@@ -62,10 +72,14 @@ actual fun resumeCurrentSongOnDevice() = onMain {
 }
 
 @UnstableApi
-actual fun stopCurrentSongOnDevice() = onMain { stop() }
+actual fun stopCurrentSongOnDevice() = onMain {
+    stop()
+}
 
 @UnstableApi
-actual fun seekToOnDevice(position: Int) = onMain { seekTo(position * 1000L) }
+actual fun seekToOnDevice(position: Int) = onMain {
+    seekTo(position * 1000L)
+}
 
 @UnstableApi
 actual fun isPlayingOnDevice(): Boolean = PlayerObject.player?.isPlaying == true
@@ -95,7 +109,9 @@ actual fun setUpcomingOnDevice(
             mediaItemCount
         )
     }
-    addMediaItems(upcoming.map { it.toMediaItem() })
+    addMediaItems(upcoming.map {
+        it.toMediaItem()
+    })
 }
 
 @UnstableApi

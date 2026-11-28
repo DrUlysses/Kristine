@@ -46,11 +46,21 @@ fun ManageUnsortedSong(
     onPreviousSong: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var searching by remember { mutableStateOf(false) }
-    var matches by remember(song.path) { mutableStateOf(emptyList<MetadataCandidate>()) }
-    var searchRun by remember(song.path) { mutableStateOf(0) }
-    var noMatchReason by remember(song.path) { mutableStateOf<String?>(null) }
-    val position = unsortedSongs.indexOfFirst { it.path == song.path }
+    var searching by remember {
+        mutableStateOf(false)
+    }
+    var matches by remember(song.path) {
+        mutableStateOf(emptyList<MetadataCandidate>())
+    }
+    var searchRun by remember(song.path) {
+        mutableStateOf(0)
+    }
+    var noMatchReason by remember(song.path) {
+        mutableStateOf<String?>(null)
+    }
+    val position = unsortedSongs.indexOfFirst {
+        it.path == song.path
+    }
 
     val songsPath by produceState(
         initialValue = song.path
@@ -133,7 +143,9 @@ fun ManageUnsortedSong(
                 )
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                Logger.e(e) { "Artwork download failed: $url" }
+                Logger.e(e) {
+                    "Artwork download failed: $url"
+                }
             }
         }
     }
@@ -150,8 +162,12 @@ fun ManageUnsortedSong(
                 SongCard(
                     song = song,
                     onSongEdited = onSongEdited,
-                    onPickArtwork = { imagePicker.launch() },
-                    onPickFile = { songPicker.launch() },
+                    onPickArtwork = {
+                        imagePicker.launch()
+                    },
+                    onPickFile = {
+                        songPicker.launch()
+                    },
                     modifier = modifier,
                 )
             }
@@ -161,7 +177,9 @@ fun ManageUnsortedSong(
                     searching = searching,
                     noMatchReason = noMatchReason,
                     onApply = ::apply,
-                    onRetry = { searchRun++ },
+                    onRetry = {
+                        searchRun++
+                    },
                     modifier = modifier,
                 )
             }
@@ -269,13 +287,17 @@ private fun SongCard(
                     )
                 ) {
                     Text(
-                        text = song.title.ifBlank { "Untitled" },
+                        text = song.title.ifBlank {
+                            "Untitled"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = listOf(song.artist, song.album.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                        text = listOf(song.artist, song.album.orEmpty()).filter {
+                            it.isNotBlank()
+                        }.joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -331,7 +353,9 @@ private fun SongCard(
                         )
                     )
                 },
-                label = { Text("Title") },
+                label = {
+                    Text("Title")
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -344,7 +368,9 @@ private fun SongCard(
                         )
                     )
                 },
-                label = { Text("Artist") },
+                label = {
+                    Text("Artist")
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -357,7 +383,9 @@ private fun SongCard(
                         )
                     )
                 },
-                label = { Text("Album") },
+                label = {
+                    Text("Album")
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -425,7 +453,9 @@ private fun MatchesCard(
                     MatchRow(
                         match = match,
                         best = index == 0,
-                        onApply = { onApply(match) }
+                        onApply = {
+                            onApply(match)
+                        }
                     )
                 }
             }
@@ -500,8 +530,12 @@ private fun MatchRow(
                                 )
                             }"
                         },
-                        match.trackNumber?.let { "Track $it" },
-                        match.soundMatch?.let { "Sound ${(it * 100).toInt()}%" },
+                        match.trackNumber?.let {
+                            "Track $it"
+                        },
+                        match.soundMatch?.let {
+                            "Sound ${(it * 100).toInt()}%"
+                        },
                         match.source,
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,

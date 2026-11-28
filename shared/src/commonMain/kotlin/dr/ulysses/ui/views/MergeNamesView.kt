@@ -33,11 +33,19 @@ const val MERGE_NAMES = "Merge names"
 fun MergeNamesView() {
     val progress by NameMerger.progress.collectAsState()
     // This device's library: the tags are written here. Null while loading
-    var groups by remember { mutableStateOf<List<NameGroup>?>(null) }
-    var skipped by remember { mutableStateOf(emptySet<String>()) }
-    var isConfirmingAuto by remember { mutableStateOf(false) }
+    var groups by remember {
+        mutableStateOf<List<NameGroup>?>(null)
+    }
+    var skipped by remember {
+        mutableStateOf(emptySet<String>())
+    }
+    var isConfirmingAuto by remember {
+        mutableStateOf(false)
+    }
     // Deezer's spelling by group, null when it has none; a group is in here once Deezer answered
-    var deezer by remember { mutableStateOf(emptyMap<String, String?>()) }
+    var deezer by remember {
+        mutableStateOf(emptyMap<String, String?>())
+    }
     // Again once merging is done
     LaunchedEffect(progress == null) {
         if (progress == null) {
@@ -46,17 +54,26 @@ fun MergeNamesView() {
     }
     // One after the other: an artist's groups then share one Deezer lookup from the catalog's cache
     LaunchedEffect(groups) {
-        groups.orEmpty().filter { it.id !in deezer }.forEach { group ->
+        groups.orEmpty().filter {
+            it.id !in deezer
+        }.forEach { group ->
             deezer = deezer + (group.id to deezerSpelling(group))
         }
     }
 
     // Nothing to pick: one spelling in the library, and Deezer has no other
-    fun isOneChoice(group: NameGroup) = group.id in deezer && group.spellings.size == 1 &&
-            deezer[group.id].let { it == null || it == group.suggestion }
+    fun isOneChoice(group: NameGroup) = group.id in deezer &&
+            group.spellings.size == 1 &&
+            deezer[group.id].let {
+                it == null || it == group.suggestion
+            }
 
     // By the library alone, so cards don't jump while Deezer answers
-    val shown = groups.orEmpty().filter { it.id !in skipped }.sortedBy { it.spellings.size > 1 }
+    val shown = groups.orEmpty().filter {
+        it.id !in skipped
+    }.sortedBy {
+        it.spellings.size > 1
+    }
     val oneChoice = shown.filter(::isOneChoice)
     val listState = rememberLazyListState()
 
@@ -75,7 +92,9 @@ fun MergeNamesView() {
                         style = MaterialTheme.typography.bodyMedium
                     )
                     LinearProgressIndicator(
-                        progress = { running.first / running.second.coerceAtLeast(1).toFloat() },
+                        progress = {
+                            running.first / running.second.coerceAtLeast(1).toFloat()
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -104,7 +123,9 @@ fun MergeNamesView() {
                         )
 
                         oneChoice.isNotEmpty() -> FilledTonalButton(
-                            onClick = { isConfirmingAuto = true }
+                            onClick = {
+                                isConfirmingAuto = true
+                            }
                         ) {
                             Text("Auto-merge ${oneChoice.size}")
                         }
@@ -124,13 +145,17 @@ fun MergeNamesView() {
             ) {
                 items(
                     items = shown,
-                    key = { it.id }
+                    key = {
+                        it.id
+                    }
                 ) { group ->
                     GroupCard(
                         group = group,
                         deezer = deezer[group.id],
                         isEnabled = progress == null,
-                        onSkip = { skipped = skipped + group.id },
+                        onSkip = {
+                            skipped = skipped + group.id
+                        },
                         onMerge = { name ->
                             NameMerger.merge(
                                 ids = listOf(group.id),
@@ -148,14 +173,18 @@ fun MergeNamesView() {
 
     if (isConfirmingAuto) {
         AlertDialog(
-            onDismissRequest = { isConfirmingAuto = false },
+            onDismissRequest = {
+                isConfirmingAuto = false
+            },
             icon = {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.MergeType,
                     contentDescription = null
                 )
             },
-            title = { Text("Auto-merge ${oneChoice.size}?") },
+            title = {
+                Text("Auto-merge ${oneChoice.size}?")
+            },
             text = {
                 Text(
                     "These artists and albums have one spelling to merge into. It's written into the tags of " +
@@ -167,7 +196,9 @@ fun MergeNamesView() {
                     onClick = {
                         isConfirmingAuto = false
                         NameMerger.merge(
-                            ids = oneChoice.map { it.id }
+                            ids = oneChoice.map {
+                                it.id
+                            }
                         )
                     }
                 ) {
@@ -176,7 +207,9 @@ fun MergeNamesView() {
             },
             dismissButton = {
                 TextButton(
-                    onClick = { isConfirmingAuto = false }
+                    onClick = {
+                        isConfirmingAuto = false
+                    }
                 ) {
                     Text("Cancel")
                 }
@@ -196,11 +229,21 @@ private fun GroupCard(
     onSkip: () -> Unit,
     onMerge: (String) -> Unit,
 ) {
-    var chosen by remember(group.id) { mutableStateOf(group.suggestion) }
+    var chosen by remember(group.id) {
+        mutableStateOf(group.suggestion)
+    }
     val options = group.spellings + listOfNotNull(
-        deezer?.takeIf { name -> group.spellings.none { it.first == name } }?.let { it to 0 }
+        deezer?.takeIf { name ->
+            group.spellings.none {
+                it.first == name
+            }
+        }?.let {
+            it to 0
+        }
     )
-    val featured = group.songs.firstOrNull { featuredOf(it).isNotEmpty() }
+    val featured = group.songs.firstOrNull {
+        featuredOf(it).isNotEmpty()
+    }
 
     OutlinedCard(
         modifier = Modifier.fillMaxWidth()
@@ -238,7 +281,9 @@ private fun GroupCard(
                 RadioRow(
                     selected = chosen == name,
                     enabled = isEnabled,
-                    onClick = { chosen = name }
+                    onClick = {
+                        chosen = name
+                    }
                 ) {
                     Column {
                         Text(
@@ -247,8 +292,12 @@ private fun GroupCard(
                         )
                         Text(
                             text = listOfNotNull(
-                                songs(count).takeIf { count > 0 },
-                                "Deezer's spelling".takeIf { name == deezer }
+                                songs(count).takeIf {
+                                    count > 0
+                                },
+                                "Deezer's spelling".takeIf {
+                                    name == deezer
+                                }
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -282,7 +331,9 @@ private fun GroupCard(
                 }
                 FilledTonalButton(
                     enabled = isEnabled,
-                    onClick = { onMerge(chosen) }
+                    onClick = {
+                        onMerge(chosen)
+                    }
                 ) {
                     Text("Merge")
                 }
@@ -303,6 +354,6 @@ private suspend fun deezerSpelling(group: NameGroup) = runCatching {
     } else {
         Catalog.artistName(group.artist)
     }
-}
-    .onFailure { currentCoroutineContext().ensureActive() }
-    .getOrNull()
+}.onFailure {
+    currentCoroutineContext().ensureActive()
+}.getOrNull()

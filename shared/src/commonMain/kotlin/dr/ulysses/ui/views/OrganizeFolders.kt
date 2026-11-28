@@ -26,8 +26,12 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun OrganizeFoldersChip() {
-    var isAvailable by remember { mutableStateOf(false) }
-    var isOpen by remember { mutableStateOf(false) }
+    var isAvailable by remember {
+        mutableStateOf(false)
+    }
+    var isOpen by remember {
+        mutableStateOf(false)
+    }
     LaunchedEffect(Unit) {
         // A connected server has its music folder
         isAvailable = isRemote || musicFolder() != null
@@ -38,11 +42,15 @@ fun OrganizeFoldersChip() {
     ToolChip(
         label = "Organize folders",
         icon = Icons.AutoMirrored.Outlined.DriveFileMove,
-        onClick = { isOpen = true }
+        onClick = {
+            isOpen = true
+        }
     )
     if (isOpen) {
         OrganizeDialog(
-            onClose = { isOpen = false }
+            onClose = {
+                isOpen = false
+            }
         )
     }
 }
@@ -52,10 +60,16 @@ fun OrganizeFoldersChip() {
  */
 @Composable
 private fun OrganizeDialog(onClose: () -> Unit) {
-    var plan by remember { mutableStateOf<OrganizePlan?>(null) }
-    var isMoving by remember { mutableStateOf(false) }
+    var plan by remember {
+        mutableStateOf<OrganizePlan?>(null)
+    }
+    var isMoving by remember {
+        mutableStateOf(false)
+    }
     // Set once the moves are done
-    var failed by remember { mutableStateOf<List<Move>?>(null) }
+    var failed by remember {
+        mutableStateOf<List<Move>?>(null)
+    }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         plan = planOrganize()
@@ -121,7 +135,9 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                         isMoving = true
                         scope.launch {
                             // Their old paths are gone after the move
-                            current.moves.forEach { Player.onRemoveFromQueueCommand(it.song) }
+                            current.moves.forEach {
+                                Player.onRemoveFromQueueCommand(it.song)
+                            }
                             failed = organize(current.moves)
                             isMoving = false
                             MainViewModel.loadSongs()
@@ -187,7 +203,9 @@ private fun PlanContent(plan: OrganizePlan) {
                 ) {
                     items(
                         items = plan.moves,
-                        key = { it.song.path }
+                        key = {
+                            it.song.path
+                        }
                     ) { move ->
                         ListItem(
                             headlineContent = {
@@ -215,10 +233,14 @@ private fun PlanContent(plan: OrganizePlan) {
                     }
                     items(
                         items = plan.skipped,
-                        key = { (song, _) -> "skipped:${song.path}" }
+                        key = { (song, _) ->
+                            "skipped:${song.path}"
+                        }
                     ) { (song, reason) ->
                         ListItem(
-                            headlineContent = { Text(song.path.substringAfterLast('/')) },
+                            headlineContent = {
+                                Text(song.path.substringAfterLast('/'))
+                            },
                             supportingContent = {
                                 Text(
                                     text = "Stays where it is: $reason",

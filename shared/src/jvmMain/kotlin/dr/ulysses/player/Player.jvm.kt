@@ -30,15 +30,21 @@ object PlayerObject {
 
     private val playerListener = object : MediaPlayerEventAdapter() {
         override fun playing(mediaPlayer: MediaPlayer) {
-            onVlcThread { onMediaStateChanged(true) }
+            onVlcThread {
+                onMediaStateChanged(true)
+            }
         }
 
         override fun paused(mediaPlayer: MediaPlayer) {
-            onVlcThread { onMediaStateChanged(false) }
+            onVlcThread {
+                onMediaStateChanged(false)
+            }
         }
 
         override fun stopped(mediaPlayer: MediaPlayer) {
-            onVlcThread { onMediaStateChanged(false) }
+            onVlcThread {
+                onMediaStateChanged(false)
+            }
         }
 
         // An unplayable file is skipped
@@ -61,13 +67,17 @@ object PlayerObject {
             onVlcThread {
                 val mrl = media.info().mrl()
                 media.release()
-                val index = (0 until playerList.media().count()).firstOrNull { playerList.media().mrl(it) == mrl }
+                val index = (0 until playerList.media().count()).firstOrNull {
+                    playerList.media().mrl(it) == mrl
+                }
                 onMediaChanged(index?.let(paths::getOrNull))
             }
         }
 
         override fun stopped(mediaListPlayer: MediaListPlayer) {
-            onVlcThread { onMediaStateChanged(false) }
+            onVlcThread {
+                onMediaStateChanged(false)
+            }
         }
     }
 
@@ -84,14 +94,20 @@ object PlayerObject {
 }
 
 actual fun setPlayListOnDevice(songs: List<Song>) {
-    val paths = songs.map { it.path }
+    val paths = songs.map {
+        it.path
+    }
     PlayerObject.paths = paths
     PlayerObject.playerList.media().clear()
-    paths.forEach { PlayerObject.playerList.media().add(it) }
+    paths.forEach {
+        PlayerObject.playerList.media().add(it)
+    }
 }
 
 actual fun removeFromPlayListOnDevice(index: Int) {
-    PlayerObject.paths = PlayerObject.paths.filterIndexed { i, _ -> i != index }
+    PlayerObject.paths = PlayerObject.paths.filterIndexed { i, _ ->
+        i != index
+    }
     PlayerObject.playerList.media().remove(index)
 }
 
@@ -142,8 +158,12 @@ actual fun setUpcomingOnDevice(
     while (media.count() > currentIndex + 1) {
         media.remove(media.count() - 1)
     }
-    upcoming.forEach { media.add(it.path) }
-    PlayerObject.paths = PlayerObject.paths.take(currentIndex + 1) + upcoming.map { it.path }
+    upcoming.forEach {
+        media.add(it.path)
+    }
+    PlayerObject.paths = PlayerObject.paths.take(currentIndex + 1) + upcoming.map {
+        it.path
+    }
 }
 
 actual fun setRepeatOnDevice(mode: RepeatMode) {

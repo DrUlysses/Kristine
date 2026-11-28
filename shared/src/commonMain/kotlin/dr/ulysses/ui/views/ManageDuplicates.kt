@@ -39,7 +39,9 @@ fun ManageDuplicates() {
         DuplicateSearch.start()
     }
     // Resolved groups leave this copy of the found ones
-    var groups by remember(search.groups) { mutableStateOf(search.groups) }
+    var groups by remember(search.groups) {
+        mutableStateOf(search.groups)
+    }
     val step = search.step.orEmpty()
     val progress = search.done to search.total
 
@@ -85,18 +87,24 @@ fun ManageDuplicates() {
                     RemainingHeader(
                         groups = found,
                         onResolved = { removed ->
-                            groups = groups?.mapNotNull { it.without(removed) }
+                            groups = groups?.mapNotNull {
+                                it.without(removed)
+                            }
                         }
                     )
                 }
                 items(
                     items = found,
-                    key = { group -> group.songs.first().path }
+                    key = { group ->
+                        group.songs.first().path
+                    }
                 ) { group ->
                     DuplicateGroupCard(
                         group = group,
                         onRemoved = { removed ->
-                            groups = groups?.mapNotNull { it.without(removed) }
+                            groups = groups?.mapNotNull {
+                                it.without(removed)
+                            }
                         }
                     )
                 }
@@ -117,12 +125,22 @@ private fun RemainingHeader(
     groups: List<DuplicateGroup>,
     onResolved: (Set<String>) -> Unit,
 ) {
-    val singles = groups.filter { it.recordings.size == 1 }
-    var isConfirming by remember { mutableStateOf(false) }
-    var isResolving by remember { mutableStateOf(false) }
-    var notDeleted by remember { mutableStateOf(emptyList<Song>()) }
+    val singles = groups.filter {
+        it.recordings.size == 1
+    }
+    var isConfirming by remember {
+        mutableStateOf(false)
+    }
+    var isResolving by remember {
+        mutableStateOf(false)
+    }
+    var notDeleted by remember {
+        mutableStateOf(emptyList<Song>())
+    }
     val scope = rememberCoroutineScope()
-    val copyCount = groups.sumOf { it.songs.size - 1 }
+    val copyCount = groups.sumOf {
+        it.songs.size - 1
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -143,27 +161,45 @@ private fun RemainingHeader(
                 )
             } else if (singles.isNotEmpty()) {
                 FilledTonalButton(
-                    onClick = { isConfirming = true }
+                    onClick = {
+                        isConfirming = true
+                    }
                 ) {
                     Text("Auto-resolve ${singles.size}")
                 }
             }
         }
         if (notDeleted.isNotEmpty()) {
-            NotDeletedNote("Couldn't delete ${files(notDeleted.size)}. These stay in the library.")
+            Text(
+                text = "Couldn't delete ${files(notDeleted.size)}. These stay in the library.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 
     if (isConfirming) {
         AutoResolveDialog(
             groups = singles,
-            onDismiss = { isConfirming = false },
+            onDismiss = {
+                isConfirming = false
+            },
             onConfirm = {
                 isConfirming = false
                 isResolving = true
                 scope.launch {
                     val removed = HashSet<String>()
                     val failed = mutableListOf<Song>()
+                    // One question for every copy, not one per song
+                    allowChanges(
+                        singles.flatMap { group ->
+                            group.recordings.flatMap { recording ->
+                                recording.copies.map {
+                                    it.path
+                                } - recording.best.path
+                            }
+                        }
+                    )
                     singles.forEach { group ->
                         val resolution = resolve(
                             group = group,
@@ -191,7 +227,9 @@ private fun AutoResolveDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val copyCount = groups.sumOf { it.songs.size - 1 }
+    val copyCount = groups.sumOf {
+        it.songs.size - 1
+    }
     DeleteDialog(
         title = "Delete ${copies(copyCount)} of ${songs(groups.size)}?",
         onDismiss = onDismiss,
@@ -226,7 +264,9 @@ private fun AutoResolveDialog(
                 ) {
                     items(
                         items = groups,
-                        key = { group -> group.songs.first().path }
+                        key = { group ->
+                            group.songs.first().path
+                        }
                     ) { group ->
                         KeptFileItem(
                             group = group
@@ -259,7 +299,9 @@ private fun DeleteDialog(
                 contentDescription = null
             )
         },
-        title = { Text(title) },
+        title = {
+            Text(title)
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -299,7 +341,9 @@ private fun DeleteDialog(
 private fun KeptFileItem(group: DuplicateGroup) {
     val kept = group.recordings.single().best
     ListItem(
-        headlineContent = { Text(kept.path.substringAfterLast('/')) },
+        headlineContent = {
+            Text(kept.path.substringAfterLast('/'))
+        },
         supportingContent = {
             Text(
                 text = "${kept.title} – ${kept.artist}",
@@ -349,38 +393,16 @@ private suspend fun resolve(
         keep = keep
     )
     // By path: copies have equal tags, and Song.equals compares the tags
-    val notDeletedPaths = notDeleted.mapTo(HashSet()) { it.path }
+    val notDeletedPaths = notDeleted.mapTo(HashSet()) {
+        it.path
+    }
     return Resolution(
         // The kept copies leave the screen too: the group is resolved
-        removedPaths = group.songs.mapTo(HashSet()) { it.path } - notDeletedPaths,
+        removedPaths = group.songs.mapTo(HashSet()) {
+            it.path
+        } - notDeletedPaths,
         notDeleted = notDeleted
     )
-}
-
-/**
- * Says which files stayed; where the device refused them, offers the setting that lets the app delete them.
- */
-@Composable
-private fun NotDeletedNote(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-    ) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall
-        )
-        if (needsAllFilesAccess()) {
-            TextButton(
-                onClick = { requestAllFilesAccess() }
-            ) {
-                Text("Allow all files access")
-            }
-        }
-    }
 }
 
 private fun copies(number: Int) = count(
@@ -400,29 +422,47 @@ private fun files(number: Int) = count(
  */
 private fun DuplicateGroup.without(paths: Set<String>): DuplicateGroup? = DuplicateGroup(
     recordings.mapNotNull { recording ->
-        recording.copies.filter { it.path !in paths }.takeIf { it.isNotEmpty() }?.let { copies ->
+        recording.copies.filter {
+            it.path !in paths
+        }.takeIf {
+            it.isNotEmpty()
+        }?.let { copies ->
             Recording(
                 copies = copies,
                 match = recording.match
             )
         }
     }
-).takeIf { it.songs.size > 1 }
+).takeIf {
+    it.songs.size > 1
+}
 
 @Composable
 private fun DuplicateGroupCard(
     group: DuplicateGroup,
     onRemoved: (Set<String>) -> Unit,
 ) {
-    val suggestion = remember(group) { suggest(group) }
+    val suggestion = remember(group) {
+        suggest(group)
+    }
     // Until the user ticks any, the suggestion is the selection
-    var picked by remember(group) { mutableStateOf<List<Recording>?>(null) }
-    var isConfirming by remember { mutableStateOf(false) }
-    var notDeleted by remember { mutableStateOf(emptyList<Song>()) }
+    var picked by remember(group) {
+        mutableStateOf<List<Recording>?>(null)
+    }
+    var isConfirming by remember {
+        mutableStateOf(false)
+    }
+    var notDeleted by remember {
+        mutableStateOf(emptyList<Song>())
+    }
     val scope = rememberCoroutineScope()
     val keep = picked ?: listOf(suggestion.recording)
-    val keptPaths = keep.mapTo(HashSet()) { it.best.path }
-    val remove = group.songs.filter { it.path !in keptPaths }
+    val keptPaths = keep.mapTo(HashSet()) {
+        it.best.path
+    }
+    val remove = group.songs.filter {
+        it.path !in keptPaths
+    }
 
     fun resolveGroup() {
         scope.launch {
@@ -440,7 +480,9 @@ private fun DuplicateGroupCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         // The catalog's name where it knows the song: tags can say as little as "1"
-        val match = group.recordings.firstNotNullOfOrNull { it.match }
+        val match = group.recordings.firstNotNullOfOrNull {
+            it.match
+        }
         val tags = group.recordings.first().best
         ListItem(
             headlineContent = {
@@ -449,7 +491,9 @@ private fun DuplicateGroupCard(
                     style = MaterialTheme.typography.titleMedium
                 )
             },
-            supportingContent = { Text(match?.artist ?: tags.artist) },
+            supportingContent = {
+                Text(match?.artist ?: tags.artist)
+            },
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             )
@@ -472,8 +516,10 @@ private fun DuplicateGroupCard(
             )
         }
         if (notDeleted.isNotEmpty()) {
-            NotDeletedNote(
+            Text(
                 text = "Couldn't delete ${notDeleted.joinToString { displayPath(it) }}. These stay in the library.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(
                     horizontal = 16.dp
                 )
@@ -505,9 +551,13 @@ private fun DuplicateGroupCard(
 
     if (isConfirming) {
         DeleteCopiesDialog(
-            kept = keep.map { it.best },
+            kept = keep.map {
+                it.best
+            },
             remove = remove,
-            onDismiss = { isConfirming = false },
+            onDismiss = {
+                isConfirming = false
+            },
             onConfirm = {
                 isConfirming = false
                 resolveGroup()
@@ -573,8 +623,7 @@ private fun DeleteCopiesDialog(
                 .weight(
                     weight = 1f,
                     fill = false
-                )
-                .verticalScroll(rememberScrollState())
+                ).verticalScroll(rememberScrollState())
         ) {
             FileSection(
                 label = "Stays",
@@ -620,13 +669,17 @@ private fun FileSection(
             Column {
                 songs.forEach { song ->
                     ListItem(
-                        headlineContent = { Text(song.path.substringAfterLast('/')) },
+                        headlineContent = {
+                            Text(song.path.substringAfterLast('/'))
+                        },
                         supportingContent = {
                             Text(
                                 text = listOf(
                                     folderOf(song),
                                     details(song)
-                                ).filter { it.isNotEmpty() }.joinToString("\n"),
+                                ).filter {
+                                    it.isNotEmpty()
+                                }.joinToString("\n"),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         },
@@ -658,7 +711,9 @@ private fun RecordingItem(
     onSelect: () -> Unit,
 ) {
     val song = recording.best
-    val identical = recording.copies.filter { it.path != song.path }
+    val identical = recording.copies.filter {
+        it.path != song.path
+    }
     ListItem(
         overlineContent = if (isSuggested) {
             {
@@ -670,7 +725,9 @@ private fun RecordingItem(
         } else {
             null
         },
-        headlineContent = { Text(song.path.substringAfterLast('/')) },
+        headlineContent = {
+            Text(song.path.substringAfterLast('/'))
+        },
         supportingContent = {
             Text(
                 text = listOfNotNull(
@@ -704,7 +761,9 @@ private fun RecordingItem(
         modifier = Modifier.toggleable(
             value = isSelected,
             role = Role.Checkbox,
-            onValueChange = { onSelect() }
+            onValueChange = {
+                onSelect()
+            }
         )
     )
 }
@@ -720,7 +779,9 @@ private fun folderOf(song: Song) = displayPath(song).substringBeforeLast(
  * Album, length and state, e.g. "Album · 4:28 · Sorted".
  */
 private fun details(song: Song) = listOfNotNull(
-    song.album?.takeIf { it.isNotBlank() },
+    song.album?.takeIf {
+        it.isNotBlank()
+    },
     song.duration?.let(::formatTime),
     song.state.name
 ).joinToString(" · ")

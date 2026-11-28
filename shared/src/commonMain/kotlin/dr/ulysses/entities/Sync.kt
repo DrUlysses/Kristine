@@ -57,16 +57,28 @@ object Sync {
         )
         scope.launch {
             runCatching {
-                val own = SongRepository.ownSongs().filter { it.state != Song.State.NotDownloaded }
-                val server = LibraryClient.allSongs().filter { it.state != Song.State.NotDownloaded }
-                val unsorted = own.filter { it.state != Song.State.Sorted }
+                val own = SongRepository.ownSongs().filter {
+                    it.state != Song.State.NotDownloaded
+                }
+                val server = LibraryClient.allSongs().filter {
+                    it.state != Song.State.NotDownloaded
+                }
+                val unsorted = own.filter {
+                    it.state != Song.State.Sorted
+                }
                 val byName = unsorted.zip(
                     SongRepository.findMatches(
                         songs = unsorted,
-                        library = server.filter { it.state == Song.State.Sorted }
+                        library = server.filter {
+                            it.state == Song.State.Sorted
+                        }
                     )
                 )
-                val bySound = bySound(byName.filter { it.second == null }.map { it.first })
+                val bySound = bySound(byName.filter {
+                    it.second == null
+                }.map {
+                    it.first
+                })
                 val toSort = byName.mapNotNull { (song, match) ->
                     (match ?: bySound[song.path])?.let {
                         Match(
@@ -75,26 +87,33 @@ object Sync {
                         )
                     }
                 }
-                val sortedHere = toSort.mapTo(HashSet()) { it.server.path }
+                val sortedHere = toSort.mapTo(HashSet()) {
+                    it.server.path
+                }
                 val missing = server.zip(
                     SongRepository.findMatches(
                         songs = server,
                         library = own
                     )
-                ).filter { (song, match) -> match == null && song.path !in sortedHere }.map { it.first }
+                ).filter { (song, match) ->
+                    match == null && song.path !in sortedHere
+                }.map {
+                    it.first
+                }
                 mutableState.value = State(
                     toSort = toSort,
                     missing = missing,
                     isCompared = true
                 )
-            }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .onFailure {
-                    Logger.e(it) { "Comparing with the server failed" }
-                    mutableState.value = State(
-                        result = "Couldn't compare with the server: ${it.message}"
-                    )
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Comparing with the server failed"
                 }
+                mutableState.value = State(
+                    result = "Couldn't compare with the server: ${it.message}"
+                )
+            }
         }
     }
 
@@ -108,15 +127,23 @@ object Sync {
         }
         val total = current.toSort.size + download.size
         scope.launch {
+            allowChanges(current.toSort.map {
+                it.own.path
+            })
             current.toSort.forEachIndexed { index, match ->
                 progress(
                     step = "Sorting",
                     done = index,
                     total = total
                 )
-                runCatching { sortHere(match) }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { Logger.e(it) { "Sorting ${match.own.path} from the server failed" } }
+                runCatching {
+                    sortHere(match)
+                }.onFailure {
+                    currentCoroutineContext().ensureActive()
+                    Logger.e(it) {
+                        "Sorting ${match.own.path} from the server failed"
+                    }
+                }
             }
             val root = musicFolder()
             progress(
@@ -128,19 +155,25 @@ object Sync {
             // each song is held in memory until written
             val failed = download.mapParallel(
                 parallel = PARALLEL_DOWNLOADS,
-                onDone = { progressDone(current.toSort.size + it) }
+                onDone = {
+                    progressDone(current.toSort.size + it)
+                }
             ) { song ->
                 val downloaded = root != null && runCatching {
                     downloadHere(
                         song = song,
                         root = root
                     )
-                }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { Logger.e(it) { "Downloading ${song.path} failed" } }
-                    .getOrDefault(false)
+                }.onFailure {
+                    currentCoroutineContext().ensureActive()
+                    Logger.e(it) {
+                        "Downloading ${song.path} failed"
+                    }
+                }.getOrDefault(false)
                 !downloaded
-            }.count { it }
+            }.count {
+                it
+            }
             mutableState.value = State(
                 result = buildString {
                     append("Sorted ${songs(current.toSort.size)}, downloaded ${songs(download.size - failed)}.")
@@ -185,12 +218,22 @@ object Sync {
             parallel = PARALLEL_FINGERPRINTS,
             onDone = ::progressDone
         ) { song ->
-            SongFingerprints.of(song.path)?.let { song.path to it }
+            SongFingerprints.of(song.path)?.let {
+                song.path to it
+            }
         }.filterNotNull()
         // A few at a time: each request carries the prints, about 8 KB per song
         return prints.chunked(20).flatMap { chunk ->
-            chunk.map { it.first }.zip(LibraryClient.sameSound(chunk.map { it.second }))
-        }.mapNotNull { (path, match) -> match?.let { path to it } }.toMap()
+            chunk.map {
+                it.first
+            }.zip(LibraryClient.sameSound(chunk.map {
+                it.second
+            }))
+        }.mapNotNull { (path, match) ->
+            match?.let {
+                path to it
+            }
+        }.toMap()
     }
 
     /**

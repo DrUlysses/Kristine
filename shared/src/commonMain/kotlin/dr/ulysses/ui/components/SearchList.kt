@@ -44,7 +44,9 @@ fun SearchList(
                 ) { entry ->
                     when (entry) {
                         is Song -> {
-                            var image: ByteArray? by remember { mutableStateOf(entry.artwork) }
+                            var image: ByteArray? by remember {
+                                mutableStateOf(entry.artwork)
+                            }
                             if (image == null) {
                                 LaunchedEffect(entry.path) {
                                     image = MainViewModel.artwork(entry.path)
@@ -55,13 +57,19 @@ fun SearchList(
                                 title = entry.title,
                                 artist = entry.artist,
                                 isAvailable = entry.state != Song.State.NotDownloaded,
-                                trailing = { SongDownloadButton(entry) },
-                                onClick = { onSongClicked(entry) }
+                                trailing = {
+                                    SongDownloadButton(entry)
+                                },
+                                onClick = {
+                                    onSongClicked(entry)
+                                }
                             )
                         }
 
                         is Playlist -> {
-                            var image: ByteArray? by remember { mutableStateOf(entry.artwork) }
+                            var image: ByteArray? by remember {
+                                mutableStateOf(entry.artwork)
+                            }
                             if (image == null) {
                                 LaunchedEffect(entry.name) {
                                     image = PlaylistRepository.getArtwork(entry.name)
@@ -70,7 +78,9 @@ fun SearchList(
                             PlaylistListEntry(
                                 image = image,
                                 name = entry.name,
-                                onClick = { onPlaylistClicked(entry) }
+                                onClick = {
+                                    onPlaylistClicked(entry)
+                                }
                             )
                         }
                     }

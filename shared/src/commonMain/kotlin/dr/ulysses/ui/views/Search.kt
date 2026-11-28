@@ -23,8 +23,12 @@ fun Search(
     onPlaylistClicked: (Searchable) -> Unit = {},
     onQueryChanged: (String) -> Unit,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var entries by remember { mutableStateOf(emptyList<Searchable>()) }
+    var searchQuery by remember {
+        mutableStateOf("")
+    }
+    var entries by remember {
+        mutableStateOf(emptyList<Searchable>())
+    }
 
     // Restarted per keystroke, so a slow earlier search can't overwrite newer results
     LaunchedEffect(searchQuery) {
@@ -53,7 +57,9 @@ fun Search(
                     searchQuery = value
                     onQueryChanged(searchQuery)
                 },
-                label = { Text("Search") },
+                label = {
+                    Text("Search")
+                },
                 maxLines = 1,
             )
         }

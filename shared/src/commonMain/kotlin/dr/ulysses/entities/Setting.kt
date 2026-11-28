@@ -28,7 +28,9 @@ object SettingsRepository : KoinComponent {
     // Rows with keys this version doesn't know are skipped
     suspend fun getAll(): List<Setting> = sharedDatabase { db ->
         db.settingQueries.selectAll().awaitAsList().mapNotNull { row ->
-            SettingKey.entries.find { it.name == row.key }?.let {
+            SettingKey.entries.find {
+                it.name == row.key
+            }?.let {
                 Setting(
                     key = it,
                     value = row.value_

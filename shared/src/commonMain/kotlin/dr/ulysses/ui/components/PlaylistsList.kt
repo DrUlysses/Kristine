@@ -60,14 +60,18 @@ fun PlaylistsList(
                 items(
                     items = playlists
                 ) { playlist ->
-                    val image: ByteArray? = remember { playlist.artwork }
+                    val image: ByteArray? = remember {
+                        playlist.artwork
+                    }
                     image ?: LaunchedEffect(image) {
                         PlaylistRepository.getArtwork(playlist.name)
                     }
                     PlaylistListEntry(
                         image = image,
                         name = playlist.name,
-                        onClick = { onPlaylistClicked(playlist) }
+                        onClick = {
+                            onPlaylistClicked(playlist)
+                        }
                     )
                 }
             }

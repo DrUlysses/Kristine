@@ -28,7 +28,9 @@ import androidx.media3.ui.R as MediaUiR
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
-    private val callback by lazy { MediaLibrarySessionCallback(this) }
+    private val callback by lazy {
+        MediaLibrarySessionCallback(this)
+    }
 
     companion object {
         private const val NOTIFICATION_ID = 228
@@ -114,8 +116,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onForegroundServiceStartNotAllowedException() {
             if (
                 Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
                 // Notification permission is required but not granted
                 return
@@ -128,8 +129,7 @@ class PlaybackService : MediaLibraryService() {
                     .setContentTitle(Res.string.play.toString())
                     .setStyle(
                         NotificationCompat.BigTextStyle().bigText(Res.string.play.toString())
-                    )
-                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    ).setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setAutoCancel(true)
             notificationManagerCompat.notify(NOTIFICATION_ID, builder.build())
         }

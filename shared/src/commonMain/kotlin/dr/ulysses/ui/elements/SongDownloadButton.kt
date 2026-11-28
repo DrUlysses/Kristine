@@ -30,7 +30,9 @@ fun SongDownloadButton(song: Song) {
             key = song.path,
             icon = Icons.Filled.Download,
             description = "Download",
-            onClick = { SongDownloader.download(song) }
+            onClick = {
+                SongDownloader.download(song)
+            }
         )
     }
 }

@@ -107,7 +107,11 @@ object MetadataSearch {
     ): List<MetadataCandidate> = coroutineScope {
         val guesses = song.guesses()
         val trackHint = trackNumberHint(song)
-        val queries = guesses.map { "${it.artist} ${it.title}".trim() }.filter { it.isNotBlank() }.distinct().take(3)
+        val queries = guesses.map {
+            "${it.artist} ${it.title}".trim()
+        }.filter {
+            it.isNotBlank()
+        }.distinct().take(3)
         val artist = knownArtist(song)
         val album = song.album?.takeUnless {
             it.isBlank() || it.equals(
@@ -117,7 +121,13 @@ object MetadataSearch {
         }
 
         val lookups = buildList<suspend () -> List<MetadataCandidate>> {
-            queries.forEach { query -> listOf(::deezer, ::itunes).forEach { add { it(query) } } }
+            queries.forEach { query ->
+                listOf(::deezer, ::itunes).forEach {
+                    add {
+                        it(query)
+                    }
+                }
+            }
             if (artist != null && album != null) {
                 add {
                     deezerAlbumTracks(
@@ -132,18 +142,26 @@ object MetadataSearch {
                     )
                 }
             }
-            add { bySound(song) }
+            add {
+                bySound(song)
+            }
             // Without a title the length alone would rank random songs; the same sound counts anyway
-            add { library.filter { guesses.isNotEmpty() || it.soundMatch != null } }
+            add {
+                library.filter {
+                    guesses.isNotEmpty() || it.soundMatch != null
+                }
+            }
         }
         lookups.map { lookup ->
             async {
-                runCatching { lookup() }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { error ->
-                        Logger.d(error) { "Metadata lookup failed for ${song.path}" }
+                runCatching {
+                    lookup()
+                }.onFailure { error ->
+                    currentCoroutineContext().ensureActive()
+                    Logger.d(error) {
+                        "Metadata lookup failed for ${song.path}"
                     }
-                    .getOrDefault(emptyList())
+                }.getOrDefault(emptyList())
             }
         }.awaitAll()
             .asSequence()
@@ -168,10 +186,11 @@ object MetadataSearch {
                         b = guess.title
                     ) >= MIN_TITLE_SIMILARITY
                 }
-            }
-            .sortedByDescending { it.score }
-            .distinctBy { normalize(it.title) to normalize(it.artist) }
-            .take(3)
+            }.sortedByDescending {
+                it.score
+            }.distinctBy {
+                normalize(it.title) to normalize(it.artist)
+            }.take(3)
             .toList()
     }
 
@@ -198,7 +217,9 @@ object MetadataSearch {
     suspend fun downloadArtwork(
         url: String,
     ): ByteArray = http.get(url).also {
-        check(it.status.isSuccess()) { "Artwork download failed: ${it.status}" }
+        check(it.status.isSuccess()) {
+            "Artwork download failed: ${it.status}"
+        }
     }.bodyAsBytes()
 
     private fun knownArtist(
@@ -224,7 +245,9 @@ object MetadataSearch {
         val parts = name.split(
             " - ",
             limit = 2
-        ).map { it.trim() }
+        ).map {
+            it.trim()
+        }
         if (parts.size == 2) {
             add(
                 Guess(
@@ -246,7 +269,9 @@ object MetadataSearch {
                 )
             )
         }
-    }.filter { it.title.isNotBlank() }
+    }.filter {
+        it.title.isNotBlank()
+    }
 
     private fun trackNumberHint(song: Song) =
         leadingNumber.find(song.fileName.trim())?.groupValues?.get(1)?.toIntOrNull()
@@ -282,14 +307,18 @@ object MetadataSearch {
      */
     internal fun normalize(
         text: String?,
-    ) = text.orEmpty().lowercase().filter { it.isLetterOrDigit() || it == ' ' }.replace(
+    ) = text.orEmpty().lowercase().filter {
+        it.isLetterOrDigit() || it == ' '
+    }.replace(
         regex = Regex("\\s+"),
         replacement = " "
     ).trim()
 
     private fun tokens(
         text: String?,
-    ) = normalize(text).split(' ').filter { it.isNotEmpty() }.toSet()
+    ) = normalize(text).split(' ').filter {
+        it.isNotEmpty()
+    }.toSet()
 
     // Dice coefficient over words: 1 for the same words, 0 for none in common
     private fun similarity(
@@ -416,7 +445,9 @@ object MetadataSearch {
             key = "limit",
             value = 10
         )
-    }.results.mapNotNull { it.toCandidate() }
+    }.results.mapNotNull {
+        it.toCandidate()
+    }
 
     private suspend fun itunesAlbumTracks(
         artist: String,
@@ -453,7 +484,9 @@ object MetadataSearch {
                 key = "entity",
                 value = "song"
             )
-        }.results.mapNotNull { it.toCandidate() }
+        }.results.mapNotNull {
+            it.toCandidate()
+        }
     }
 
     /**
@@ -468,17 +501,25 @@ object MetadataSearch {
         if (fingerprintOf(song.path) == null) {
             return "Couldn't fingerprint this file: its format can't be decoded for that (WMA, Opus), or it can't be read."
         }
-        return runCatching { bySound(song) }
-            .onFailure { currentCoroutineContext().ensureActive() }
-            .fold(
-                onSuccess = { "AcoustID doesn't know this recording." },
-                // E.g. "invalid API key" when the key is a user key: lookups need an application key
-                onFailure = { "AcoustID refused the lookup: ${it.message}" }
-            )
+        return runCatching {
+            bySound(song)
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+        }.fold(
+            onSuccess = {
+                "AcoustID doesn't know this recording."
+            },
+            // E.g. "invalid API key" when the key is a user key: lookups need an application key
+            onFailure = {
+                "AcoustID refused the lookup: ${it.message}"
+            }
+        )
     }
 
     private suspend fun acoustIdKey() =
-        SettingsRepository.get(SettingKey.AcoustIdApiKey)?.value?.trim()?.takeIf { it.isNotEmpty() }
+        SettingsRepository.get(SettingKey.AcoustIdApiKey)?.value?.trim()?.takeIf {
+            it.isNotEmpty()
+        }
 
     private suspend fun bySound(song: Song): List<MetadataCandidate> {
         val key = acoustIdKey() ?: return emptyList()
@@ -507,42 +548,65 @@ object MetadataSearch {
             },
         )
         val body = response.bodyAsText()
-        check(response.status.isSuccess()) { "AcoustID: ${response.status} $body" }
+        check(response.status.isSuccess()) {
+            "AcoustID: ${response.status} $body"
+        }
         // AcoustID often lists one song as several recordings, even in several results of about the same score, with
         // the studio album on one and compilations on another: they are one candidate here
         return json.decodeFromString<AcoustIdResponse>(body).results
-            .flatMap { result -> result.recordings.filter { it.title != null }.map { result.score to it } }
-            .groupBy { (_, recording) ->
+            .flatMap { result ->
+                result.recordings.filter {
+                    it.title != null
+                }.map {
+                    result.score to it
+                }
+            }.groupBy { (_, recording) ->
                 // Without spaces: "The Band" is "TheBand"
-                (recording.title + recording.artists.joinToString("") { it.name }).let(::normalize).replace(" ", "")
-            }
-            .values
+                (recording.title + recording.artists.joinToString("") {
+                    it.name
+                }).let(::normalize).replace(" ", "")
+            }.values
             .map { same ->
-                val (score, recording) = same.maxBy { it.first }
+                val (score, recording) = same.maxBy {
+                    it.first
+                }
                 // The studio album rather than a compilation, live recording or soundtrack that has the song too
-                val group = same.flatMap { it.second.releasegroups }
-                    .groupBy { it.id }
-                    .values
+                val group = same.flatMap {
+                    it.second.releasegroups
+                }.groupBy {
+                    it.id
+                }.values
                     // Of the equally good: the album of the song's own artist, not one that has it as a bonus track,
                     // then the one most of its recordings are on
                     .minWithOrNull(
                         compareBy(
-                            { it.first().rank },
-                            { group ->
-                                group.first().artists.none { it.name == recording.artists.firstOrNull()?.name }
+                            {
+                                it.first().rank
                             },
-                            { -it.size }
+                            { group ->
+                                group.first().artists.none {
+                                    it.name == recording.artists.firstOrNull()?.name
+                                }
+                            },
+                            {
+                                -it.size
+                            }
                         )
-                    )
-                    ?.first()
+                    )?.first()
                     // A compilation or live album isn't the song's album: none is better
-                    ?.takeIf { it.rank < 2 }
+                    ?.takeIf {
+                        it.rank < 2
+                    }
                 MetadataCandidate(
                     title = recording.title!!,
-                    artist = recording.artists.joinToString(", ") { it.name },
+                    artist = recording.artists.joinToString(", ") {
+                        it.name
+                    },
                     album = group?.title,
                     // Cover Art Archive serves the MusicBrainz release group's front cover, if it has one
-                    artworkUrl = group?.let { "https://coverartarchive.org/release-group/${it.id}/front-500" },
+                    artworkUrl = group?.let {
+                        "https://coverartarchive.org/release-group/${it.id}/front-500"
+                    },
                     durationSeconds = recording.duration?.roundToInt(),
                     source = "AcoustID",
                     soundMatch = score,
@@ -650,7 +714,12 @@ object MetadataSearch {
         @Transient
         val rank = when {
             // Some compilations are typed Album; their artist gives them away
-            secondarytypes.any { it in NOT_THE_SONGS_ALBUM } || artists.any { it.name == "Various Artists" } -> 2
+            secondarytypes.any {
+                it in NOT_THE_SONGS_ALBUM
+            } || artists.any {
+                it.name == "Various Artists"
+            } -> 2
+
             type == "Album" && secondarytypes.isEmpty() -> 0
             // Singles, EPs, and soundtracks by the artist, like a game's music by its composer
             else -> 1

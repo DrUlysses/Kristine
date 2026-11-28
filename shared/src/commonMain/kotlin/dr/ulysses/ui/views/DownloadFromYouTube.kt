@@ -22,15 +22,21 @@ fun DownloadFromYouTubeChip() {
     if (!canDownloadSongs && !isRemote) {
         return
     }
-    var isOpen by remember { mutableStateOf(false) }
+    var isOpen by remember {
+        mutableStateOf(false)
+    }
     ToolChip(
         label = "Download from YouTube",
         icon = Icons.Outlined.AddLink,
-        onClick = { isOpen = true }
+        onClick = {
+            isOpen = true
+        }
     )
     if (isOpen) {
         DownloadLinkDialog(
-            onDismiss = { isOpen = false }
+            onDismiss = {
+                isOpen = false
+            }
         )
     }
 }
@@ -40,7 +46,9 @@ fun DownloadFromYouTubeChip() {
  */
 @Composable
 private fun DownloadLinkDialog(onDismiss: () -> Unit) {
-    var link by remember { mutableStateOf("") }
+    var link by remember {
+        mutableStateOf("")
+    }
     val isValid = SongDownloader.isYouTubeLink(link)
     val failure = SongDownloader.status.collectAsState().value[link.trim()] as? SongDownloader.Status.Failed
     AlertDialog(
@@ -51,7 +59,9 @@ private fun DownloadLinkDialog(onDismiss: () -> Unit) {
                 contentDescription = null
             )
         },
-        title = { Text("Download from YouTube") },
+        title = {
+            Text("Download from YouTube")
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -59,12 +69,18 @@ private fun DownloadLinkDialog(onDismiss: () -> Unit) {
                 Text("A video's song, or every song of a playlist, is added here unsorted. The menu shows the progress.")
                 OutlinedTextField(
                     value = link,
-                    onValueChange = { link = it },
-                    label = { Text("Video or playlist link") },
+                    onValueChange = {
+                        link = it
+                    },
+                    label = {
+                        Text("Video or playlist link")
+                    },
                     singleLine = true,
                     isError = link.isNotBlank() && !isValid,
                     supportingText = if (link.isNotBlank() && !isValid) {
-                        { Text("A youtube.com or youtu.be link") }
+                        {
+                            Text("A youtube.com or youtu.be link")
+                        }
                     } else {
                         null
                     },

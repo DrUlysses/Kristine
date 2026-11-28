@@ -16,5 +16,7 @@ fun initKoin(
 }
 
 val sqlDelightModule = module {
-    single { SharedDatabase(get()) }
+    single {
+        SharedDatabase(get())
+    }
 }

@@ -42,13 +42,20 @@ data class NameGroup(
  * The artists and albums of [library] spelled more than one way, the ones with the most songs first.
  */
 fun findNameGroups(library: List<Song>): List<NameGroup> {
-    val artists = library.groupBy { nameKey(artistOf(it)) }
-        .filterKeys { it.isNotEmpty() }
-        .values
+    val artists = library.groupBy {
+        nameKey(artistOf(it))
+    }.filterKeys {
+        it.isNotEmpty()
+    }.values
         .mapNotNull { songs ->
             val spellings = spellings(songs.map(::artistOf))
             // One spelling, but credits that name more than the main artist still need merging
-            if (spellings.size < 2 && songs.none { featuredOf(it).isNotEmpty() }) {
+            if (
+                spellings.size < 2 &&
+                songs.none {
+                    featuredOf(it).isNotEmpty()
+                }
+            ) {
                 return@mapNotNull null
             }
             NameGroup(
@@ -58,9 +65,11 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
                 spellings = spellings
             )
         }
-    val albums = library.filter { albumOf(it) != null }
-        .groupBy { "${nameKey(albumTitleOf(it)!!)}|${nameKey(artistOf(it))}" }
-        .values
+    val albums = library.filter {
+        albumOf(it) != null
+    }.groupBy {
+        "${nameKey(albumTitleOf(it)!!)}|${nameKey(artistOf(it))}"
+    }.values
         .mapNotNull { songs ->
             // Offered without edition notes, counted together: "Album (Deluxe)" counts for "Album"
             val spellings = spellings(songs.mapNotNull(::albumTitleOf))
@@ -74,7 +83,9 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
                 spellings = spellings
             )
         }
-    return (artists + albums).sortedByDescending { it.songs.size }
+    return (artists + albums).sortedByDescending {
+        it.songs.size
+    }
 }
 
 /**
@@ -110,8 +121,25 @@ object NameMerger {
             )
             return
         }
-        run(ids) { id ->
-            val group = findNameGroups(SongRepository.getAllSongs()).find { it.id == id } ?: return@run
+        run(
+            items = ids,
+            // One question for all groups, not one per group
+            before = {
+                allowChanges(
+                    findNameGroups(SongRepository.getAllSongs())
+                        .filter {
+                            it.id in ids
+                        }.flatMap { group ->
+                            group.songs.map {
+                                it.path
+                            }
+                        }
+                )
+            }
+        ) { id ->
+            val group = findNameGroups(SongRepository.getAllSongs()).find {
+                it.id == id
+            } ?: return@run
             val name = names[id] ?: group.suggestion
             group.songs.forEach { song ->
                 retag(song) {
@@ -147,6 +175,9 @@ object NameMerger {
             return
         }
         run(listOf(album)) {
+            allowChanges(songs.map {
+                it.path
+            })
             songs.forEach { song ->
                 retag(song) {
                     copy(
@@ -158,10 +189,11 @@ object NameMerger {
     }
 
     /**
-     * Does [step] for each of [items] one after the other, unless a merge is running.
+     * Does [before] and then [step] for each of [items] one after the other, unless a merge is running.
      */
     private fun <T> run(
         items: List<T>,
+        before: suspend () -> Unit = {},
         step: suspend (T) -> Unit,
     ) {
         if (localProgress.value != null) {
@@ -169,10 +201,23 @@ object NameMerger {
         }
         localProgress.value = 0 to items.size
         scope.launch {
+            runCatching {
+                before()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Preparing the merge failed"
+                }
+            }
             items.forEachIndexed { index, item ->
-                runCatching { step(item) }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { Logger.e(it) { "Merging $item failed" } }
+                runCatching {
+                    step(item)
+                }.onFailure {
+                    currentCoroutineContext().ensureActive()
+                    Logger.e(it) {
+                        "Merging $item failed"
+                    }
+                }
                 localProgress.value = index + 1 to items.size
             }
             localProgress.value = null
@@ -210,14 +255,26 @@ fun inLibrarySpelling(
     library: List<Song>,
 ): Song {
     val artistKey = nameKey(artistOf(song))
-    val byArtist = library.filter { nameKey(artistOf(it)) == artistKey }
+    val byArtist = library.filter {
+        nameKey(artistOf(it)) == artistKey
+    }
     val albumKey = albumTitleOf(song)?.let(::nameKey)
-    val sameAlbum = byArtist.filter { other -> albumKey != null && albumTitleOf(other)?.let(::nameKey) == albumKey }
+    val sameAlbum = byArtist.filter { other ->
+        albumKey != null && albumTitleOf(other)?.let(::nameKey) == albumKey
+    }
     return song.copy(
-        artist = byArtist.takeIf { it.isNotEmpty() }?.let { mostCommon(it.map(::artistOf)) } ?: artistOf(song),
+        artist = byArtist.takeIf {
+            it.isNotEmpty()
+        }?.let {
+            mostCommon(it.map(::artistOf))
+        } ?: artistOf(song),
         title = titleWithFeatured(song),
         // Without edition notes, as merging writes it
-        album = sameAlbum.takeIf { it.isNotEmpty() }?.let { mostCommon(it.mapNotNull(::albumTitleOf)) } ?: song.album
+        album = sameAlbum.takeIf {
+            it.isNotEmpty()
+        }?.let {
+            mostCommon(it.mapNotNull(::albumTitleOf))
+        } ?: song.album
     )
 }
 
@@ -240,7 +297,11 @@ private fun titleWithFeatured(song: Song): String {
 }
 
 private fun spellings(names: List<String>) =
-    names.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
+    names.groupingBy {
+        it
+    }.eachCount().toList().sortedByDescending {
+        it.second
+    }
 
 private val FEAT_IN_TITLE = Regex(
     pattern = """\b(feat\.?|ft\.|featuring)\s""",

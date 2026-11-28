@@ -95,18 +95,22 @@ object NetworkManager {
             } catch (e: Exception) {
                 ensureActive()
                 // The app still works as a client and as a local player
-                Logger.e(e) { "Local server failed to start" }
+                Logger.e(e) {
+                    "Local server failed to start"
+                }
             }
-            client.startDiscovery { discoveredServers.value = it }
+            client.startDiscovery {
+                discoveredServers.value = it
+            }
         }
         scope.launch {
             recentServers.value = runCatching {
                 SettingsRepository.get(SettingKey.RecentServers)?.value?.let {
                     Json.decodeFromString<List<RecentServer>>(it)
                 }
-            }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .getOrNull()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+            }.getOrNull()
                 .orEmpty()
         }
     }
@@ -116,7 +120,9 @@ object NetworkManager {
         server: RecentServer,
         keep: Boolean = true,
     ) = scope.launch {
-        val others = recentServers.value.filter { it.address != server.address || it.port != server.port }
+        val others = recentServers.value.filter {
+            it.address != server.address || it.port != server.port
+        }
         val servers = if (keep) {
             (listOf(server) + others).take(MAX_RECENT_SERVERS)
         } else {
@@ -144,7 +150,9 @@ object NetworkManager {
         client.addCustomServer(
             address = address,
             port = port
-        ) { discoveredServers.value = it }
+        ) {
+            discoveredServers.value = it
+        }
         connect(
             address = address,
             port = port
@@ -269,7 +277,9 @@ object NetworkManager {
                     )
                 } catch (e: Exception) {
                     ensureActive()
-                    Logger.e(e) { "MPD connection to $address:$port failed" }
+                    Logger.e(e) {
+                        "MPD connection to $address:$port failed"
+                    }
                     connectionError.value = if (wasConnected) {
                         "The connection to $address ended, reconnecting"
                     } else {
@@ -312,9 +322,9 @@ object NetworkManager {
         } else {
             client.fetchArtwork(path)
         }
-    }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .getOrNull()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrNull()
 
     internal suspend fun callLibrary(
         route: String,
@@ -370,17 +380,25 @@ object NetworkManager {
         followJob?.cancel()
         followJob = scope.launch {
             try {
-                val current = window.current?.let { localCopy(it) }
+                val current = window.current?.let {
+                    localCopy(it)
+                }
                 Player.followOnDevice(
                     song = current,
                     isPlaying = window.isPlaying
                 )
                 // The neighbors come ahead of time, so skipping doesn't wait for a download
-                listOfNotNull(window.next, window.previous).forEach { localCopy(it) }
-                songCache.retain(window.songs.mapTo(HashSet()) { it.path })
+                listOfNotNull(window.next, window.previous).forEach {
+                    localCopy(it)
+                }
+                songCache.retain(window.songs.mapTo(HashSet()) {
+                    it.path
+                })
             } catch (e: Exception) {
                 ensureActive()
-                Logger.e(e) { "Playing the server's song here failed" }
+                Logger.e(e) {
+                    "Playing the server's song here failed"
+                }
             }
         }
     }
@@ -391,7 +409,9 @@ object NetworkManager {
     suspend fun downloadSong(path: String): ByteArray = client.downloadSong(path)
 
     private suspend fun localCopy(song: Song): Song? =
-        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) { client.downloadSong(song.path) }?.let {
+        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) {
+            client.downloadSong(song.path)
+        }?.let {
             song.copy(
                 path = it
             )
@@ -400,7 +420,9 @@ object NetworkManager {
     private fun stopFollowing() {
         followJob?.cancel()
         lastWindow = null
-        scope.launch { songCache.retain(emptySet()) }
+        scope.launch {
+            songCache.retain(emptySet())
+        }
     }
 
     fun send(command: WebSocketCommand) {

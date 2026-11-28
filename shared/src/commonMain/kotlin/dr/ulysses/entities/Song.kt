@@ -48,7 +48,9 @@ data class Song(
         NotDownloaded;
 
         companion object {
-            fun fromString(value: String?) = entries.find { it.name == value } ?: Downloaded
+            fun fromString(value: String?) = entries.find {
+                it.name == value
+            } ?: Downloaded
         }
     }
 
@@ -85,11 +87,19 @@ object SongRepository : KoinComponent {
     suspend fun syncWithScan(scanned: List<Song>) = sharedDatabase { db ->
         val songs = db.songQueries
         songs.transaction {
-            val stored = songs.selectPathStates().awaitAsList().associate { it.path to Song.State.fromString(it.state) }
-            val scannedPaths = scanned.mapTo(HashSet()) { it.path }
+            val stored = songs.selectPathStates().awaitAsList().associate {
+                it.path to Song.State.fromString(it.state)
+            }
+            val scannedPaths = scanned.mapTo(HashSet()) {
+                it.path
+            }
             val scannedByName = scanned.groupBy(
-                keySelector = { fileName(it.path) },
-                valueTransform = { it.path }
+                keySelector = {
+                    fileName(it.path)
+                },
+                valueTransform = {
+                    it.path
+                }
             )
             val claimed = HashSet<String>()
 
@@ -109,8 +119,9 @@ object SongRepository : KoinComponent {
                 val target = closestPath(
                     path = path,
                     candidates = scannedByName[fileName(path)].orEmpty()
-                )
-                    ?.takeIf { it !in claimed && (it !in stored || makesWay(it)) }
+                )?.takeIf {
+                    it !in claimed && (it !in stored || makesWay(it))
+                }
                 if (target == null) {
                     if (state != Song.State.NotDownloaded) {
                         songs.updateState(
@@ -136,7 +147,9 @@ object SongRepository : KoinComponent {
                 }
             }
             // Known and remapped paths are skipped by the OR IGNORE
-            scanned.forEach { songs.insertOrIgnore(it) }
+            scanned.forEach {
+                songs.insertOrIgnore(it)
+            }
         }
     }
 
@@ -200,16 +213,30 @@ object SongRepository : KoinComponent {
         songs: List<Song>,
         library: List<Song>? = null,
     ): List<Song?> {
-        val available = (library ?: ownSongs()).filter { it.state != Song.State.NotDownloaded }
-        val byPath = available.associateBy { it.path }
-        val byFileName = available.groupBy { fileName(it.path) }
-        val byTitleAndArtist = available.groupBy { it.title.lowercase() to it.artist.lowercase() }
+        val available = (library ?: ownSongs()).filter {
+            it.state != Song.State.NotDownloaded
+        }
+        val byPath = available.associateBy {
+            it.path
+        }
+        val byFileName = available.groupBy {
+            fileName(it.path)
+        }
+        val byTitleAndArtist = available.groupBy {
+            it.title.lowercase() to it.artist.lowercase()
+        }
         return songs.map { song ->
             byPath[song.path] ?: byFileName[fileName(song.path)]?.let { sameName ->
                 closestPath(
                     path = song.path,
-                    candidates = sameName.map { it.path }
-                )?.let { path -> sameName.first { it.path == path } }
+                    candidates = sameName.map {
+                        it.path
+                    }
+                )?.let { path ->
+                    sameName.first {
+                        it.path == path
+                    }
+                }
             } ?: byTitleAndArtist[song.title.lowercase() to song.artist.lowercase()]?.singleOrNull()
         }
     }
@@ -221,10 +248,16 @@ object SongRepository : KoinComponent {
     ): String? {
         val segments = path.split('/').asReversed()
         val scored = candidates.map { candidate ->
-            candidate to candidate.split('/').asReversed().zip(segments).takeWhile { (a, b) -> a == b }.size
+            candidate to candidate.split('/').asReversed().zip(segments).takeWhile { (a, b) ->
+                a == b
+            }.size
         }
-        val best = scored.maxOfOrNull { it.second } ?: return null
-        return scored.singleOrNull { it.second == best }?.first
+        val best = scored.maxOfOrNull {
+            it.second
+        } ?: return null
+        return scored.singleOrNull {
+            it.second == best
+        }?.first
     }
 
     suspend fun upsert(song: Song) = sharedDatabase { db ->
@@ -315,7 +348,9 @@ object SongRepository : KoinComponent {
     /**
      * This device's sorted songs without artwork, also while connected to a server: a source for sorting others.
      */
-    suspend fun ownSortedSongs(): List<Song> = ownSongs().filter { it.state == Song.State.Sorted }
+    suspend fun ownSortedSongs(): List<Song> = ownSongs().filter {
+        it.state == Song.State.Sorted
+    }
 
     /**
      * This device's songs without artwork, also while connected to a server.
@@ -353,14 +388,20 @@ object SongRepository : KoinComponent {
 
     suspend fun fingerprints(): Map<String, IntArray> = sharedDatabase { db ->
         db.songQueries.selectFingerprints().awaitAsList().associate { row ->
-            row.fingerprint.let { row.path to printOf(it) }
+            row.fingerprint.let {
+                row.path to printOf(it)
+            }
         }
     }
 
-    suspend fun getAllArtists(): List<String> = sharedDatabase { it.songQueries.selectAllArtists().awaitAsList() }
+    suspend fun getAllArtists(): List<String> = sharedDatabase {
+        it.songQueries.selectAllArtists().awaitAsList()
+    }
 
     suspend fun getAllAlbums(): List<String> = sharedDatabase { db ->
-        db.songQueries.selectAllAlbums().awaitAsList().mapNotNull { it.album }
+        db.songQueries.selectAllAlbums().awaitAsList().mapNotNull {
+            it.album
+        }
     }
 
     suspend fun getArtwork(path: String): ByteArray? = sharedDatabase { db ->
@@ -398,7 +439,9 @@ object SongRepository : KoinComponent {
             return LibraryClient.songsByNotState(notState)
         }
         return sharedDatabase { db ->
-            db.songQueries.selectByNotState(notState.name).awaitAsList().map { it.toSong() }
+            db.songQueries.selectByNotState(notState.name).awaitAsList().map {
+                it.toSong()
+            }
         }
     }
 

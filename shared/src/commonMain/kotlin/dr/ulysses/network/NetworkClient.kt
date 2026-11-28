@@ -47,14 +47,19 @@ class NetworkClient {
             launch {
                 while (isActive) {
                     val now = Clock.System.now().toEpochMilliseconds()
-                    servers.values.removeAll { now - it.at > SERVER_TIMEOUT.inWholeMilliseconds }
+                    servers.values.removeAll {
+                        now - it.at > SERVER_TIMEOUT.inWholeMilliseconds
+                    }
                     onServersChanged(snapshot())
                     delay(BROADCAST_INTERVAL)
                 }
             }
             serverAnnouncements()
-                .catch { Logger.e(it) { "UDP discovery stopped" } }
-                .collect { (address, port) ->
+                .catch {
+                    Logger.e(it) {
+                        "UDP discovery stopped"
+                    }
+                }.collect { (address, port) ->
                     servers[address] = Seen(
                         port = port,
                         at = Clock.System.now().toEpochMilliseconds()
@@ -67,7 +72,9 @@ class NetworkClient {
     fun stopDiscovery() {
         discoveryJob?.cancel()
         discoveryJob = null
-        scope.launch(discoveryContext) { servers.clear() }
+        scope.launch(discoveryContext) {
+            servers.clear()
+        }
     }
 
     /** A server typed in by hand never announces itself, so it never goes stale. */
@@ -86,7 +93,9 @@ class NetworkClient {
     }
 
     // A copy, because StateFlow ignores a value equal to the previous one
-    private fun snapshot() = servers.mapValues { it.value.port }
+    private fun snapshot() = servers.mapValues {
+        it.value.port
+    }
 
     /**
      * Connects over TLS, accepting only [pinnedFingerprint] (any certificate when null). [onCertificate] gets the
@@ -109,7 +118,9 @@ class NetworkClient {
             var presented: String? = null
             val client = pinnedHttpClient(
                 pinnedFingerprint = pinnedFingerprint,
-                onCertificate = { presented = it }
+                onCertificate = {
+                    presented = it
+                }
             ) {
                 install(WebSockets) {
                     contentConverter = KotlinxWebsocketSerializationConverter(Json)
@@ -124,7 +135,9 @@ class NetworkClient {
                     path = "/player"
                 ) {
                     session = this
-                    presented?.let { onCertificate(it) }
+                    presented?.let {
+                        onCertificate(it)
+                    }
                     onConnectionChanged(true)
                     // Long library tasks have their own socket; it closes with this one
                     launch {
@@ -139,14 +152,21 @@ class NetworkClient {
                                     if (frame !is Frame.Text) {
                                         continue
                                     }
-                                    runCatching { Json.decodeFromString<TaskUpdate>(frame.readText()) }
-                                        .onSuccess(LibraryTasks::onUpdate)
-                                        .onFailure { Logger.e(it) { "Ignoring malformed task update" } }
+                                    runCatching {
+                                        Json.decodeFromString<TaskUpdate>(frame.readText())
+                                    }.onSuccess(LibraryTasks::onUpdate)
+                                        .onFailure {
+                                            Logger.e(it) {
+                                                "Ignoring malformed task update"
+                                            }
+                                        }
                                 }
                             }
                         } catch (e: Exception) {
                             currentCoroutineContext().ensureActive()
-                            Logger.e(e) { "Task connection to $address:$port failed" }
+                            Logger.e(e) {
+                                "Task connection to $address:$port failed"
+                            }
                         } finally {
                             tasksSession = null
                         }
@@ -155,18 +175,27 @@ class NetworkClient {
                         if (frame !is Frame.Text) {
                             continue
                         }
-                        runCatching { Json.decodeFromString<PlayerUpdate>(frame.readText()) }
-                            .onSuccess(onPlayerUpdate)
-                            .onFailure { Logger.e(it) { "Ignoring malformed player update" } }
+                        runCatching {
+                            Json.decodeFromString<PlayerUpdate>(frame.readText())
+                        }.onSuccess(onPlayerUpdate)
+                            .onFailure {
+                                Logger.e(it) {
+                                    "Ignoring malformed player update"
+                                }
+                            }
                     }
                 }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                val changed = presented?.takeIf { pinnedFingerprint != null && it != pinnedFingerprint }
+                val changed = presented?.takeIf {
+                    pinnedFingerprint != null && it != pinnedFingerprint
+                }
                 if (changed != null) {
                     onCertificateChanged(changed)
                 } else {
-                    Logger.e(e) { "WebSocket connection to $address:$port failed" }
+                    Logger.e(e) {
+                        "WebSocket connection to $address:$port failed"
+                    }
                     onFailed(e.message ?: e::class.simpleName.orEmpty())
                 }
             } finally {
@@ -197,7 +226,9 @@ class NetworkClient {
                 session.sendSerialized<WebSocketCommand>(command)
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                Logger.e(e) { "Sending ${command::class.simpleName} failed" }
+                Logger.e(e) {
+                    "Sending ${command::class.simpleName} failed"
+                }
             }
         }
     }
@@ -209,7 +240,9 @@ class NetworkClient {
                 session.send(Frame.Text(Json.encodeToString(command)))
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                Logger.e(e) { "Sending ${command::class.simpleName} failed" }
+                Logger.e(e) {
+                    "Sending ${command::class.simpleName} failed"
+                }
             }
         }
     }
@@ -221,12 +254,16 @@ class NetworkClient {
         route: String,
         body: String,
     ): String {
-        val client = checkNotNull(connectionClient) { "Not connected" }
+        val client = checkNotNull(connectionClient) {
+            "Not connected"
+        }
         val response = client.post("$serverUrl$route") {
             contentType(ContentType.Application.Json)
             setBody(body)
         }
-        check(response.status.isSuccess()) { "$route: ${response.status} ${response.bodyAsText()}" }
+        check(response.status.isSuccess()) {
+            "$route: ${response.status} ${response.bodyAsText()}"
+        }
         return response.bodyAsText()
     }
 
@@ -234,7 +271,9 @@ class NetworkClient {
     suspend fun fetchArtwork(path: String): ByteArray? = get(
         route = ARTWORK_ROUTE,
         path = path
-    ).takeIf { it.status.isSuccess() }?.bodyAsBytes()
+    ).takeIf {
+        it.status.isSuccess()
+    }?.bodyAsBytes()
 
     /** A whole song file of the server's library. */
     suspend fun downloadSong(path: String): ByteArray {
@@ -242,7 +281,9 @@ class NetworkClient {
             route = SONG_ROUTE,
             path = path
         )
-        check(response.status.isSuccess()) { "Download of $path: ${response.status}" }
+        check(response.status.isSuccess()) {
+            "Download of $path: ${response.status}"
+        }
         return response.bodyAsBytes()
     }
 
@@ -251,7 +292,9 @@ class NetworkClient {
         route: String,
         path: String? = null,
     ): HttpResponse {
-        val client = checkNotNull(connectionClient) { "Not connected" }
+        val client = checkNotNull(connectionClient) {
+            "Not connected"
+        }
         return client.get("$serverUrl$route") {
             path?.let {
                 parameter(

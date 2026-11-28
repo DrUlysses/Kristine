@@ -20,14 +20,22 @@ import kotlin.time.Duration.Companion.milliseconds
  * of this library, and organizing or sorting only does what this device planned itself.
  */
 internal fun Route.libraryApi() {
-    serve(LibraryRoutes.SONGS) { _: Unit -> SongRepository.getAllSongs() }
+    serve(LibraryRoutes.SONGS) { _: Unit ->
+        SongRepository.getAllSongs()
+    }
     serve(LibraryRoutes.SONGS_BY_NOT_STATE) { state: Song.State ->
         SongRepository.getByNotState(state).withoutArtwork()
     }
-    serve(LibraryRoutes.SONG_BY_PATH) { path: String -> SongRepository.getByPathOrNull(path) }
-    serve(LibraryRoutes.SONGS_SEARCH) { query: String -> SongRepository.search(query).withoutArtwork() }
+    serve(LibraryRoutes.SONG_BY_PATH) { path: String ->
+        SongRepository.getByPathOrNull(path)
+    }
+    serve(LibraryRoutes.SONGS_SEARCH) { query: String ->
+        SongRepository.search(query).withoutArtwork()
+    }
     serve(LibraryRoutes.SONG_SAVE) { request: SaveRequest ->
-        val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) { "Not in the library" }
+        val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
+            "Not in the library"
+        }
         // The lists' copies come without artwork; saving one without would erase the stored artwork
         MainViewModel.saveSong(
             song = request.song.copy(
@@ -37,15 +45,21 @@ internal fun Route.libraryApi() {
         )
     }
     serve(LibraryRoutes.FINGERPRINT) { path: String ->
-        requireNotNull(SongRepository.getByPathOrNull(path)) { "Not in the library" }
+        requireNotNull(SongRepository.getByPathOrNull(path)) {
+            "Not in the library"
+        }
         audioFingerprint(path)
     }
     serve(LibraryRoutes.RAW_FINGERPRINT) { path: String ->
-        requireNotNull(SongRepository.getByPathOrNull(path)) { "Not in the library" }
+        requireNotNull(SongRepository.getByPathOrNull(path)) {
+            "Not in the library"
+        }
         SongFingerprints.of(path)
     }
     serve(LibraryRoutes.SAME_SOUND) { prints: List<IntArray> ->
-        val sorted = SongRepository.getAllSongs().filter { it.state == Song.State.Sorted }
+        val sorted = SongRepository.getAllSongs().filter {
+            it.state == Song.State.Sorted
+        }
         val stored = SongRepository.fingerprints()
         prints.map {
             SongFingerprints.sameSound(
@@ -60,32 +74,56 @@ internal fun Route.libraryApi() {
         Unit
     }
 
-    serve(LibraryRoutes.PLAYLISTS) { _: Unit -> PlaylistRepository.getAllPlaylists() }
-    serve(LibraryRoutes.PLAYLIST_SONGS) { name: String -> PlaylistRepository.getPlaylistSongs(name).withoutArtwork() }
-    serve(LibraryRoutes.PLAYLIST_ARTWORK) { name: String -> PlaylistRepository.getArtwork(name) }
-    serve(LibraryRoutes.PLAYLISTS_SEARCH) { query: String -> PlaylistRepository.search(query) }
+    serve(LibraryRoutes.PLAYLISTS) { _: Unit ->
+        PlaylistRepository.getAllPlaylists()
+    }
+    serve(LibraryRoutes.PLAYLIST_SONGS) { name: String ->
+        PlaylistRepository.getPlaylistSongs(name).withoutArtwork()
+    }
+    serve(LibraryRoutes.PLAYLIST_ARTWORK) { name: String ->
+        PlaylistRepository.getArtwork(name)
+    }
+    serve(LibraryRoutes.PLAYLISTS_SEARCH) { query: String ->
+        PlaylistRepository.search(query)
+    }
     serve(LibraryRoutes.PLAYLIST_SAVE) { request: PlaylistSaveRequest ->
         PlaylistRepository.save(
             playlist = request.playlist,
             oldName = request.oldName
         )
     }
-    serve(LibraryRoutes.PLAYLIST_DELETE) { name: String -> PlaylistRepository.delete(name) }
+    serve(LibraryRoutes.PLAYLIST_DELETE) { name: String ->
+        PlaylistRepository.delete(name)
+    }
 
-    serve(LibraryRoutes.ORGANIZE_PLAN) { _: Unit -> planOrganize() }
+    serve(LibraryRoutes.ORGANIZE_PLAN) { _: Unit ->
+        planOrganize()
+    }
     serve(LibraryRoutes.ORGANIZE) { paths: List<String> ->
-        organize(planOrganize()?.moves.orEmpty().filter { it.song.path in paths })
+        organize(planOrganize()?.moves.orEmpty().filter {
+            it.song.path in paths
+        })
     }
     serve(LibraryRoutes.DUPLICATES_RESOLVE) { request: ResolveRequest ->
-        val library = SongRepository.getAllSongs().mapTo(HashSet()) { it.path }
-        require(request.group.songs.all { it.path in library }) { "Not in the library" }
+        val library = SongRepository.getAllSongs().mapTo(HashSet()) {
+            it.path
+        }
+        require(request.group.songs.all {
+            it.path in library
+        }) {
+            "Not in the library"
+        }
         resolveDuplicates(
             group = request.group,
-            keep = request.keep.map { request.group.recordings[it] }
+            keep = request.keep.map {
+                request.group.recordings[it]
+            }
         )
     }
 
-    serve(LibraryRoutes.SETTINGS) { _: Unit -> SettingsRepository.getAll() }
+    serve(LibraryRoutes.SETTINGS) { _: Unit ->
+        SettingsRepository.getAll()
+    }
     serve(LibraryRoutes.SETTING_SAVE) { setting: Setting ->
         SettingsRepository.upsert(setting)
         Unit
@@ -113,16 +151,30 @@ internal fun Route.libraryApi() {
                 delay(UPDATE_INTERVAL)
             }
         }
-        launch { NameMerger.progress.collect { send(MergeUpdate(it)) } }
-        launch { SongDownloader.status.collect { send(DownloadsUpdate(it)) } }
+        launch {
+            NameMerger.progress.collect {
+                send(MergeUpdate(it))
+            }
+        }
+        launch {
+            SongDownloader.status.collect {
+                send(DownloadsUpdate(it))
+            }
+        }
         for (frame in incoming) {
             if (frame !is Frame.Text) {
                 continue
             }
             // A malformed or unknown command must not drop the client
-            runCatching { Json.decodeFromString<TaskCommand>(frame.readText()) }
-                .onSuccess { handle(it) }
-                .onFailure { Logger.e(it) { "Ignoring malformed task command" } }
+            runCatching {
+                Json.decodeFromString<TaskCommand>(frame.readText())
+            }.onSuccess {
+                handle(it)
+            }.onFailure {
+                Logger.e(it) {
+                    "Ignoring malformed task command"
+                }
+            }
         }
     }
 }
@@ -130,7 +182,9 @@ internal fun Route.libraryApi() {
 private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
     when (command) {
         is StartAutoSortCommand -> AutoSort.start(command.clientLibrary)
-        is SortProposalsCommand -> AutoSort.sort(AutoSort.state.value.matches.filter { it.song.path in command.paths })
+        is SortProposalsCommand -> AutoSort.sort(AutoSort.state.value.matches.filter {
+            it.song.path in command.paths
+        })
 
         FindDuplicatesCommand -> launch {
             val groups = findDuplicates { step, done, total ->
@@ -153,7 +207,9 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
         )
 
         is MergeIntoCommand -> NameMerger.mergeInto(
-            songs = command.songs.mapNotNull { SongRepository.getByPathOrNull(it.path) },
+            songs = command.songs.mapNotNull {
+                SongRepository.getByPathOrNull(it.path)
+            },
             album = command.album
         )
 
@@ -170,11 +226,15 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
         is DownloadLinkCommand -> SongDownloader.downloadLink(command.link)
 
         RemoveMissingSongsCommand -> launch {
-            SongRepository.removeNonExistingSongs().collect { send(MaintenanceUpdate(it)) }
+            SongRepository.removeNonExistingSongs().collect {
+                send(MaintenanceUpdate(it))
+            }
         }
 
         UpdateDurationsCommand -> launch {
-            SongRepository.updateSongDurations().collect { send(MaintenanceUpdate(it)) }
+            SongRepository.updateSongDurations().collect {
+                send(MaintenanceUpdate(it))
+            }
         }
     }
 }

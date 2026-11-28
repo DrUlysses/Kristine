@@ -47,7 +47,9 @@ private fun initAudioElement() {
 
 actual fun setPlayListOnDevice(songs: List<Song>) {
     initAudioElement()
-    playlist = songs.map { it.path }
+    playlist = songs.map {
+        it.path
+    }
     currentTrackIndex = 0
 
     if (playlist.isNotEmpty()) {
@@ -57,7 +59,9 @@ actual fun setPlayListOnDevice(songs: List<Song>) {
 }
 
 actual fun removeFromPlayListOnDevice(index: Int) {
-    playlist = playlist.filterIndexed { i, _ -> i != index }
+    playlist = playlist.filterIndexed { i, _ ->
+        i != index
+    }
     if (index < currentTrackIndex) {
         currentTrackIndex--
     }
@@ -81,7 +85,9 @@ actual fun seekToOnDevice(position: Int) {
 }
 
 actual fun isPlayingOnDevice(): Boolean {
-    return audioElement?.let { !it.paused } ?: false
+    return audioElement?.let {
+        !it.paused
+    } ?: false
 }
 
 actual fun isPlayingChangedOnDevice(onChange: (Boolean) -> Unit) {
@@ -112,7 +118,9 @@ actual fun setUpcomingOnDevice(
     currentIndex: Int,
     upcoming: List<Song>,
 ) {
-    playlist = playlist.take(currentIndex + 1) + upcoming.map { it.path }
+    playlist = playlist.take(currentIndex + 1) + upcoming.map {
+        it.path
+    }
 }
 
 actual fun setRepeatOnDevice(mode: RepeatMode) {

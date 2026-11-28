@@ -24,14 +24,10 @@ import kotlin.math.roundToInt
 expect suspend fun deleteSongFile(path: String): Boolean
 
 /**
- * Whether the device refuses to delete the files of other apps until the user allows all files access.
+ * Asks the user once to let the app change the song files of [paths] that other apps created, which Android 11+
+ * requires; files the user refuses then fail to change.
  */
-expect fun needsAllFilesAccess(): Boolean
-
-/**
- * Opens the system setting that allows this app all files access.
- */
-expect fun requestAllFilesAccess()
+expect suspend fun allowChanges(paths: List<String>)
 
 /**
  * Copies that sound the same; [best] is the one with the most complete tags and the cleanest file name.
@@ -61,7 +57,9 @@ private val matches = HashMap<String, MetadataCandidate?>()
 @Serializable
 data class DuplicateGroup(val recordings: List<Recording>) {
     @Transient
-    val songs = recordings.flatMap { it.copies }
+    val songs = recordings.flatMap {
+        it.copies
+    }
 }
 
 /** The recording to keep, and why it's suggested. */
@@ -111,12 +109,16 @@ object DuplicateSearch {
                         total = total
                     )
                 }
-            }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .onFailure { Logger.e(it) { "Searching for duplicates failed" } }
-                .getOrDefault(emptyList())
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Searching for duplicates failed"
+                }
+            }.getOrDefault(emptyList())
             state.value = State(
-                groups = groups.sortedBy { it.recordings.size > 1 }
+                groups = groups.sortedBy {
+                    it.recordings.size > 1
+                }
             )
         }
     }
@@ -131,16 +133,26 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
     if (isRemote) {
         return LibraryTasks.findDuplicates(onProgress)
     }
-    val songs = SongRepository.getAllSongs().filter { it.state != Song.State.NotDownloaded }
+    val songs = SongRepository.getAllSongs().filter {
+        it.state != Song.State.NotDownloaded
+    }
     val candidates = sameNameOrTags(songs)
-    val toCompare = candidates.flatten().filter { it.path !in fingerprints }
+    val toCompare = candidates.flatten().filter {
+        it.path !in fingerprints
+    }
     // Each print decodes two minutes of audio; a few at a time keep the machine responsive
     toCompare.mapParallel(
         parallel = PARALLEL_FINGERPRINTS,
-        onDone = { done -> onProgress("Comparing the sound of", done, toCompare.size) }
+        onDone = { done ->
+            onProgress("Comparing the sound of", done, toCompare.size)
+        }
     ) { song ->
-        song.path to withContext(Dispatchers.Default) { rawFingerprint(song.path) }
-    }.forEach { (path, print) -> fingerprints[path] = print }
+        song.path to withContext(Dispatchers.Default) {
+            rawFingerprint(song.path)
+        }
+    }.forEach { (path, print) ->
+        fingerprints[path] = print
+    }
     val bySound = candidates.map { group ->
         sameSound(
             group = group,
@@ -149,14 +161,22 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
     }
 
     // Copies that sound the same are one song for sure; only different recordings need the catalog
-    val toLookUp = bySound.filter { it.size > 1 }.flatten().map(::bestOf).filter { it.path !in matches }
+    val toLookUp = bySound.filter {
+        it.size > 1
+    }.flatten().map(::bestOf).filter {
+        it.path !in matches
+    }
     // Few at a time: the catalogs limit how often they may be asked
     toLookUp.mapParallel(
         parallel = PARALLEL_LOOKUPS,
-        onDone = { done -> onProgress("Looking up online", done, toLookUp.size) }
+        onDone = { done ->
+            onProgress("Looking up online", done, toLookUp.size)
+        }
     ) { song ->
         song.path to identify(song)
-    }.forEach { (path, match) -> matches[path] = match }
+    }.forEach { (path, match) ->
+        matches[path] = match
+    }
     val keptTogether = KeptTogether.pairs()
     return bySound.flatMap { copiesBySound ->
         val recordings = copiesBySound.map { copies ->
@@ -181,10 +201,16 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
  * Identical copies are always resolved; different recordings only while two of them weren't kept together before.
  */
 private fun DuplicateGroup.hasSomethingToResolve(keptTogether: Set<Pair<String, String>>): Boolean {
-    if (recordings.any { it.copies.size > 1 }) {
+    if (
+        recordings.any {
+            it.copies.size > 1
+        }
+    ) {
         return true
     }
-    val paths = recordings.map { it.best.path }
+    val paths = recordings.map {
+        it.best.path
+    }
     return paths.indices.any { i ->
         (i + 1..paths.lastIndex).any { j ->
             KeptTogether.pair(
@@ -200,7 +226,9 @@ object KeptTogether : KoinComponent {
     private val sharedDatabase: SharedDatabase by inject()
 
     suspend fun pairs(): Set<Pair<String, String>> = sharedDatabase { db ->
-        db.keptTogetherQueries.selectAll().awaitAsList().mapTo(HashSet()) { it.path_a to it.path_b }
+        db.keptTogetherQueries.selectAll().awaitAsList().mapTo(HashSet()) {
+            it.path_a to it.path_b
+        }
     }
 
     suspend fun save(paths: List<String>) = sharedDatabase { db ->
@@ -236,11 +264,17 @@ object KeptTogether : KoinComponent {
  * and length on Deezer and iTunes, if it's a good one.
  */
 private suspend fun identify(song: Song): MetadataCandidate? {
-    val matches = runCatching { MetadataSearch.find(song) }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .getOrDefault(emptyList())
-    return matches.firstOrNull { it.soundMatch != null }
-        ?: matches.firstOrNull()?.takeIf { it.score >= MIN_MATCH_SCORE }
+    val matches = runCatching {
+        MetadataSearch.find(song)
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrDefault(emptyList())
+    return matches.firstOrNull {
+        it.soundMatch != null
+    }
+        ?: matches.firstOrNull()?.takeIf {
+            it.score >= MIN_MATCH_SCORE
+        }
 }
 
 /**
@@ -278,13 +312,29 @@ suspend fun resolveDuplicates(
             keep = keep
         )
     }
-    val kept = keep.map { it.best }
-    if (kept.size > 1) {
-        KeptTogether.save(kept.map { it.path })
+    val kept = keep.map {
+        it.best
     }
-    return group.recordings.flatMap { recording ->
-        val keeper = recording.best.takeIf { recording in keep } ?: kept.first()
-        recording.copies.filter { it.path != keeper.path }.filter { song ->
+    if (kept.size > 1) {
+        KeptTogether.save(kept.map {
+            it.path
+        })
+    }
+    val deletions = group.recordings.map { recording ->
+        val keeper = recording.best.takeIf {
+            recording in keep
+        } ?: kept.first()
+        keeper to recording.copies.filter {
+            it.path != keeper.path
+        }
+    }
+    allowChanges(deletions.flatMap { (_, copies) ->
+        copies.map {
+            it.path
+        }
+    })
+    return deletions.flatMap { (keeper, copies) ->
+        copies.filter { song ->
             val deleted = deleteSongFile(song.path)
             if (deleted) {
                 SongRepository.mergeInto(
@@ -309,18 +359,24 @@ fun suggest(group: DuplicateGroup): Suggestion {
             reason = "All copies sound the same; this one has the most complete tags"
         )
     }
-    val recording = group.recordings.maxBy { it.match?.score ?: -1.0 }
+    val recording = group.recordings.maxBy {
+        it.match?.score ?: -1.0
+    }
     val match = recording.match
     if (match == null) {
         return Suggestion(
-            recording = group.recordings.maxBy { completeness(it.best) },
+            recording = group.recordings.maxBy {
+                completeness(it.best)
+            },
             reason = "No match online; this one has the most complete tags"
         )
     }
     val reason = match.soundMatch?.let {
         "AcoustID recognizes its sound as ${match.title} – ${match.artist} (${(it * 100).roundToInt()}%)"
     } ?: "Closest to ${match.source}'s ${match.title} – ${match.artist}" +
-    match.durationSeconds?.let { " (${formatTime(it)})" }.orEmpty()
+    match.durationSeconds?.let {
+        " (${formatTime(it)})"
+    }.orEmpty()
     return Suggestion(
         recording = recording,
         reason = reason
@@ -341,12 +397,17 @@ private fun completeness(song: Song): Int {
         !isPlaceholder(song.album.orEmpty()),
         song.duration != null,
         MetadataSearch.clean(song.fileName) == song.fileName.trim(),
-    ).count { it }
+    ).count {
+        it
+    }
 }
 
 /** Groups of at least two songs sharing a file name or tags, also through a third song. */
 private fun sameNameOrTags(songs: List<Song>): List<List<Song>> {
-    val parent = IntArray(songs.size) { it }
+    val parent = IntArray(songs.size) {
+        it
+    }
+
     fun root(index: Int): Int {
         var current = index
         while (parent[current] != current) {
@@ -358,14 +419,21 @@ private fun sameNameOrTags(songs: List<Song>): List<List<Song>> {
     val byKey = HashMap<String, Int>()
     songs.forEachIndexed { index, song ->
         keys(song).forEach { key ->
-            val other = byKey.getOrPut(key) { index }
+            val other = byKey.getOrPut(key) {
+                index
+            }
             parent[root(index)] = root(other)
         }
     }
     return songs.indices.groupBy(::root)
         .values
-        .filter { it.size > 1 }
-        .map { group -> group.map { songs[it] } }
+        .filter {
+            it.size > 1
+        }.map { group ->
+            group.map {
+                songs[it]
+            }
+        }
 }
 
 /** The file name without copy markers like " (1)", and artist with title: either one the same marks a candidate. */
@@ -374,9 +442,13 @@ private fun keys(song: Song): List<String> {
     val title = key(song.title)
     val artist = key(song.artist)
     return listOfNotNull(
-        "file:$fileName".takeIf { !isPlaceholder(fileName) },
+        "file:$fileName".takeIf {
+            !isPlaceholder(fileName)
+        },
         // "Unnamed" by "Unknown artist" is no reason to think two songs are one
-        "tags:$artist|$title".takeIf { !isPlaceholder(title) && !isPlaceholder(artist) }
+        "tags:$artist|$title".takeIf {
+            !isPlaceholder(title) && !isPlaceholder(artist)
+        }
     )
 }
 

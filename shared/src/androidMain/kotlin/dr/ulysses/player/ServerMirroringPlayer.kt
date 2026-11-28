@@ -20,7 +20,11 @@ internal class ServerMirroringPlayer(player: MediaPlayer) : ForwardingSimpleBase
 
     init {
         // State changes come from the network threads too; the session reads its player on the main thread
-        Player.onStateChanged = { main.post { invalidateState() } }
+        Player.onStateChanged = {
+            main.post {
+                invalidateState()
+            }
+        }
     }
 
     private val isMirroring
@@ -47,17 +51,19 @@ internal class ServerMirroringPlayer(player: MediaPlayer) : ForwardingSimpleBase
                 .setPlayWhenReady(false, PLAY_WHEN_READY_CHANGE_REASON_REMOTE)
                 .build()
         }
-        val position = PositionSupplier { Player.position() * 1000L }
+        val position = PositionSupplier {
+            Player.position() * 1000L
+        }
         return state.buildUpon()
             .setAvailableCommands(COMMANDS)
             .setPlaylist(songs.mapIndexed { index, song ->
                 // A queue may hold a song twice; the ids must differ
                 MediaItemData.Builder("$index ${song.path}")
                     .setMediaItem(song.toMediaItem())
-                    .setDurationUs(song.duration?.let { it * 1_000_000L } ?: C.TIME_UNSET)
-                    .build()
-            })
-            .setCurrentMediaItemIndex(current)
+                    .setDurationUs(song.duration?.let {
+                        it * 1_000_000L
+                    } ?: C.TIME_UNSET).build()
+            }).setCurrentMediaItemIndex(current)
             .setContentPositionMs(position)
             .setContentBufferedPositionMs(position)
             .setPlaybackState(STATE_READY)

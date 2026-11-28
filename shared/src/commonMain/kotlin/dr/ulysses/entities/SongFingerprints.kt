@@ -33,7 +33,13 @@ object SongFingerprints {
         job = scope.launch {
             // Each print decodes two minutes of audio; two at a time keep the machine responsive
             SongRepository.pathsWithoutFingerprint().chunked(2).forEach { chunk ->
-                chunk.map { path -> async { runCatching { of(path) } } }.awaitAll()
+                chunk.map { path ->
+                    async {
+                        runCatching {
+                            of(path)
+                        }
+                    }
+                }.awaitAll()
             }
         }
     }
@@ -51,7 +57,11 @@ object SongFingerprints {
             songs = songs,
             stored = stored
         )
-        return songs.filter { it.path in scores }.maxByOrNull { scores.getValue(it.path) }
+        return songs.filter {
+            it.path in scores
+        }.maxByOrNull {
+            scores.getValue(it.path)
+        }
     }
 
     /**
@@ -68,7 +78,9 @@ object SongFingerprints {
                 b = it
             )
         }
-    }.filter { it.second >= SAME_RECORDING }.toMap()
+    }.filter {
+        it.second >= SAME_RECORDING
+    }.toMap()
 
     /**
      * Which of this device's [songs] sound like [song], also when [song] is a connected server's: its print then
@@ -99,5 +111,7 @@ internal fun bytesOf(print: IntArray): ByteArray = ByteArray(print.size * 4) { i
 }
 
 internal fun printOf(bytes: ByteArray): IntArray = IntArray(bytes.size / 4) { i ->
-    (0 until 4).fold(0) { value, b -> value or ((bytes[i * 4 + b].toInt() and 0xFF) shl (8 * b)) }
+    (0 until 4).fold(0) { value, b ->
+        value or ((bytes[i * 4 + b].toInt() and 0xFF) shl (8 * b))
+    }
 }

@@ -17,7 +17,11 @@ internal object LrcLib {
         val syncedLyrics: String? = null,
         val plainLyrics: String? = null,
     ) {
-        val lyrics = syncedLyrics?.takeIf { it.isNotBlank() } ?: plainLyrics?.takeIf { it.isNotBlank() }
+        val lyrics = syncedLyrics?.takeIf {
+            it.isNotBlank()
+        } ?: plainLyrics?.takeIf {
+            it.isNotBlank()
+        }
     }
 
     /**
@@ -47,7 +51,9 @@ internal object LrcLib {
                 )
             }
         }
-        exact?.let { return json.decodeFromString<Record>(it).lyrics }
+        exact?.let {
+            return json.decodeFromString<Record>(it).lyrics
+        }
         // Another album or a slightly different length: the closest length, synced ones first
         val found = get("https://lrclib.net/api/search") {
             parameter(
@@ -58,11 +64,17 @@ internal object LrcLib {
                 key = "artist_name",
                 value = song.artist
             )
-        }?.let { json.decodeFromString<List<Record>>(it) }.orEmpty()
+        }?.let {
+            json.decodeFromString<List<Record>>(it)
+        }.orEmpty()
         val duration = song.duration
-        return found.filter { duration == null || it.duration == null || abs(it.duration - duration) <= 5 }
-            .sortedBy { it.syncedLyrics.isNullOrBlank() }
-            .firstNotNullOfOrNull { it.lyrics }
+        return found.filter {
+            duration == null || it.duration == null || abs(it.duration - duration) <= 5
+        }.sortedBy {
+            it.syncedLyrics.isNullOrBlank()
+        }.firstNotNullOfOrNull {
+            it.lyrics
+        }
     }
 
     /**
@@ -83,7 +95,9 @@ internal object LrcLib {
         if (response.status == HttpStatusCode.NotFound) {
             return null
         }
-        check(response.status.isSuccess()) { "$url: ${response.status}" }
+        check(response.status.isSuccess()) {
+            "$url: ${response.status}"
+        }
         return response.bodyAsText()
     }
 }

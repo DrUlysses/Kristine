@@ -50,7 +50,9 @@ internal actual fun pinnedHttpClient(
                     trustManager = trustManager
                 )
                 // The certificate names no LAN address; the pinned fingerprint identifies the server instead
-                hostnameVerifier { _, _ -> true }
+                hostnameVerifier { _, _ ->
+                    true
+                }
             }
         }
         block()

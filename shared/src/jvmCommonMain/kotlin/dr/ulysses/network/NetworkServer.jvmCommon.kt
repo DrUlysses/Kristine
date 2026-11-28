@@ -58,14 +58,18 @@ actual class NetworkServer {
                 hostname = "0.0.0.0",
                 port = 0
             )
-        ) { broadcast = true }
+        ) {
+            broadcast = true
+        }
         val port = startHttpServer()
         server = ServerInfo(
             port = port,
             addresses = localIpv4Addresses(),
             fingerprint = ServerCertificate.fingerprint
         )
-        Logger.d { "Server started: $server" }
+        Logger.d {
+            "Server started: $server"
+        }
 
         val announcement = "$BROADCAST_MESSAGE_PREFIX$port".encodeToByteArray()
         broadcastJob = scope.launch {
@@ -86,7 +90,9 @@ actual class NetworkServer {
                             )
                         } catch (e: Exception) {
                             ensureActive()
-                            Logger.e(e) { "Broadcast to $address failed" }
+                            Logger.e(e) {
+                                "Broadcast to $address failed"
+                            }
                         }
                     }
                     delay(BROADCAST_INTERVAL)
@@ -125,25 +131,39 @@ actual class NetworkServer {
             routing {
                 libraryApi()
                 webSocket("/player") {
-                    sessions.update { it + this }
+                    sessions.update {
+                        it + this
+                    }
                     try {
-                        lastWindow?.let { send(Frame.Text(it)) }
+                        lastWindow?.let {
+                            send(Frame.Text(it))
+                        }
                         for (frame in incoming) {
                             if (frame !is Frame.Text) {
                                 continue
                             }
                             // A malformed or unknown command must not drop the client
-                            runCatching { Json.decodeFromString<WebSocketCommand>(frame.readText()) }
-                                .onSuccess { handle(it) }
-                                .onFailure { Logger.e(it) { "Ignoring malformed command" } }
+                            runCatching {
+                                Json.decodeFromString<WebSocketCommand>(frame.readText())
+                            }.onSuccess {
+                                handle(it)
+                            }.onFailure {
+                                Logger.e(it) {
+                                    "Ignoring malformed command"
+                                }
+                            }
                         }
                     } finally {
-                        sessions.update { it - this }
+                        sessions.update {
+                            it - this
+                        }
                     }
                 }
                 get(ARTWORK_ROUTE) {
                     // shortcut: only artwork already stored in the DB; an Android server stores it once a list showed the song
-                    val artwork = call.request.queryParameters["path"]?.let { SongRepository.getArtwork(it) }
+                    val artwork = call.request.queryParameters["path"]?.let {
+                        SongRepository.getArtwork(it)
+                    }
                     if (artwork == null) {
                         call.respond(HttpStatusCode.NotFound)
                     } else {
@@ -161,7 +181,9 @@ actual class NetworkServer {
                     }
                     // shortcut: the whole file is read into memory, fine for one song at a time; stream it if many clients download at once
                     val bytes = withContext(Dispatchers.IO) {
-                        SystemFileSystem.source(Path(localFilePath(path))).buffered().use { it.readByteArray() }
+                        SystemFileSystem.source(Path(localFilePath(path))).buffered().use {
+                            it.readByteArray()
+                        }
                     }
                     call.respondBytes(
                         bytes = bytes,
@@ -181,7 +203,11 @@ actual class NetworkServer {
             backendPort = backendPort
         )
         // A fixed port, so a browser keeps the certificate exception it was given; any free one when it's taken
-        val front = runCatching { front(serverPort) }.getOrElse { front(0) }
+        val front = runCatching {
+            front(serverPort)
+        }.getOrElse {
+            front(0)
+        }
         front.start(scope)
         tlsFront = front
         return front.port
@@ -191,7 +217,9 @@ actual class NetworkServer {
         // Anyone on the LAN can send commands, so only songs from this library are played; a client sends its own
         // copies, which are looked up here
         when (command) {
-            is PlaySongCommand -> SongRepository.findMatch(command.song)?.let { Player.onPlaySongCommand(it) }
+            is PlaySongCommand -> SongRepository.findMatch(command.song)?.let {
+                Player.onPlaySongCommand(it)
+            }
 
             is SetPlaylistCommand -> {
                 val matches = SongRepository.findMatches(command.songs)
@@ -235,7 +263,9 @@ actual class NetworkServer {
         when (update) {
             is QueueWindowUpdate -> {
                 lastWindow = json
-                windowPaths = update.songs.mapTo(HashSet()) { it.path }
+                windowPaths = update.songs.mapTo(HashSet()) {
+                    it.path
+                }
             }
         }
         val clients = sessions.value
@@ -248,7 +278,9 @@ actual class NetworkServer {
                     session.send(Frame.Text(json))
                 } catch (e: Exception) {
                     ensureActive()
-                    Logger.e(e) { "Failed to send update to a client" }
+                    Logger.e(e) {
+                        "Failed to send update to a client"
+                    }
                 }
             }
         }
@@ -258,12 +290,19 @@ actual class NetworkServer {
     // shortcut: Ktor has no API to list network interfaces, so this one call stays on java.net
     private suspend fun localIpv4Addresses(): List<String> {
         val addresses = NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !VIRTUAL_INTERFACE.containsMatchIn(it.name) }
-            .flatMap { it.inetAddresses.toList() }
-            .filter { !it.isLoopbackAddress && it.address.size == 4 }
-            .map { it.address.toIpv4() }
+            .filter {
+                it.isUp && !VIRTUAL_INTERFACE.containsMatchIn(it.name)
+            }.flatMap {
+                it.inetAddresses.toList()
+            }.filter {
+                !it.isLoopbackAddress && it.address.size == 4
+            }.map {
+                it.address.toIpv4()
+            }
         val routed = defaultRouteAddress()
-        return addresses.sortedByDescending { it == routed }
+        return addresses.sortedByDescending {
+            it == routed
+        }
     }
 
     /** The address the default route leaves from; connecting a UDP socket picks the route without sending anything. */
@@ -274,17 +313,21 @@ actual class NetworkServer {
                     hostname = "192.0.2.1", // TEST-NET-1: never answered, only routed
                     port = 9
                 )
-            ).use { (it.localAddress as InetSocketAddress).resolveAddress()?.toIpv4() }
+            ).use {
+                (it.localAddress as InetSocketAddress).resolveAddress()?.toIpv4()
+            }
         }
-    }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .getOrNull()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrNull()
 }
 
 // Docker, VM and container bridges only reach this machine's own containers and VMs
 private val VIRTUAL_INTERFACE = Regex("^(docker|br-|veth|virbr|vmnet|vboxnet)")
 
-private fun ByteArray.toIpv4() = joinToString(".") { (it.toInt() and 0xff).toString() }
+private fun ByteArray.toIpv4() = joinToString(".") {
+    (it.toInt() and 0xff).toString()
+}
 
 internal actual fun serverAnnouncements(): Flow<Pair<String, Int>> = flow {
     val releaseLock = acquireMulticastLock()
@@ -304,7 +347,9 @@ internal actual fun serverAnnouncements(): Flow<Pair<String, Int>> = flow {
                 continue
             }
             // The raw IP: hostname could trigger a reverse DNS lookup
-            val address = (datagram.address as? InetSocketAddress)?.resolveAddress()?.takeIf { it.size == 4 }?.toIpv4()
+            val address = (datagram.address as? InetSocketAddress)?.resolveAddress()?.takeIf {
+                it.size == 4
+            }?.toIpv4()
             if (address != null && address != "0.0.0.0" && address != "255.255.255.255") {
                 emit(address to port)
             }

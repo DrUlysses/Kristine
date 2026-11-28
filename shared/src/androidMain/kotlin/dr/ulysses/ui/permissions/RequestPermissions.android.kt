@@ -32,7 +32,9 @@ actual fun PermissionsAlert(
             )
         },
         onPermissionsResult = { permissions ->
-            onPermissionsChange(permissions.values.all { it })
+            onPermissionsChange(permissions.values.all {
+                it
+            })
         }
     )
 
@@ -71,7 +73,9 @@ actual fun PermissionsAlert(
                 modifier = Modifier.height(8.dp)
             )
             Button(
-                onClick = { permissionsState.launchMultiplePermissionRequest() }
+                onClick = {
+                    permissionsState.launchMultiplePermissionRequest()
+                }
             ) {
                 Text(buttonText)
             }
