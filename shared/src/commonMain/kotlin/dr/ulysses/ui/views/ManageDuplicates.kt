@@ -150,11 +150,7 @@ private fun RemainingHeader(
             }
         }
         if (notDeleted.isNotEmpty()) {
-            Text(
-                text = "Couldn't delete ${files(notDeleted.size)}. These stay in the library.",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
+            NotDeletedNote("Couldn't delete ${files(notDeleted.size)}. These stay in the library.")
         }
     }
 
@@ -361,6 +357,32 @@ private suspend fun resolve(
     )
 }
 
+/**
+ * Says which files stayed; where the device refused them, offers the setting that lets the app delete them.
+ */
+@Composable
+private fun NotDeletedNote(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (needsAllFilesAccess()) {
+            TextButton(
+                onClick = { requestAllFilesAccess() }
+            ) {
+                Text("Allow all files access")
+            }
+        }
+    }
+}
+
 private fun copies(number: Int) = count(
     number = number,
     one = "copy",
@@ -450,10 +472,8 @@ private fun DuplicateGroupCard(
             )
         }
         if (notDeleted.isNotEmpty()) {
-            Text(
+            NotDeletedNote(
                 text = "Couldn't delete ${notDeleted.joinToString { displayPath(it) }}. These stay in the library.",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(
                     horizontal = 16.dp
                 )

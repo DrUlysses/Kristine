@@ -24,6 +24,16 @@ import kotlin.math.roundToInt
 expect suspend fun deleteSongFile(path: String): Boolean
 
 /**
+ * Whether the device refuses to delete the files of other apps until the user allows all files access.
+ */
+expect fun needsAllFilesAccess(): Boolean
+
+/**
+ * Opens the system setting that allows this app all files access.
+ */
+expect fun requestAllFilesAccess()
+
+/**
  * Copies that sound the same; [best] is the one with the most complete tags and the cleanest file name.
  * [match] is what an online catalog says [best] is; only looked up where a group has several recordings.
  */

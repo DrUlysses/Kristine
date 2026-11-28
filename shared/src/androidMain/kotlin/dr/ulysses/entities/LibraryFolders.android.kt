@@ -13,8 +13,7 @@ import org.koin.java.KoinJavaComponent.inject
 actual suspend fun musicFolder(): String? =
     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
 
-// shortcut: a plain rename, which Android 11+ refuses for files another app created; those need
-// MediaStore.createWriteRequest and the user's consent
+// A plain rename: Android 11+ refuses it for files another app created until the user allows all files access
 actual suspend fun moveSongFile(
     from: String,
     to: String,

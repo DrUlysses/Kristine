@@ -10,3 +10,7 @@ actual suspend fun deleteSongFile(path: String): Boolean = withContext(Dispatche
         SystemFileSystem.delete(Path(localFilePath(path)))
     }.isSuccess
 }
+
+actual fun needsAllFilesAccess(): Boolean = false
+
+actual fun requestAllFilesAccess() = Unit
