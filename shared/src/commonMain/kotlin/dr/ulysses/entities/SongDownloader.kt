@@ -73,7 +73,7 @@ object SongDownloader {
         "youtu.be"
     )
 
-    private val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
+    internal val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
 
     fun download(song: Song) {
         if (isRemote) {

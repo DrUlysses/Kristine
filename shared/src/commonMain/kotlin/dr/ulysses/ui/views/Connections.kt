@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import dr.ulysses.entities.Sync
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.network.SERVER_PORT
 import dr.ulysses.network.ServerInfo
@@ -406,6 +407,7 @@ private fun CurrentServerCard(
     playHere: Boolean,
     onSync: () -> Unit,
 ) {
+    val sync by Sync.state.collectAsState()
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -481,12 +483,12 @@ private fun CurrentServerCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Sync from this server",
+                        text = "Sync with this server",
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
                         text = if (type.canManageLibrary) {
-                            "Sort this device's songs like the server's, download what is missing here"
+                            sync.step ?: "Copy and sort songs and playlists between this device and the server"
                         } else {
                             "Only with a Kristine server"
                         },
@@ -497,7 +499,14 @@ private fun CurrentServerCard(
                     onClick = onSync,
                     enabled = isConnected && type.canManageLibrary
                 ) {
-                    Text(SYNC)
+                    // The comparison runs on connecting: how much a sync would do
+                    Text(
+                        if (sync.isCompared && sync.todo > 0) {
+                            "$SYNC · ${sync.todo}"
+                        } else {
+                            SYNC
+                        }
+                    )
                 }
             }
         }

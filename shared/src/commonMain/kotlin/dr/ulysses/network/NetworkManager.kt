@@ -196,6 +196,8 @@ object NetworkManager {
             onConnectionChanged = { connected ->
                 isConnected.value = connected
                 if (connected) {
+                    // In the background, so Connections can show what a sync would do
+                    Sync.compare()
                     rememberServer(
                         RecentServer(
                             address = address,
@@ -207,6 +209,7 @@ object NetworkManager {
                 if (!connected) {
                     currentServer.value = null
                     stopFollowing()
+                    Sync.reset()
                     // A changed certificate has its own card
                     if (!endRequested && connectionError.value == null && certificateChange.value == null) {
                         connectionError.value = "The connection to $address ended"
@@ -359,6 +362,7 @@ object NetworkManager {
         isConnected.value = false
         currentServer.value = null
         stopFollowing()
+        Sync.reset()
         Player.setRemote(false)
     }
 
@@ -407,6 +411,17 @@ object NetworkManager {
      * The file of the connected server's song at [path].
      */
     suspend fun downloadSong(path: String): ByteArray = client.downloadSong(path)
+
+    /**
+     * Adds [song]'s file to the connected server's library; its path there, or null when the name is taken.
+     */
+    suspend fun uploadSong(
+        song: Song,
+        bytes: ByteArray,
+    ): String? = client.uploadSong(
+        song = song,
+        bytes = bytes
+    )
 
     private suspend fun localCopy(song: Song): Song? =
         SongRepository.findMatch(song) ?: songCache.pathFor(song.path) {

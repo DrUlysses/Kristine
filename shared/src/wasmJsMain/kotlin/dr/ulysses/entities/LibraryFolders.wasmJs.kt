@@ -12,3 +12,5 @@ actual suspend fun writeSongFile(
     file: String,
     bytes: ByteArray,
 ): String? = null
+
+actual suspend fun readSongFile(path: String): ByteArray? = null

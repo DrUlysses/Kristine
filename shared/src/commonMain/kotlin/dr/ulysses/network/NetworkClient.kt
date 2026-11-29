@@ -5,6 +5,7 @@ import dr.ulysses.api.internal.LibraryRoutes
 import dr.ulysses.api.internal.LibraryTasks
 import dr.ulysses.api.internal.TaskCommand
 import dr.ulysses.api.internal.TaskUpdate
+import dr.ulysses.entities.Song
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
@@ -285,6 +286,38 @@ class NetworkClient {
             "Download of $path: ${response.status}"
         }
         return response.bodyAsBytes()
+    }
+
+    /**
+     * Adds [bytes] as [song]'s file to the server's library, with [song]'s tags; returns its path there, or null when
+     * a file of that name is there already.
+     */
+    suspend fun uploadSong(
+        song: Song,
+        bytes: ByteArray,
+    ): String? {
+        val client = checkNotNull(connectionClient) {
+            "Not connected"
+        }
+        val response = client.post("$serverUrl$SONG_ROUTE") {
+            parameter(
+                key = "song",
+                value = Json.encodeToString(
+                    song.copy(
+                        artwork = null,
+                        playlists = emptyList()
+                    )
+                )
+            )
+            setBody(bytes)
+        }
+        if (response.status == HttpStatusCode.Conflict) {
+            return null
+        }
+        check(response.status.isSuccess()) {
+            "Upload of ${song.path}: ${response.status}"
+        }
+        return response.bodyAsText()
     }
 
     /** A request to the connected server, about its song at [path] when given. */

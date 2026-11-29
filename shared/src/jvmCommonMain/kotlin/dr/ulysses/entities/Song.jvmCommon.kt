@@ -1,10 +1,12 @@
 package dr.ulysses.entities
 
+import dr.ulysses.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 import java.io.File
 
 // Desktop stores file:/// URIs, Android plain paths
@@ -45,4 +47,16 @@ internal suspend fun writeNewFile(
             destination = target
         )
     }.isSuccess
+}
+
+actual suspend fun readSongFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    runCatching {
+        SystemFileSystem.source(Path(localFilePath(path))).buffered().use {
+            it.readByteArray()
+        }
+    }.onFailure {
+        Logger.e(it) {
+            "Couldn't read $path"
+        }
+    }.getOrNull()
 }

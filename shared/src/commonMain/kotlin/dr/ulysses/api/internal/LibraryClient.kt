@@ -177,20 +177,31 @@ internal object LibraryClient {
         body: B,
         fallback: T,
     ): T = try {
-        // Off the UI thread: a whole library is a large answer to read and decode
-        withContext(Dispatchers.Default) {
-            Json.decodeFromString(
-                NetworkManager.callLibrary(
-                    route = route,
-                    body = Json.encodeToString(body)
-                )
-            )
-        }
+        request(
+            route = route,
+            body = body
+        )
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
         Logger.e(e) {
             "Library call $route failed"
         }
         fallback
+    }
+
+    /**
+     * One call of [route]; throws when it fails, for callers that must tell a failure from an empty answer.
+     */
+    suspend inline fun <reified B, reified T> request(
+        route: String,
+        body: B,
+    ): T = withContext(Dispatchers.Default) {
+        // Off the UI thread: a whole library is a large answer to read and decode
+        Json.decodeFromString(
+            NetworkManager.callLibrary(
+                route = route,
+                body = Json.encodeToString(body)
+            )
+        )
     }
 }

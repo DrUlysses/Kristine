@@ -1,9 +1,9 @@
 package dr.ulysses.network
 
 import dr.ulysses.Logger
+import dr.ulysses.SUPPORTED_EXTENSIONS
 import dr.ulysses.api.internal.libraryApi
-import dr.ulysses.entities.SongRepository
-import dr.ulysses.entities.localFilePath
+import dr.ulysses.entities.*
 import dr.ulysses.player.Player
 import io.ktor.http.*
 import io.ktor.network.selector.*
@@ -12,6 +12,7 @@ import io.ktor.serialization.kotlinx.*
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
@@ -19,10 +20,6 @@ import io.ktor.utils.io.core.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import java.net.NetworkInterface
 import kotlin.use
@@ -180,15 +177,47 @@ actual class NetworkServer {
                         return@get call.respond(HttpStatusCode.NotFound)
                     }
                     // shortcut: the whole file is read into memory, fine for one song at a time; stream it if many clients download at once
-                    val bytes = withContext(Dispatchers.IO) {
-                        SystemFileSystem.source(Path(localFilePath(path))).buffered().use {
-                            it.readByteArray()
-                        }
-                    }
+                    val bytes = readSongFile(path) ?: return@get call.respond(HttpStatusCode.NotFound)
                     call.respondBytes(
                         bytes = bytes,
                         contentType = ContentType.Application.OctetStream
                     )
+                }
+                // A client's song sent by Sync. The server picks the file's place itself, never the client's path
+                post(SONG_ROUTE) {
+                    val song = call.request.queryParameters["song"]?.let {
+                        runCatching {
+                            Json.decodeFromString<Song>(it)
+                        }.getOrNull()
+                    }
+                    val extension = song?.path?.substringAfterLast('.')?.lowercase()
+                    val root = musicFolder()
+                    if (song == null || extension !in SUPPORTED_EXTENSIONS || root == null) {
+                        return@post call.respond(HttpStatusCode.BadRequest)
+                    }
+                    // A Windows client's path has backslashes
+                    val name = song.fileName.substringAfterLast('\\').replace(
+                        regex = SongDownloader.UNSAFE_IN_FILE_NAME,
+                        replacement = "_"
+                    )
+                    val path = writeSongFile(
+                        file = "${root.trimEnd('/')}/$name.$extension",
+                        bytes = call.receive<ByteArray>()
+                    ) ?: return@post call.respond(HttpStatusCode.Conflict)
+                    // Unsorted until the client's save files it, like a sort by hand
+                    SongRepository.upsert(
+                        song.copy(
+                            path = path,
+                            artwork = null,
+                            playlists = emptyList(),
+                            state = if (song.state == Song.State.Sorted) {
+                                Song.State.Unsorted
+                            } else {
+                                song.state
+                            }
+                        )
+                    )
+                    call.respondText(path)
                 }
             }
         }.start(

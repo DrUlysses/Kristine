@@ -29,6 +29,11 @@ expect suspend fun writeSongFile(
 ): String?
 
 /**
+ * The whole file of the song at [path]; null when it can't be read, and in the browser.
+ */
+expect suspend fun readSongFile(path: String): ByteArray?
+
+/**
  * A sorted song whose file goes to [target], in the same path form as the song's own path.
  */
 @Serializable
