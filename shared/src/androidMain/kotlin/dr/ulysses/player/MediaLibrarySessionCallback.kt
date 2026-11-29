@@ -95,7 +95,10 @@ open class MediaLibrarySessionCallback(context: Context) :
                 .setCustomLayout(ImmutableList.of(customLayout))
                 .build()
         }
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).build()
+        // Untrusted controllers (watch apps like Pebble) get only read commands by default; they need playback too
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            .setAvailablePlayerCommands(mediaPlayerCommands)
+            .build()
     }
 
     @UnstableApi // MediaSession.isMediaNotificationController
