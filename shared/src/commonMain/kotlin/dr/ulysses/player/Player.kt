@@ -67,6 +67,10 @@ object Player {
     private var remotePosition = 0
     private var remotePositionAt = TimeSource.Monotonic.markNow()
 
+    // As a server: the volume to go back to while silent for clients that play along
+    @Volatile
+    private var silencedVolume: Float? = null
+
     // The track the app last asked the device for. Device reports lag behind fast clicking, so until the device
     // confirms this track, reports about other tracks are stale and must not move the UI back
     @Volatile
@@ -194,6 +198,8 @@ object Player {
             }
             setPlayListOnDevice(listOf(song))
             playTrackOnDevice(0)
+            // Where the server is by now, also after a download
+            seekToOnDevice(position())
         }
         if (song == null) {
             return
@@ -401,6 +407,23 @@ object Player {
     }
 
     /**
+     * As a server: no sound while a client plays its songs, without changing the volume clients see and set.
+     */
+    fun setSilent(silent: Boolean) {
+        val volume = silencedVolume
+        if (silent && volume == null) {
+            silencedVolume = getVolume()
+            setVolume(0f)
+        }
+        if (!silent && volume != null) {
+            silencedVolume = null
+            setVolume(volume)
+        }
+    }
+
+    private fun reportedVolume() = silencedVolume ?: getVolume()
+
+    /**
      * Sets this device's volume, or the connected server's.
      */
     fun onVolumeCommand(volume: Float) {
@@ -408,7 +431,11 @@ object Player {
             remoteVolume = volume
             return NetworkManager.send(SetVolumeCommand(volume))
         }
-        setVolume(volume)
+        if (silencedVolume != null) {
+            silencedVolume = volume
+        } else {
+            setVolume(volume)
+        }
         // Other clients show the new volume too
         NetworkManager.sendPlayerUpdate(
             state.window().copy(
@@ -429,7 +456,7 @@ object Player {
         NetworkManager.sendPlayerUpdate(
             state.window().copy(
                 position = position,
-                volume = getVolume()
+                volume = reportedVolume()
             )
         )
     }
@@ -643,7 +670,7 @@ object Player {
             NetworkManager.sendPlayerUpdate(
                 window.copy(
                     position = getCurrentPosition(),
-                    volume = getVolume()
+                    volume = reportedVolume()
                 )
             )
         }

@@ -44,3 +44,9 @@ data object NextCommand : WebSocketCommand
 
 @Serializable
 data object PreviousCommand : WebSocketCommand
+
+/**
+ * The client plays the server's songs itself: the server goes silent while any client does, and keeps its queue.
+ */
+@Serializable
+data class PlayHereCommand(val enabled: Boolean) : WebSocketCommand

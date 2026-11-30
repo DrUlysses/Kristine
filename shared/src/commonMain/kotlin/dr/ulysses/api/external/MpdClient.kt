@@ -162,6 +162,8 @@ internal class MpdClient {
 
             NextCommand -> command("next")
             PreviousCommand -> command("previous")
+            // MPD only plays on its own outputs
+            is PlayHereCommand -> Unit
         }
     }
 

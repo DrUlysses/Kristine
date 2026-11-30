@@ -196,6 +196,9 @@ object NetworkManager {
             onConnectionChanged = { connected ->
                 isConnected.value = connected
                 if (connected) {
+                    if (playHere.value) {
+                        send(PlayHereCommand(true))
+                    }
                     // In the background, so Connections can show what a sync would do
                     Sync.compare()
                     rememberServer(
@@ -368,6 +371,8 @@ object NetworkManager {
 
     fun setPlayHere(enabled: Boolean) {
         playHere.value = enabled
+        // The server goes silent, so the song moves here; it gets its sound back when this device leaves
+        send(PlayHereCommand(enabled))
         if (enabled) {
             lastWindow?.let(::follow)
         } else {

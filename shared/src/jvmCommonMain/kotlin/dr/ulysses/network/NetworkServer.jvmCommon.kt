@@ -36,6 +36,9 @@ actual class NetworkServer {
     private var server = ServerInfo(0)
     private val sessions = MutableStateFlow(emptySet<DefaultWebSocketSession>())
 
+    // The clients that play the songs themselves; this device is silent while there are any
+    private val playingHere = MutableStateFlow(emptySet<DefaultWebSocketSession>())
+
     // A client that connects later gets the window right away
     @Volatile
     private var lastWindow: String? = null
@@ -143,7 +146,10 @@ actual class NetworkServer {
                             runCatching {
                                 Json.decodeFromString<WebSocketCommand>(frame.readText())
                             }.onSuccess {
-                                handle(it)
+                                handle(
+                                    command = it,
+                                    session = this
+                                )
                             }.onFailure {
                                 Logger.e(it) {
                                     "Ignoring malformed command"
@@ -154,6 +160,11 @@ actual class NetworkServer {
                         sessions.update {
                             it - this
                         }
+                        // A client that left plays nothing anymore: the sound comes back here
+                        setPlayingHere(
+                            session = this,
+                            enabled = false
+                        )
                     }
                 }
                 get(ARTWORK_ROUTE) {
@@ -242,7 +253,24 @@ actual class NetworkServer {
         return front.port
     }
 
-    private suspend fun handle(command: WebSocketCommand) {
+    private fun setPlayingHere(
+        session: DefaultWebSocketSession,
+        enabled: Boolean,
+    ) {
+        val clients = playingHere.updateAndGet {
+            if (enabled) {
+                it + session
+            } else {
+                it - session
+            }
+        }
+        Player.setSilent(clients.isNotEmpty())
+    }
+
+    private suspend fun handle(
+        command: WebSocketCommand,
+        session: DefaultWebSocketSession,
+    ) {
         // Anyone on the LAN can send commands, so only songs from this library are played; a client sends its own
         // copies, which are looked up here
         when (command) {
@@ -272,6 +300,10 @@ actual class NetworkServer {
             ResumeCommand -> Player.onResumeCommand()
             NextCommand -> Player.onNextCommand()
             PreviousCommand -> Player.onPreviousCommand()
+            is PlayHereCommand -> setPlayingHere(
+                session = session,
+                enabled = command.enabled
+            )
         }
     }
 
