@@ -55,7 +55,7 @@ jaudiotagger = "3.0.1"
 
 # Compose
 compose-plugin = "1.12.2"
-compose-material3 = "1.9.0"
+compose-material3 = "1.10.0-alpha05"
 # pinned upstream: no further releases (migrate to Material Symbols eventually)
 compose-material-icons = "1.7.3"
 
