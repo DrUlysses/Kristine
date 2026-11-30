@@ -259,7 +259,7 @@ object AutoSort {
         if (match.score < CONFIDENT_SCORE) {
             return false
         }
-        // The file's artist counts too: a song by "Nightcore" is a sped-up version
+        // The file's artist counts too: an uploader named after a version keyword marks that version
         val ownVersions = versions(bracketed(song.fileName) + bracketed(song.title) + " " + song.artist)
         if (ownVersions != versions(bracketed(match.title))) {
             return false

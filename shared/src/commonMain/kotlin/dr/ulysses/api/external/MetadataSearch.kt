@@ -307,7 +307,11 @@ object MetadataSearch {
      */
     internal fun normalize(
         text: String?,
-    ) = text.orEmpty().lowercase().filter {
+    ) = text.orEmpty().lowercase().replace(
+        // Russian names are written with "ё" or plain "е"
+        oldChar = 'ё',
+        newChar = 'е'
+    ).filter {
         it.isLetterOrDigit() || it == ' '
     }.replace(
         regex = Regex("\\s+"),

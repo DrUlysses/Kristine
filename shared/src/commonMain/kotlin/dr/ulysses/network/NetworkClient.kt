@@ -314,6 +314,10 @@ class NetworkClient {
         if (response.status == HttpStatusCode.Conflict) {
             return null
         }
+        // Servers from before uploads have no such route; every other song would fail the same way
+        if (response.status == HttpStatusCode.MethodNotAllowed) {
+            throw UnsupportedOperationException("The server's Kristine is too old to receive songs, update it")
+        }
         check(response.status.isSuccess()) {
             "Upload of ${song.path}: ${response.status}"
         }

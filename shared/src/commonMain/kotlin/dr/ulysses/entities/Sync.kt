@@ -440,25 +440,24 @@ object Sync {
             val sortedThere = (sortHere + sortThere).mapTo(HashSet()) {
                 it.own.path
             }
-            val missingHere = server.zip(
-                SongRepository.findMatches(
-                    songs = server,
-                    library = own
+            val missingHere = unmatched(
+                songs = server.filter {
+                    it.path !in sortedHere
+                },
+                library = own
+            ) {
+                ownSameSound(
+                    songs = it,
+                    sorted = own
                 )
-            ).filter { (song, match) ->
-                match == null && song.path !in sortedHere
-            }.map {
-                it.first
             }
-            val missingThere = own.zip(
-                SongRepository.findMatches(
-                    songs = own,
-                    library = server
-                )
-            ).filter { (song, match) ->
-                match == null && song.path !in sortedThere
-            }.map {
-                it.first
+            val missingThere = unmatched(
+                songs = own.filter {
+                    it.path !in sortedThere
+                },
+                library = server
+            ) {
+                serverSameSound(it)
             }
             val different = ownSorted.zip(
                 SongRepository.findMatches(
@@ -533,6 +532,30 @@ object Sync {
     }
 
     /**
+     * Those of [songs] with no copy in [library], by name, nor by [bySound].
+     */
+    private suspend fun unmatched(
+        songs: List<Song>,
+        library: List<Song>,
+        bySound: suspend (List<Song>) -> Map<String, Song>,
+    ): List<Song> {
+        val byName = songs.zip(
+            SongRepository.findMatches(
+                songs = songs,
+                library = library
+            )
+        ).filter {
+            it.second == null
+        }.map {
+            it.first
+        }
+        val sound = bySound(byName)
+        return byName.filter {
+            it.path !in sound
+        }
+    }
+
+    /**
      * The playlists missing on one side or with different songs, each with its songs.
      */
     private suspend fun comparePlaylists(own: List<Song>): List<PlaylistPair> {
@@ -603,6 +626,9 @@ object Sync {
                 action(item)
             }.onFailure {
                 currentCoroutineContext().ensureActive()
+                if (it is UnsupportedOperationException) {
+                    throw it
+                }
                 Logger.e(it) {
                     "$step failed for $item"
                 }

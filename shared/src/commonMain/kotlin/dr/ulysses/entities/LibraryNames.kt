@@ -45,11 +45,14 @@ fun featuredOf(song: Song) = song.artist.split(FEATURING).drop(1).map {
 }
 
 /**
- * Equal for the spellings of one name: case, punctuation and "&" for "and" aside.
+ * Equal for the spellings of one name: case, punctuation, "&" for "and" and "ё" for "е" aside.
  */
 fun nameKey(name: String) = name.lowercase().replace(
     oldValue = "&",
     newValue = "and"
+).replace(
+    oldChar = 'ё',
+    newChar = 'е'
 ).filter {
     it.isLetterOrDigit()
 }

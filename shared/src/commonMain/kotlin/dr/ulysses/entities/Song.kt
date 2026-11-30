@@ -3,6 +3,7 @@ package dr.ulysses.entities
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.api.internal.*
 import dr.ulysses.database.Database
 import dr.ulysses.database.SharedDatabase
@@ -202,6 +203,11 @@ object SongRepository : KoinComponent {
 
     private fun fileName(path: String) = path.substringAfterLast('/')
 
+    // Equal across apostrophe styles and notes like "(Remastered)"; a title that is only noise or a number is kept
+    private fun titleAndArtist(song: Song) = nameKey(MetadataSearch.clean(song.title)).ifEmpty {
+        nameKey(song.title)
+    } to nameKey(song.artist)
+
     /**
      * This library's copy of a song from another device: the same path, else the same file name in the most
      * similar folders (as in [syncWithScan]), else the only song with the same title and artist.
@@ -223,7 +229,7 @@ object SongRepository : KoinComponent {
             fileName(it.path)
         }
         val byTitleAndArtist = available.groupBy {
-            it.title.lowercase() to it.artist.lowercase()
+            titleAndArtist(it)
         }
         return songs.map { song ->
             byPath[song.path] ?: byFileName[fileName(song.path)]?.let { sameName ->
@@ -237,7 +243,7 @@ object SongRepository : KoinComponent {
                         it.path == path
                     }
                 }
-            } ?: byTitleAndArtist[song.title.lowercase() to song.artist.lowercase()]?.singleOrNull()
+            } ?: byTitleAndArtist[titleAndArtist(song)]?.singleOrNull()
         }
     }
 
