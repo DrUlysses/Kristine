@@ -35,7 +35,7 @@ fun AlbumsList(
         library.filter {
             albumOf(it) != null
         }.groupBy {
-            "${nameKey(albumTitleOf(it)!!)}|${nameKey(artistOf(it))}"
+            albumKey(it)!!
         }.entries
             .sortedBy {
                 it.key
@@ -58,7 +58,7 @@ fun AlbumsList(
             items(
                 items = albums,
                 key = {
-                    "${nameKey(albumTitleOf(it.first())!!)}|${nameKey(artistOf(it.first()))}"
+                    albumKey(it.first())!!
                 }
             ) { inAlbum ->
                 val album = AlbumRef(

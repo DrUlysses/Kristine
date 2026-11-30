@@ -128,7 +128,7 @@ object Catalog {
         it.isNotEmpty() && it == key(b)
     }
 
-    // Empty for a name that is only noise or a number, like "1999"
+    // Empty for a name that is only noise, like "(Official Video)"
     fun key(name: String) = MetadataSearch.normalize(MetadataSearch.clean(name))
 
     @Serializable

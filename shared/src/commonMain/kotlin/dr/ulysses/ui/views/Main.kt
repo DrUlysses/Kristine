@@ -558,11 +558,14 @@ fun Main() {
                             1 -> if (state.isLoadingSongs) {
                                 LoadingIndicator()
                             } else {
+                                val songs = remember(state.allSongs) {
+                                    state.allSongs.sortedWith(byTitle)
+                                }
                                 SongsList(
-                                    songs = state.allSongs,
+                                    songs = songs,
                                     onClick = { song ->
                                         Player.startQueue(
-                                            songs = state.allSongs,
+                                            songs = songs,
                                             first = song
                                         )
                                     }

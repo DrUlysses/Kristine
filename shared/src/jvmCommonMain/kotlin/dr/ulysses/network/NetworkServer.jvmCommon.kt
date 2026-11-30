@@ -215,6 +215,13 @@ actual class NetworkServer {
                         regex = SongDownloader.UNSAFE_IN_FILE_NAME,
                         replacement = "_"
                     )
+                    // E.g. a folder another program owns, like a cloud's; every song would fail the same way
+                    if (!File(localFilePath(root)).canWrite()) {
+                        return@post call.respondText(
+                            text = "The server can't write to its music folder $root",
+                            status = HttpStatusCode.Forbidden
+                        )
+                    }
                     val file = "${root.trimEnd('/')}/$name.$extension"
                     if (File(file).exists()) {
                         return@post call.respond(HttpStatusCode.Conflict)

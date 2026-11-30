@@ -11,4 +11,6 @@ COPY desktopApp/build/compose/binaries/main/app/Kristine /opt/kristine
 
 # The database and certificate live here; the music folder defaults to /data/music
 ENV KRISTINE_HOME=/data
+# Without a UTF-8 locale Java can't name files outside ASCII, e.g. Cyrillic songs: it can't read or write them
+ENV LANG=C.UTF-8
 ENTRYPOINT ["/opt/kristine/bin/Kristine"]
