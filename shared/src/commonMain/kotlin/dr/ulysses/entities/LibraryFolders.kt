@@ -100,7 +100,14 @@ suspend fun planOrganize(): OrganizePlan? {
     return OrganizePlan(
         root = root,
         moves = free,
-        skipped = taken.map { move ->
+        // Where names ignore letter case (Android, Windows, macOS), a target differing only in case is the song's own
+        // file: it's in place, and renaming it would leave the folder as it is but the entry pointing elsewhere
+        skipped = taken.filterNot {
+            it.target.equals(
+                other = it.song.path,
+                ignoreCase = true
+            )
+        }.map { move ->
             move.song to if (move.target in sameTarget) {
                 "another sorted song has the same artist, album and title"
             } else {

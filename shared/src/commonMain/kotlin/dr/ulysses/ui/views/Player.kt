@@ -496,7 +496,7 @@ fun SongArtwork(
 ) {
     val path = song?.path
     // Keyed by path: a new song must never show the previous song's artwork while its own loads;
-    // and by the bytes, so artwork edited on the same song (Manage Unsorted) shows up
+    // and by the bytes, so artwork edited on the same song (Manage Library) shows up
     var artwork by remember(
         key1 = path,
         key2 = song?.artwork

@@ -18,7 +18,9 @@ actual suspend fun refreshSongs(): List<Song> {
         })
     }
     val projection = arrayOf(_ID, TITLE, DURATION, DATA, ARTIST, ALBUM_ARTIST, COMPOSER, ALBUM)
-    val selection = "${MediaStore.Audio.AudioColumns.IS_MUSIC}=1 AND $TITLE != '' AND $DURATION >= 10000"
+    // Not "Name.part.mp3": a download still being written, or left by one that broke off
+    val selection =
+        "${MediaStore.Audio.AudioColumns.IS_MUSIC}=1 AND $TITLE != '' AND $DURATION >= 10000 AND $DATA NOT LIKE '%.part.%'"
 
     val scanned = context.contentResolver.query(
         MediaStore.Audio.Media.getContentUri("external"), projection, selection, null, "$_ID ASC"

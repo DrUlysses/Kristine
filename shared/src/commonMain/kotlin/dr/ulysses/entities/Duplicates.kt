@@ -148,16 +148,23 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
         }
     ) { song ->
         song.path to withContext(Dispatchers.Default) {
-            rawFingerprint(song.path)
+            // The stored print when there is one: a later search decodes nothing again
+            SongFingerprints.of(song.path)
         }
     }.forEach { (path, print) ->
         fingerprints[path] = print
     }
     val bySound = candidates.map { group ->
+        // A song that only shares its album and length and sounds different is another track: no catalog lookup
         sameSound(
             group = group,
             prints = fingerprints
-        )
+        ).filter { copies ->
+            copies.size > 1 || sharesName(
+                song = copies.single(),
+                group = group
+            )
+        }
     }
 
     // Copies that sound the same are one song for sure; only different recordings need the catalog
@@ -397,6 +404,10 @@ fun suggest(group: DuplicateGroup): Suggestion {
 
 /** How much a copy tells about itself: filled-in tags, being sorted, and a file name without noise like " (1)". */
 private fun completeness(song: Song): Int {
+    // "Name.part.mp3" is left by a download or upload that broke off: cut short, never the copy to keep
+    if (song.fileName.endsWith(".part")) {
+        return -1
+    }
     // The user checked a sorted song's tags
     val sortedBonus = if (song.state == Song.State.Sorted) {
         2
@@ -448,8 +459,19 @@ private fun sameNameOrTags(songs: List<Song>): List<List<Song>> {
         }
 }
 
-/** The file name without copy markers like " (1)", and artist with title: either one the same marks a candidate. */
-private fun keys(song: Song): List<String> {
+/**
+ * The file name without copy markers like " (1)", artist with title, and artist with album and length: any one the
+ * same marks a candidate.
+ */
+private fun keys(song: Song): List<String> = nameKeys(song) + lengthKeys(
+    song = song,
+    artist = key(song.artist)
+)
+
+/**
+ * The file name without copy markers like " (1)", and artist with title.
+ */
+private fun nameKeys(song: Song): List<String> {
     val fileName = key(song.fileName)
     val title = key(song.title)
     val artist = key(song.artist)
@@ -462,6 +484,40 @@ private fun keys(song: Song): List<String> {
             hasTitle(song) && !isPlaceholder(artist)
         }
     )
+}
+
+/**
+ * Whether [song] has a file name or artist with title in common with another song of [group].
+ */
+private fun sharesName(
+    song: Song,
+    group: List<Song>,
+): Boolean {
+    val own = nameKeys(song)
+    return group.any { other ->
+        other !== song && nameKeys(other).any(own::contains)
+    }
+}
+
+/**
+ * Artist, album and length, also of the next second, so copies a second apart share one: a copy named differently,
+ * e.g. with a note like "(remixed)" or another spelling, is still a candidate. Their sound decides.
+ */
+private fun lengthKeys(
+    song: Song,
+    artist: String,
+): List<String> {
+    val album = key(song.album.orEmpty())
+    val duration = song.duration
+    if (duration == null || isPlaceholder(artist) || isPlaceholder(album)) {
+        return emptyList()
+    }
+    return listOf(
+        duration,
+        duration + 1
+    ).map {
+        "length:$artist|$album|$it"
+    }
 }
 
 /** Splits a group by sound: by fingerprint, or by length where a song has none (e.g. on Android). */
@@ -497,24 +553,28 @@ private fun soundTheSame(
     if (printA == null || printB == null) {
         val durationA = a.duration ?: return false
         val durationB = b.duration ?: return false
-        return abs(durationA - durationB) <= MAX_DURATION_DIFFERENCE
+        // Without sound, the length alone can't tell two tracks of one album apart: the name must agree too
+        val sameName = key(a.title) == key(b.title) || key(a.fileName) == key(b.fileName)
+        return sameName && abs(durationA - durationB) <= MAX_DURATION_DIFFERENCE
     }
     return similarity(
         a = printA,
-        b = printB
+        b = printB,
+        maxShift = MAX_COPY_SHIFT
     ) >= SAME_RECORDING
 }
 
 /**
- * The share of equal bits at the best alignment of the two fingerprints, shifted by up to [MAX_SHIFT] frames
+ * The share of equal bits at the best alignment of the two fingerprints, shifted by up to [maxShift] frames
  * (copies may start a little apart): about 0.5 for unrelated sound, near 1 for the same recording.
  */
 internal fun similarity(
     a: IntArray,
     b: IntArray,
+    maxShift: Int = MAX_SHIFT,
 ): Double {
     var best = 0.0
-    for (shift in -MAX_SHIFT..MAX_SHIFT) {
+    for (shift in -maxShift..maxShift) {
         var equalBits = 0
         var comparedBits = 0
         for (i in a.indices) {
@@ -540,5 +600,9 @@ private const val PARALLEL_LOOKUPS = 2
 private const val MIN_MATCH_SCORE = 0.6 // a title and artist that mostly agree, see MetadataSearch.score
 internal const val SAME_RECORDING = 0.85
 private const val MAX_SHIFT = 10
+
+// About 15 seconds: copies from different sources may start with more or less silence. Only for a few copies; a
+// print compared with a whole library keeps MAX_SHIFT, as each frame of shift costs a pass over every print
+private const val MAX_COPY_SHIFT = 120
 private const val MIN_OVERLAP = 50 // frames, about 6 seconds
 private const val MAX_DURATION_DIFFERENCE = 2 // seconds

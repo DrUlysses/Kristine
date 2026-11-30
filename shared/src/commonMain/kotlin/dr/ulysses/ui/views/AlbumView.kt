@@ -125,9 +125,10 @@ fun AlbumView(
         val matched = listed.mapNotNullTo(HashSet()) {
             it.song?.path
         }
+        // The songs the track list doesn't have, or all of them when there is none, by title
         listed + inLibrary.filter {
             it.path !in matched
-        }.map {
+        }.sortedWith(byTitle).map {
             AlbumRow(
                 track = null,
                 song = it
