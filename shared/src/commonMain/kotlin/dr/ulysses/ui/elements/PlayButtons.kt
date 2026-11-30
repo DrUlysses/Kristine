@@ -21,7 +21,9 @@ fun PlayButton(
 ) {
     val isPlaying = isPlayingFrom(songs)
     FilledTonalButton(
-        onClick = { playOrPause(songs) },
+        onClick = {
+            playOrPause(songs)
+        },
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding
     ) {
         Icon(
@@ -52,7 +54,9 @@ fun PlayIconButton(
 ) {
     val isPlaying = isPlayingFrom(songs)
     IconButton(
-        onClick = { playOrPause(songs) }
+        onClick = {
+            playOrPause(songs)
+        }
     ) {
         Icon(
             imageVector = playIcon(isPlaying),
@@ -97,10 +101,16 @@ fun SongPlayButton(
 
 // By path: Song.equals compares tags, which copies share. Read in composition, so the button follows the player
 private fun isPlayingFrom(songs: List<Song>) =
-    Player.state.isPlaying && songs.any { it.path == Player.state.currentSong?.path }
+    Player.state.isPlaying && songs.any {
+        it.path == Player.state.currentSong?.path
+    }
 
 private fun playOrPause(songs: List<Song>) {
-    if (songs.any { it.path == Player.state.currentSong?.path }) {
+    if (
+        songs.any {
+            it.path == Player.state.currentSong?.path
+        }
+    ) {
         Player.onPlayOrPauseCommand()
     } else {
         Player.startQueue(

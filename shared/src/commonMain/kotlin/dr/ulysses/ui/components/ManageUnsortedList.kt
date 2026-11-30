@@ -67,8 +67,12 @@ fun ManageUnsortedList(
             DownloadFromYouTubeChip()
         }
         // A song without its file can't be played or tagged: it waits for its file in a tab of its own
-        val (toSort, missing) = unsortedSongs.partition { it.state != Song.State.NotDownloaded }
-        var showsMissing by rememberSaveable { mutableStateOf(false) }
+        val (toSort, missing) = unsortedSongs.partition {
+            it.state != Song.State.NotDownloaded
+        }
+        var showsMissing by rememberSaveable {
+            mutableStateOf(false)
+        }
         if (missing.isEmpty()) {
             HorizontalDivider()
         } else {
@@ -81,13 +85,21 @@ fun ManageUnsortedList(
             ) {
                 Tab(
                     selected = !showsMissing,
-                    onClick = { showsMissing = false },
-                    text = { Text("To sort · ${toSort.size}") }
+                    onClick = {
+                        showsMissing = false
+                    },
+                    text = {
+                        Text("To sort · ${toSort.size}")
+                    }
                 )
                 Tab(
                     selected = showsMissing,
-                    onClick = { showsMissing = true },
-                    text = { Text("Missing files · ${missing.size}") }
+                    onClick = {
+                        showsMissing = true
+                    },
+                    text = {
+                        Text("Missing files · ${missing.size}")
+                    }
                 )
             }
         }
@@ -119,7 +131,9 @@ fun ToolChip(
 ) {
     AssistChip(
         onClick = onClick,
-        label = { Text(label) },
+        label = {
+            Text(label)
+        },
         leadingIcon = {
             Icon(
                 imageVector = icon,

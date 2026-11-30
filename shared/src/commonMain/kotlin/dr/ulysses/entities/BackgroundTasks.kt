@@ -62,7 +62,9 @@ object Maintenance {
             try {
                 progress.collect {
                     running.value = name to it
-                    withContext(Dispatchers.Main) { onProgress(it) }
+                    withContext(Dispatchers.Main) {
+                        onProgress(it)
+                    }
                 }
             } finally {
                 running.value = null
@@ -101,7 +103,9 @@ object BackgroundTasks {
                     screen = TaskScreen.AutoSort,
                     done = autoSort.checked,
                     total = autoSort.total
-                ).takeIf { autoSort.isRunning },
+                ).takeIf {
+                    autoSort.isRunning
+                },
                 merge?.let { (done, total) ->
                     RunningTask(
                         name = "Merging names",
@@ -118,7 +122,9 @@ object BackgroundTasks {
             Maintenance.running
         ) { downloads, duplicates, maintenance ->
             // A playlist is one download of many songs
-            val downloading = downloads.count { it.value == SongDownloader.Status.Running }
+            val downloading = downloads.count {
+                it.value == SongDownloader.Status.Running
+            }
             val label = count(
                 number = downloading,
                 one = "download",
@@ -128,7 +134,9 @@ object BackgroundTasks {
                 RunningTask(
                     name = "Downloading ($label)",
                     screen = TaskScreen.Unsorted
-                ).takeIf { downloading > 0 },
+                ).takeIf {
+                    downloading > 0
+                },
                 duplicates.step?.let {
                     RunningTask(
                         name = "Duplicates: $it",
@@ -147,7 +155,9 @@ object BackgroundTasks {
                 }
             )
         }
-    ) { first, second -> first + second }.stateIn(
+    ) { first, second ->
+        first + second
+    }.stateIn(
         scope = scope,
         started = SharingStarted.Eagerly,
         initialValue = emptyList()
@@ -167,7 +177,13 @@ suspend fun <T, R> List<T>.mapParallel(
     val done = MutableStateFlow(0)
     map { item ->
         async {
-            limit.withPermit { transform(item) }.also { onDone(done.updateAndGet { it + 1 }) }
+            limit.withPermit {
+                transform(item)
+            }.also {
+                onDone(done.updateAndGet {
+                    it + 1
+                })
+            }
         }
     }.awaitAll()
 }

@@ -73,7 +73,7 @@ object SongDownloader {
         "youtu.be"
     )
 
-    private val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
+    internal val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
 
     fun download(song: Song) {
         if (isRemote) {
@@ -84,7 +84,9 @@ object SongDownloader {
         if (song.state != Song.State.NotDownloaded || localStatus.value[song.path] == Status.Running) {
             return
         }
-        localStatus.update { it + (song.path to Status.Running) }
+        localStatus.update {
+            it + (song.path to Status.Running)
+        }
         scope.launch {
             val result = runCatching {
                 val title = MetadataSearch.clean(song.title)
@@ -112,7 +114,11 @@ object SongDownloader {
                         artwork = SongRepository.getArtwork(path)
                     )
                 ).getOrThrow()
-            }.onFailure { Logger.e(it) { "Downloading ${song.artist} - ${song.title} failed" } }
+            }.onFailure {
+                Logger.e(it) {
+                    "Downloading ${song.artist} - ${song.title} failed"
+                }
+            }
             localStatus.update {
                 if (result.isSuccess) {
                     it - song.path
@@ -168,7 +174,9 @@ object SongDownloader {
         if (!isYouTubeLink(link) || localStatus.value[key] == Status.Running) {
             return
         }
-        localStatus.update { it + (key to Status.Running) }
+        localStatus.update {
+            it + (key to Status.Running)
+        }
         scope.launch {
             val result = runCatching {
                 val path = downloadAudio(
@@ -192,7 +200,11 @@ object SongDownloader {
                 )
                 // Tagged and filed in its Artist / Album folder like any sorted song
                 MainViewModel.saveSong(song)
-            }.onFailure { Logger.e(it) { "Downloading $artist - $title from $link failed" } }
+            }.onFailure {
+                Logger.e(it) {
+                    "Downloading $artist - $title from $link failed"
+                }
+            }
             localStatus.update {
                 if (result.isSuccess) {
                     it - key
@@ -204,10 +216,15 @@ object SongDownloader {
         }
     }
 
-    private suspend fun <T> retryOnce(block: suspend () -> T): Result<T> = runCatching { block() }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .recoverCatching { block() }
-        .onFailure { currentCoroutineContext().ensureActive() }
+    private suspend fun <T> retryOnce(block: suspend () -> T): Result<T> = runCatching {
+        block()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.recoverCatching {
+        block()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }
 
     /**
      * Downloads the YouTube video, or every video of the playlist, at [link] as unsorted songs; their status is kept
@@ -222,7 +239,9 @@ object SongDownloader {
         if (!isYouTubeLink(key) || localStatus.value[key] == Status.Running) {
             return
         }
-        localStatus.update { it + (key to Status.Running) }
+        localStatus.update {
+            it + (key to Status.Running)
+        }
         scope.launch {
             val result = runCatching {
                 val videos = youTubeVideos(key)
@@ -240,8 +259,11 @@ object SongDownloader {
                         )
                     }
                         // Removed or private, or a song the library has already
-                        .onFailure { Logger.w(it) { "Downloading ${video.url} of $key failed" } }
-                        .onSuccess { path ->
+                        .onFailure {
+                            Logger.w(it) {
+                                "Downloading ${video.url} of $key failed"
+                            }
+                        }.onSuccess { path ->
                             // "Channel - Title" until the song is sorted
                             SongRepository.upsert(
                                 Song(
@@ -254,13 +276,17 @@ object SongDownloader {
                                     duration = getDurationFromMetadata(path)
                                 )
                             )
-                        }
-                        .isSuccess
+                        }.isSuccess
                 }
-                check(downloaded > 0) { "None of the ${videos.size} videos could be downloaded: they failed, or are here already" }
+                check(downloaded > 0) {
+                    "None of the ${videos.size} videos could be downloaded: they failed, or are here already"
+                }
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Downloading from $key failed"
+                }
             }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .onFailure { Logger.e(it) { "Downloading from $key failed" } }
             localStatus.update {
                 if (result.isSuccess) {
                     it - key

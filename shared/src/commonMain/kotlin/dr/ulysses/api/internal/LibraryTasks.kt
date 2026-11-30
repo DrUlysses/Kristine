@@ -120,7 +120,9 @@ internal object LibraryTasks {
             }
 
             is DownloadsUpdate -> {
-                val ended = downloads.value.filterValues { it == SongDownloader.Status.Running }.keys.any {
+                val ended = downloads.value.filterValues {
+                    it == SongDownloader.Status.Running
+                }.keys.any {
                     update.status[it] != SongDownloader.Status.Running
                 }
                 downloads.value = update.status
@@ -169,7 +171,9 @@ internal object LibraryTasks {
             ).transformWhile {
                 emit(it.progress)
                 !it.progress.isComplete
-            }.collect { send(it) }
+            }.collect {
+                send(it)
+            }
         }
         this@LibraryTasks.send(command)
     }
@@ -198,7 +202,11 @@ internal object LibraryTasks {
         end: T,
     ) = merge(
         flow,
-        NetworkManager.isConnected.filter { !it }.map { end }
+        NetworkManager.isConnected.filter {
+            !it
+        }.map {
+            end
+        }
     )
 
     // A task that changed the server's songs ended: the lists show them again

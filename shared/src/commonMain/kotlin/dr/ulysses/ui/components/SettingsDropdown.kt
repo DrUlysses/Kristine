@@ -19,7 +19,9 @@ fun SettingsDropdown(
     val scope = rememberCoroutineScope()
     DropdownMenu(
         expanded = menuExpanded.value,
-        onDismissRequest = { menuExpanded.value = false },
+        onDismissRequest = {
+            menuExpanded.value = false
+        },
         modifier = Modifier.fillMaxWidth(0.5f)
     ) {
         for ((icon, text, onClick, enabled) in menuEntries) {

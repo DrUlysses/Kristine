@@ -44,12 +44,16 @@ internal class TlsFront(
         try {
             while (isActive) {
                 val client = serverSocket.accept()
-                launch { relay(client) }
+                launch {
+                    relay(client)
+                }
             }
         } catch (e: Exception) {
             // Closing the socket in stop() ends accept() with an exception
             if (!serverSocket.isClosed) {
-                Logger.e(e) { "TLS front stopped" }
+                Logger.e(e) {
+                    "TLS front stopped"
+                }
             }
         }
     }
@@ -65,10 +69,14 @@ internal class TlsFront(
                 ).use { backend ->
                     // Blocking copies; whichever side closes first closes both, which ends the other copy
                     val toBackend = launch {
-                        runCatching { client.getInputStream().copyTo(backend.getOutputStream()) }
+                        runCatching {
+                            client.getInputStream().copyTo(backend.getOutputStream())
+                        }
                         backend.close()
                     }
-                    runCatching { backend.getInputStream().copyTo(client.getOutputStream()) }
+                    runCatching {
+                        backend.getInputStream().copyTo(client.getOutputStream())
+                    }
                     client.close()
                     toBackend.join()
                 }
@@ -76,7 +84,9 @@ internal class TlsFront(
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             // A failed handshake (e.g. a browser that doesn't accept the certificate yet) only drops this client
-            Logger.d(e) { "TLS connection dropped" }
+            Logger.d(e) {
+                "TLS connection dropped"
+            }
         }
     }
 }

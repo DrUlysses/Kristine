@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
 
 data class ServerInfo(
     val port: Int,
@@ -94,18 +95,22 @@ object NetworkManager {
             } catch (e: Exception) {
                 ensureActive()
                 // The app still works as a client and as a local player
-                Logger.e(e) { "Local server failed to start" }
+                Logger.e(e) {
+                    "Local server failed to start"
+                }
             }
-            client.startDiscovery { discoveredServers.value = it }
+            client.startDiscovery {
+                discoveredServers.value = it
+            }
         }
         scope.launch {
             recentServers.value = runCatching {
                 SettingsRepository.get(SettingKey.RecentServers)?.value?.let {
                     Json.decodeFromString<List<RecentServer>>(it)
                 }
-            }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .getOrNull()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+            }.getOrNull()
                 .orEmpty()
         }
     }
@@ -115,7 +120,9 @@ object NetworkManager {
         server: RecentServer,
         keep: Boolean = true,
     ) = scope.launch {
-        val others = recentServers.value.filter { it.address != server.address || it.port != server.port }
+        val others = recentServers.value.filter {
+            it.address != server.address || it.port != server.port
+        }
         val servers = if (keep) {
             (listOf(server) + others).take(MAX_RECENT_SERVERS)
         } else {
@@ -143,26 +150,34 @@ object NetworkManager {
         client.addCustomServer(
             address = address,
             port = port
-        ) { discoveredServers.value = it }
+        ) {
+            discoveredServers.value = it
+        }
         connect(
             address = address,
             port = port
         )
     }
 
+    /**
+     * Ends the connection before, [job] when it was to MPD, so its end can't reset the next one.
+     */
+    private suspend fun endPrevious(job: Job?) {
+        endRequested = true
+        job?.cancelAndJoin()
+        client.disconnectAndWait()
+        endRequested = false
+        connectionError.value = null
+        certificateChange.value = null
+    }
+
     fun connect(
         address: String,
         port: Int,
     ) = scope.launch {
-        // The connection before ends first, so its end can't reset this one
-        endRequested = true
-        mpdJob?.cancelAndJoin()
-        client.disconnectAndWait()
-        endRequested = false
-        connectionError.value = null
+        endPrevious(mpdJob)
         serverType.value = ServerType.Kristine
         currentServer.value = address to port
-        certificateChange.value = null
         client.connect(
             address = address,
             port = port,
@@ -181,6 +196,8 @@ object NetworkManager {
             onConnectionChanged = { connected ->
                 isConnected.value = connected
                 if (connected) {
+                    // In the background, so Connections can show what a sync would do
+                    Sync.compare()
                     rememberServer(
                         RecentServer(
                             address = address,
@@ -192,6 +209,7 @@ object NetworkManager {
                 if (!connected) {
                     currentServer.value = null
                     stopFollowing()
+                    Sync.reset()
                     // A changed certificate has its own card
                     if (!endRequested && connectionError.value == null && certificateChange.value == null) {
                         connectionError.value = "The connection to $address ended"
@@ -233,43 +251,54 @@ object NetworkManager {
     ) {
         val previous = mpdJob
         mpdJob = scope.launch {
-            // The connection before ends first, so its end can't reset this one
-            endRequested = true
-            previous?.cancelAndJoin()
-            client.disconnectAndWait()
-            endRequested = false
-            connectionError.value = null
-            serverType.value = ServerType.Mpd
-            currentServer.value = address to port
-            certificateChange.value = null
-            try {
-                mpd.connect(
-                    address = address,
-                    port = port,
-                    password = password,
-                    onConnected = {
-                        isConnected.value = true
-                        Player.setRemote(true)
-                        rememberServer(
-                            RecentServer(
-                                address = address,
-                                port = port,
-                                type = ServerType.Mpd
+            endPrevious(previous)
+            // A connection that ended, e.g. when MPD restarted or the computer slept, is tried again until the user
+            // disconnects; a first one that fails is not
+            var wasConnected = false
+            while (true) {
+                serverType.value = ServerType.Mpd
+                currentServer.value = address to port
+                try {
+                    mpd.connect(
+                        address = address,
+                        port = port,
+                        password = password,
+                        onConnected = {
+                            wasConnected = true
+                            connectionError.value = null
+                            isConnected.value = true
+                            Player.setRemote(true)
+                            rememberServer(
+                                RecentServer(
+                                    address = address,
+                                    port = port,
+                                    type = ServerType.Mpd
+                                )
                             )
-                        )
-                    },
-                    onWindow = Player::onRemoteWindow
-                )
-            } catch (e: Exception) {
-                ensureActive()
-                Logger.e(e) { "MPD connection to $address:$port failed" }
-                connectionError.value = "The connection to $address failed: ${e.message ?: e::class.simpleName}"
-            } finally {
-                // Also when the server closes the connection, so the app falls back to its own library
-                isConnected.value = false
-                currentServer.value = null
-                serverType.value = ServerType.Kristine
-                Player.setRemote(false)
+                        },
+                        onWindow = Player::onRemoteWindow
+                    )
+                } catch (e: Exception) {
+                    ensureActive()
+                    Logger.e(e) {
+                        "MPD connection to $address:$port failed"
+                    }
+                    connectionError.value = if (wasConnected) {
+                        "The connection to $address ended, reconnecting"
+                    } else {
+                        "The connection to $address failed: ${e.message ?: e::class.simpleName}"
+                    }
+                } finally {
+                    // Also when the server closes the connection, so the app falls back to its own library
+                    isConnected.value = false
+                    currentServer.value = null
+                    serverType.value = ServerType.Kristine
+                    Player.setRemote(false)
+                }
+                if (!wasConnected) {
+                    break
+                }
+                delay(5.seconds)
             }
         }
     }
@@ -296,9 +325,9 @@ object NetworkManager {
         } else {
             client.fetchArtwork(path)
         }
-    }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .getOrNull()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrNull()
 
     internal suspend fun callLibrary(
         route: String,
@@ -333,6 +362,7 @@ object NetworkManager {
         isConnected.value = false
         currentServer.value = null
         stopFollowing()
+        Sync.reset()
         Player.setRemote(false)
     }
 
@@ -354,17 +384,25 @@ object NetworkManager {
         followJob?.cancel()
         followJob = scope.launch {
             try {
-                val current = window.current?.let { localCopy(it) }
+                val current = window.current?.let {
+                    localCopy(it)
+                }
                 Player.followOnDevice(
                     song = current,
                     isPlaying = window.isPlaying
                 )
                 // The neighbors come ahead of time, so skipping doesn't wait for a download
-                listOfNotNull(window.next, window.previous).forEach { localCopy(it) }
-                songCache.retain(window.songs.mapTo(HashSet()) { it.path })
+                listOfNotNull(window.next, window.previous).forEach {
+                    localCopy(it)
+                }
+                songCache.retain(window.songs.mapTo(HashSet()) {
+                    it.path
+                })
             } catch (e: Exception) {
                 ensureActive()
-                Logger.e(e) { "Playing the server's song here failed" }
+                Logger.e(e) {
+                    "Playing the server's song here failed"
+                }
             }
         }
     }
@@ -374,8 +412,21 @@ object NetworkManager {
      */
     suspend fun downloadSong(path: String): ByteArray = client.downloadSong(path)
 
+    /**
+     * Adds [song]'s file to the connected server's library; its path there, or null when the name is taken.
+     */
+    suspend fun uploadSong(
+        song: Song,
+        bytes: ByteArray,
+    ): String? = client.uploadSong(
+        song = song,
+        bytes = bytes
+    )
+
     private suspend fun localCopy(song: Song): Song? =
-        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) { client.downloadSong(song.path) }?.let {
+        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) {
+            client.downloadSong(song.path)
+        }?.let {
             song.copy(
                 path = it
             )
@@ -384,7 +435,9 @@ object NetworkManager {
     private fun stopFollowing() {
         followJob?.cancel()
         lastWindow = null
-        scope.launch { songCache.retain(emptySet()) }
+        scope.launch {
+            songCache.retain(emptySet())
+        }
     }
 
     fun send(command: WebSocketCommand) {

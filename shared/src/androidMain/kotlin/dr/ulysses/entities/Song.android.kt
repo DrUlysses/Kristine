@@ -2,6 +2,7 @@ package dr.ulysses.entities
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns.*
 import androidx.core.database.getIntOrNull
@@ -10,6 +11,12 @@ import org.koin.java.KoinJavaComponent.inject
 
 actual suspend fun refreshSongs(): List<Song> {
     val context: Context by inject(Context::class.java)
+    // Otherwise the scan below drops them, and the app can't play them
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        indexForgotten(SongRepository.getAllSongs().map {
+            it.path
+        })
+    }
     val projection = arrayOf(_ID, TITLE, DURATION, DATA, ARTIST, ALBUM_ARTIST, COMPOSER, ALBUM)
     val selection = "${MediaStore.Audio.AudioColumns.IS_MUSIC}=1 AND $TITLE != '' AND $DURATION >= 10000"
 
@@ -40,10 +47,14 @@ actual suspend fun refreshSongs(): List<Song> {
                 )
             }
         }
-    } ?: return SongRepository.getAllSongs().sortedBy { it.title } // No storage access: nothing to compare against
+    } ?: return SongRepository.getAllSongs().sortedBy {
+        it.title
+    } // No storage access: nothing to compare against
 
     SongRepository.syncWithScan(scanned)
-    return SongRepository.getAllSongs().sortedBy { it.title }
+    return SongRepository.getAllSongs().sortedBy {
+        it.title
+    }
 }
 
 actual fun getDurationFromMetadata(path: String): Int? = runCatching {

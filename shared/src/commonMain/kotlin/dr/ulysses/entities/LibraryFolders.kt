@@ -29,6 +29,11 @@ expect suspend fun writeSongFile(
 ): String?
 
 /**
+ * The whole file of the song at [path]; null when it can't be read, and in the browser.
+ */
+expect suspend fun readSongFile(path: String): ByteArray?
+
+/**
  * A sorted song whose file goes to [target], in the same path form as the song's own path.
  */
 @Serializable
@@ -57,8 +62,9 @@ suspend fun planOrganize(): OrganizePlan? {
     }
     val root = musicFolder() ?: return null
     val moves = SongRepository.getAllSongs()
-        .filter { it.state == Song.State.Sorted }
-        .map {
+        .filter {
+            it.state == Song.State.Sorted
+        }.map {
             Move(
                 song = it,
                 target = target(
@@ -66,12 +72,19 @@ suspend fun planOrganize(): OrganizePlan? {
                     song = it
                 )
             )
+        }.filter {
+            it.target != it.song.path
         }
-        .filter { it.target != it.song.path }
-    val sameTarget = moves.groupBy { it.target }.filterValues { it.size > 1 }.keys
+    val sameTarget = moves.groupBy {
+        it.target
+    }.filterValues {
+        it.size > 1
+    }.keys
     // A disk check per song: kept off the UI thread
     val (taken, free) = withContext(Dispatchers.Default) {
-        moves.partition { it.target in sameTarget || fileExists(it.target) }
+        moves.partition {
+            it.target in sameTarget || fileExists(it.target)
+        }
     }
     return OrganizePlan(
         root = root,
@@ -93,7 +106,12 @@ suspend fun organize(moves: List<Move>): List<Move> {
     if (isRemote) {
         return LibraryClient.organize(moves)
     }
-    return moves.filterNot { moveHere(it) }
+    allowChanges(moves.map {
+        it.song.path
+    })
+    return moves.filterNot {
+        moveHere(it)
+    }
 }
 
 /**
@@ -123,7 +141,12 @@ suspend fun fileSorted(song: Song): String {
         root = root,
         song = song
     )
-    if (target == song.path || withContext(Dispatchers.Default) { fileExists(target) }) {
+    if (
+        target == song.path ||
+        withContext(Dispatchers.Default) {
+            fileExists(target)
+        }
+    ) {
         return song.path
     }
     // On this device also while connected: Sync files songs here
@@ -159,7 +182,9 @@ internal fun target(
     // The main artist, so a song with a guest is in the artist's folder
     val folders = listOfNotNull(
         root.trimEnd('/'),
-        folderName(artistOf(song).ifBlank { "Unknown artist" }),
+        folderName(artistOf(song).ifBlank {
+            "Unknown artist"
+        }),
         albumOf(song)?.let(::folderName)
     )
     return prefix + (folders + "${folderName(song.title)}.$extension").joinToString("/")
@@ -171,6 +196,8 @@ internal fun target(
 private fun folderName(name: String) = name.replace(
     regex = UNSAFE_IN_NAME,
     replacement = "_"
-).trim().trimEnd('.').ifEmpty { "_" }
+).trim().trimEnd('.').ifEmpty {
+    "_"
+}
 
 private val UNSAFE_IN_NAME = Regex("""[/\\:*?"<>|]""")

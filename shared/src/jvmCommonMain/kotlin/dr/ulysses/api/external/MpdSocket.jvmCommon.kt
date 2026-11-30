@@ -7,6 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
+// One for all connections: each holds a system handle that is never released, and reconnecting opens many
+private val selector = SelectorManager(Dispatchers.IO)
+
 internal actual class MpdSocket(
     private val socket: Socket,
 ) {
@@ -25,23 +28,24 @@ internal actual class MpdSocket(
     // taken for the next command's, e.g. when scrolling cancels the artwork of songs leaving the screen
     actual suspend fun command(line: String): List<Pair<String, String>> =
         withContext(NonCancellable + Dispatchers.IO) {
-            output.writeStringUtf8("$line\n")
-            readAnswer()
+            send(line).first
         }
 
-    actual suspend fun idle(line: String): List<Pair<String, String>> = withContext(Dispatchers.IO) {
-        output.writeStringUtf8("$line\n")
-        readAnswer()
-    }
+    actual suspend fun idle(line: String): List<Pair<String, String>> =
+        withContext(Dispatchers.IO) {
+            send(line).first
+        }
 
-    actual suspend fun binary(line: String): Pair<List<Pair<String, String>>, ByteArray> = withContext(
-        NonCancellable + Dispatchers.IO
-    ) {
-        output.writeStringUtf8("$line\n")
-        readBinaryAnswer()
-    }
+    actual suspend fun binary(line: String): Pair<List<Pair<String, String>>, ByteArray> =
+        withContext(NonCancellable + Dispatchers.IO) {
+            send(line)
+        }
 
-    private suspend fun readBinaryAnswer(): Pair<List<Pair<String, String>>, ByteArray> {
+    actual fun close() = socket.close()
+
+    // The answer's key/value pairs, and the chunk of binary data of albumart and readpicture
+    private suspend fun send(line: String): Pair<List<Pair<String, String>>, ByteArray> {
+        output.writeStringUtf8("$line\n")
         val pairs = mutableListOf<Pair<String, String>>()
         var bytes = ByteArray(0)
         while (true) {
@@ -60,20 +64,6 @@ internal actual class MpdSocket(
         }
     }
 
-    actual fun close() = socket.close()
-
-    private suspend fun readAnswer(): List<Pair<String, String>> {
-        val pairs = mutableListOf<Pair<String, String>>()
-        while (true) {
-            val answer = nextLine()
-            when {
-                answer == "OK" -> return pairs
-                answer.startsWith("ACK") -> throw MpdException(answer)
-                else -> pairs += pair(answer)
-            }
-        }
-    }
-
     private suspend fun nextLine() = input.readLine() ?: throw MpdException("The server closed the connection")
 
     private fun pair(line: String) = line.substringBefore(": ") to line.substringAfter(
@@ -86,9 +76,16 @@ internal actual suspend fun openMpdSocket(
     address: String,
     port: Int,
 ): MpdSocket {
-    val socket = aSocket(SelectorManager(Dispatchers.IO)).tcp().connect(
+    val socket = aSocket(selector).tcp().connect(
         hostname = address,
         port = port
     )
-    return MpdSocket(socket).also { it.greet() }
+    val mpdSocket = MpdSocket(socket)
+    try {
+        mpdSocket.greet()
+    } catch (e: Exception) {
+        mpdSocket.close()
+        throw e
+    }
+    return mpdSocket
 }

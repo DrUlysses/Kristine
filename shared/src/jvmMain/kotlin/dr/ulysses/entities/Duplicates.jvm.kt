@@ -10,3 +10,6 @@ actual suspend fun deleteSongFile(path: String): Boolean = withContext(Dispatche
         SystemFileSystem.delete(Path(localFilePath(path)))
     }.isSuccess
 }
+
+// Desktop files have no owner app
+actual suspend fun allowChanges(paths: List<String>) = Unit

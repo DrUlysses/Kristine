@@ -32,11 +32,16 @@ fun AlbumsList(
     initialLoad: Boolean = true,
 ) {
     val albums = remember(library) {
-        library.filter { albumOf(it) != null }
-            .groupBy { "${nameKey(albumTitleOf(it)!!)}|${nameKey(artistOf(it))}" }
-            .entries
-            .sortedBy { it.key }
-            .map { it.value }
+        library.filter {
+            albumOf(it) != null
+        }.groupBy {
+            "${nameKey(albumTitleOf(it)!!)}|${nameKey(artistOf(it))}"
+        }.entries
+            .sortedBy {
+                it.key
+            }.map {
+                it.value
+            }
     }
     LaunchedEffect(Unit) {
         if (initialLoad) {
@@ -52,7 +57,9 @@ fun AlbumsList(
         ) {
             items(
                 items = albums,
-                key = { "${nameKey(albumTitleOf(it.first())!!)}|${nameKey(artistOf(it.first()))}" }
+                key = {
+                    "${nameKey(albumTitleOf(it.first())!!)}|${nameKey(artistOf(it.first()))}"
+                }
             ) { inAlbum ->
                 val album = AlbumRef(
                     title = mostCommon(inAlbum.mapNotNull(::albumTitleOf)),
@@ -62,11 +69,19 @@ fun AlbumsList(
                     leadingContent = {
                         Cover(
                             key = inAlbum.first().path
-                        ) { MainViewModel.artwork(inAlbum.first().path) }
+                        ) {
+                            MainViewModel.artwork(inAlbum.first().path)
+                        }
                     },
-                    headlineContent = { Text(album.title) },
-                    supportingContent = { Text("${album.artist} · ${songs(inAlbum.size)}") },
-                    modifier = Modifier.clickable { onAlbumClicked(album) }
+                    headlineContent = {
+                        Text(album.title)
+                    },
+                    supportingContent = {
+                        Text("${album.artist} · ${songs(inAlbum.size)}")
+                    },
+                    modifier = Modifier.clickable {
+                        onAlbumClicked(album)
+                    }
                 )
             }
         }

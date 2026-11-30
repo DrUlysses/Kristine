@@ -32,7 +32,9 @@ fun PlaylistListEntry(
     ) {
         Image(
             painter = image
-                ?.let { BitmapPainter(it.decodeToImageBitmap()) }
+                ?.let {
+                    BitmapPainter(it.decodeToImageBitmap())
+                }
                 ?: painterResource(Res.drawable.compose_multiplatform),
             contentDescription = "Art",
             modifier = Modifier

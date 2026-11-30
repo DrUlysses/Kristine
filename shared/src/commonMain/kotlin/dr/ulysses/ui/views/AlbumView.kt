@@ -67,18 +67,30 @@ fun AlbumView(
         album,
         allSongs
     ) {
-        allSongs.filter { nameKey(artistOf(it)) == nameKey(album.artist) && albumTitleOf(it) != null }
-            .groupBy { nameKey(albumTitleOf(it)!!) }
-            .filterKeys { it != nameKey(album.title) }
-            .values
-            .map { songs -> mostCommon(songs.mapNotNull(::albumTitleOf)) }
-            .sorted()
+        allSongs.filter {
+            nameKey(artistOf(it)) == nameKey(album.artist) && albumTitleOf(it) != null
+        }.groupBy {
+            nameKey(albumTitleOf(it)!!)
+        }.filterKeys {
+            it != nameKey(album.title)
+        }.values
+            .map { songs ->
+                mostCommon(songs.mapNotNull(::albumTitleOf))
+            }.sorted()
     }
-    var isMergingInto by remember(album) { mutableStateOf(false) }
-    var catalog by remember(album) { mutableStateOf(album.catalog) }
+    var isMergingInto by remember(album) {
+        mutableStateOf(false)
+    }
+    var catalog by remember(album) {
+        mutableStateOf(album.catalog)
+    }
     // Null while loading
-    var tracks by remember(album) { mutableStateOf<List<CatalogTrack>?>(null) }
-    var lookupFailed by remember(album) { mutableStateOf(false) }
+    var tracks by remember(album) {
+        mutableStateOf<List<CatalogTrack>?>(null)
+    }
+    var lookupFailed by remember(album) {
+        mutableStateOf(false)
+    }
     LaunchedEffect(album) {
         runCatching {
             val found = album.catalog ?: Catalog.album(
@@ -86,13 +98,14 @@ fun AlbumView(
                 title = album.title
             )
             catalog = found
-            tracks = found?.let { Catalog.tracks(it) }.orEmpty()
+            tracks = found?.let {
+                Catalog.tracks(it)
+            }.orEmpty()
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            lookupFailed = true
+            tracks = emptyList()
         }
-            .onFailure { currentCoroutineContext().ensureActive() }
-            .onFailure {
-                lookupFailed = true
-                tracks = emptyList()
-            }
     }
     val rows = remember(
         inLibrary,
@@ -109,16 +122,26 @@ fun AlbumView(
                 }
             )
         }
-        val matched = listed.mapNotNullTo(HashSet()) { it.song?.path }
-        listed + inLibrary.filter { it.path !in matched }.map {
+        val matched = listed.mapNotNullTo(HashSet()) {
+            it.song?.path
+        }
+        listed + inLibrary.filter {
+            it.path !in matched
+        }.map {
             AlbumRow(
                 track = null,
                 song = it
             )
         }
     }
-    val playable = rows.mapNotNull { row -> row.song?.takeIf { it.state != Song.State.NotDownloaded } }
-    var linkFor by remember(album) { mutableStateOf<String?>(null) }
+    val playable = rows.mapNotNull { row ->
+        row.song?.takeIf {
+            it.state != Song.State.NotDownloaded
+        }
+    }
+    var linkFor by remember(album) {
+        mutableStateOf<String?>(null)
+    }
     val listState = rememberLazyListState()
 
     Box(
@@ -138,12 +161,16 @@ fun AlbumView(
                         lookupFailed -> "${songs(inLibrary.size)} · Couldn't reach Deezer for the track list"
                         catalog == null -> "${songs(inLibrary.size)} · Not found on Deezer"
                         else -> {
-                            val have = rows.count { it.song != null && it.track != null }
+                            val have = rows.count {
+                                it.song != null && it.track != null
+                            }
                             "$have of ${tracks.orEmpty().size} songs in library"
                         }
                     },
                     playable = playable,
-                    onMergeInto = { isMergingInto = true }.takeIf {
+                    onMergeInto = {
+                        isMergingInto = true
+                    }.takeIf {
                         otherAlbums.isNotEmpty() && inLibrary.isNotEmpty()
                     }
                 )
@@ -167,7 +194,9 @@ fun AlbumView(
                             first = song
                         )
                     },
-                    onAddLink = { linkFor = it }
+                    onAddLink = {
+                        linkFor = it
+                    }
                 )
             }
         }
@@ -180,7 +209,9 @@ fun AlbumView(
         MergeIntoDialog(
             album = album,
             others = otherAlbums,
-            onDismiss = { isMergingInto = false },
+            onDismiss = {
+                isMergingInto = false
+            },
             onMerge = { target ->
                 isMergingInto = false
                 NameMerger.mergeInto(
@@ -206,7 +237,9 @@ fun AlbumView(
             artist = album.artist,
             album = found,
             title = title,
-            onDismiss = { linkFor = null }
+            onDismiss = {
+                linkFor = null
+            }
         )
     }
 }
@@ -230,7 +263,11 @@ private fun AlbumHeader(
             key = album,
             size = 112.dp
         ) {
-            inLibrary.firstOrNull()?.let { MainViewModel.artwork(it.path) } ?: catalog?.let { Catalog.cover(it) }
+            inLibrary.firstOrNull()?.let {
+                MainViewModel.artwork(it.path)
+            } ?: catalog?.let {
+                Catalog.cover(it)
+            }
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -314,12 +351,16 @@ private fun TrackRow(
         },
         supportingContent = when {
             song == null -> {
-                { Text("Not in library") }
+                {
+                    Text("Not in library")
+                }
             }
 
             // Without the album there is no track list to be missing from
             track == null && catalog != null -> {
-                { Text("Not on the album's track list") }
+                {
+                    Text("Not on the album's track list")
+                }
             }
 
             else -> null
@@ -328,7 +369,9 @@ private fun TrackRow(
             when {
                 song != null && isPlayable -> SongPlayButton(
                     song = song,
-                    onPlay = { onPlay(song) }
+                    onPlay = {
+                        onPlay(song)
+                    }
                 )
 
                 song != null -> SongDownloadButton(song)
@@ -339,13 +382,17 @@ private fun TrackRow(
                     ),
                     icon = Icons.Outlined.AddLink,
                     description = "Add from a YouTube link",
-                    onClick = { onAddLink(track.title) }
+                    onClick = {
+                        onAddLink(track.title)
+                    }
                 )
             }
         },
         modifier = Modifier.clickable(
             enabled = isPlayable,
-            onClick = { song?.let(onPlay) }
+            onClick = {
+                song?.let(onPlay)
+            }
         )
     )
 }
@@ -360,7 +407,9 @@ private fun LinkDialog(
     title: String,
     onDismiss: () -> Unit,
 ) {
-    var link by remember { mutableStateOf("") }
+    var link by remember {
+        mutableStateOf("")
+    }
     val isValid = SongDownloader.isYouTubeLink(link)
     val failure = SongDownloader.status.collectAsState().value[
         SongDownloader.linkKey(
@@ -376,7 +425,9 @@ private fun LinkDialog(
                 contentDescription = null
             )
         },
-        title = { Text(title) },
+        title = {
+            Text(title)
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -387,12 +438,18 @@ private fun LinkDialog(
                 )
                 OutlinedTextField(
                     value = link,
-                    onValueChange = { link = it },
-                    label = { Text("YouTube link") },
+                    onValueChange = {
+                        link = it
+                    },
+                    label = {
+                        Text("YouTube link")
+                    },
                     singleLine = true,
                     isError = link.isNotBlank() && !isValid,
                     supportingText = if (link.isNotBlank() && !isValid) {
-                        { Text("A youtube.com or youtu.be link") }
+                        {
+                            Text("A youtube.com or youtu.be link")
+                        }
                     } else {
                         null
                     },
@@ -443,7 +500,9 @@ private fun MergeIntoDialog(
     onDismiss: () -> Unit,
     onMerge: (String) -> Unit,
 ) {
-    var chosen by remember { mutableStateOf<String?>(null) }
+    var chosen by remember {
+        mutableStateOf<String?>(null)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -452,7 +511,9 @@ private fun MergeIntoDialog(
                 contentDescription = null
             )
         },
-        title = { Text("Merge into…") },
+        title = {
+            Text("Merge into…")
+        },
         text = {
             Column {
                 Text("The songs of ${album.title} get the album you pick, written into their tags.")
@@ -467,7 +528,9 @@ private fun MergeIntoDialog(
                     others.forEach { name ->
                         RadioRow(
                             selected = chosen == name,
-                            onClick = { chosen = name }
+                            onClick = {
+                                chosen = name
+                            }
                         ) {
                             Text(name)
                         }
@@ -478,7 +541,9 @@ private fun MergeIntoDialog(
         confirmButton = {
             TextButton(
                 enabled = chosen != null,
-                onClick = { chosen?.let(onMerge) }
+                onClick = {
+                    chosen?.let(onMerge)
+                }
             ) {
                 Text("Merge")
             }

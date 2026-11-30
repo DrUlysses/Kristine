@@ -11,8 +11,14 @@ actual suspend fun localLyrics(path: String): String? = withContext(Dispatchers.
     if (!file.exists()) {
         return@withContext null
     }
-    lrcFile(file).takeIf { it.exists() }?.readText()
-        ?: runCatching { AudioFileIO.read(file).tag?.getFirst(FieldKey.LYRICS) }.getOrNull()?.takeIf { it.isNotBlank() }
+    lrcFile(file).takeIf {
+        it.exists()
+    }?.readText()
+        ?: runCatching {
+            AudioFileIO.read(file).tag?.getFirst(FieldKey.LYRICS)
+        }.getOrNull()?.takeIf {
+            it.isNotBlank()
+        }
 }
 
 actual suspend fun saveLyricsFile(

@@ -31,7 +31,9 @@ fun TabMenu(
     navigateUp: () -> Unit = {},
     menuEntries: List<SettingsDropdownEntry> = emptyList(),
 ) {
-    val menuExpanded = remember { mutableStateOf(false) }
+    val menuExpanded = remember {
+        mutableStateOf(false)
+    }
     val scope = rememberCoroutineScope()
     val isDetail = !topText.isNullOrEmpty()
     // The background reaches under the status bar; the content stays below it
@@ -76,7 +78,11 @@ fun TabMenu(
                 ) {
                     tabs.forEachIndexed { index, title ->
                         Tab(
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(index)
+                                }
+                            },
                             selected = pagerState.currentPage == index,
                             text = {
                                 Text(
@@ -90,7 +96,9 @@ fun TabMenu(
             }
             Box {
                 IconButton(
-                    onClick = { menuExpanded.value = !menuExpanded.value }
+                    onClick = {
+                        menuExpanded.value = !menuExpanded.value
+                    }
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,

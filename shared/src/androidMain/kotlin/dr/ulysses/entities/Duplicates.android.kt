@@ -1,27 +1,38 @@
 package dr.ulysses.entities
 
-import android.content.Context
 import android.media.MediaScannerConnection
+import dr.ulysses.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import org.koin.java.KoinJavaComponent.inject
 
-// shortcut: a plain file delete, which Android 11+ refuses for files another app created; those need
-// MediaStore.createDeleteRequest and the user's consent
 actual suspend fun deleteSongFile(path: String): Boolean = withContext(Dispatchers.IO) {
     val file = localFilePath(path)
-    val deleted = runCatching { SystemFileSystem.delete(Path(file)) }.isSuccess
-    if (deleted) {
-        // Otherwise MediaStore keeps listing the file, and the next scan brings the entry back
-        val context: Context by inject(Context::class.java)
-        MediaScannerConnection.scanFile(
-            context,
-            arrayOf(file),
-            null,
-            null
-        )
+    // Gone already, e.g. moved by a sort while the library kept its old path: its entry can go
+    if (!SystemFileSystem.exists(Path(file))) {
+        return@withContext true
     }
-    deleted
+    runCatching {
+        // Another app's file only through MediaStore, which removes its entry too
+        val item = othersMediaItem(path)
+        if (item != null) {
+            check(context().contentResolver.delete(item.uri, null, null) > 0) {
+                "MediaStore deleted nothing"
+            }
+        } else {
+            SystemFileSystem.delete(Path(file))
+            // Otherwise MediaStore keeps listing the file, and the next scan brings the entry back
+            MediaScannerConnection.scanFile(
+                context(),
+                arrayOf(file),
+                null,
+                null
+            )
+        }
+    }.onFailure {
+        Logger.w(it) {
+            "Couldn't delete $file"
+        }
+    }.isSuccess
 }

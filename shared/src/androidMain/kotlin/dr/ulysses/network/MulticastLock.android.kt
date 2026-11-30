@@ -11,5 +11,7 @@ internal actual fun acquireMulticastLock(): () -> Unit {
         setReferenceCounted(false)
         acquire()
     }
-    return { lock.release() }
+    return {
+        lock.release()
+    }
 }

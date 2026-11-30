@@ -35,7 +35,9 @@ private class FileLogWriter(private val file: Path) : LogWriter() {
     ) {
         val line = buildString {
             append("${Clock.System.now()} ${severity.name.uppercase()} $message\n")
-            throwable?.let { append(it.stackTraceToString()) }
+            throwable?.let {
+                append(it.stackTraceToString())
+            }
         }
         // A failing log write must never break what was being logged
         runCatching {
@@ -43,7 +45,9 @@ private class FileLogWriter(private val file: Path) : LogWriter() {
                 SystemFileSystem.sink(
                     path = file,
                     append = true
-                ).buffered().use { it.writeString(line) }
+                ).buffered().use {
+                    it.writeString(line)
+                }
             }
         }
     }

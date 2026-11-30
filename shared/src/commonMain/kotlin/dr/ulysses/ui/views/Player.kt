@@ -48,7 +48,9 @@ fun Player(onManageSong: (Song) -> Unit) {
         song = song,
         isPlaying = state.isPlaying
     )
-    var nowPlayingOpen by remember { mutableStateOf(false) }
+    var nowPlayingOpen by remember {
+        mutableStateOf(false)
+    }
 
     Surface(
         tonalElevation = 3.dp,
@@ -56,7 +58,9 @@ fun Player(onManageSong: (Song) -> Unit) {
             .fillMaxWidth()
             .clickable(
                 enabled = song != null
-            ) { nowPlayingOpen = true }
+            ) {
+                nowPlayingOpen = true
+            }
     ) {
         Column {
             LinearProgressIndicator(
@@ -135,7 +139,9 @@ fun Player(onManageSong: (Song) -> Unit) {
 
     if (nowPlayingOpen) {
         NowPlaying(
-            onDismiss = { nowPlayingOpen = false },
+            onDismiss = {
+                nowPlayingOpen = false
+            },
             onManageSong = { song ->
                 nowPlayingOpen = false
                 onManageSong(song)
@@ -158,7 +164,9 @@ private fun NowPlaying(
     )
     val duration = song?.duration ?: 0
     val upNext = state.currentPlaylist.songs.drop(state.currentTrackNum + 1)
-    var showLyrics by rememberSaveable { mutableStateOf(false) }
+    var showLyrics by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -211,7 +219,9 @@ private fun NowPlaying(
                     Row {
                         // A connected Kristine server's songs are edited on the server; an MPD server's can't be
                         TextButton(
-                            onClick = { onManageSong(song) },
+                            onClick = {
+                                onManageSong(song)
+                            },
                             enabled = canManageLibrary()
                         ) {
                             Icon(
@@ -223,7 +233,9 @@ private fun NowPlaying(
                             Text(stringResource(Res.string.edit))
                         }
                         TextButton(
-                            onClick = { showLyrics = !showLyrics }
+                            onClick = {
+                                showLyrics = !showLyrics
+                            }
                         ) {
                             Icon(
                                 imageVector = if (showLyrics) {
@@ -250,7 +262,9 @@ private fun NowPlaying(
 
             item {
                 // Dragging moves the thumb only; the player seeks once on release
-                var dragged by remember { mutableStateOf<Float?>(null) }
+                var dragged by remember {
+                    mutableStateOf<Float?>(null)
+                }
                 Slider(
                     value = dragged ?: position.toFloat().coerceIn(
                         minimumValue = 0f,
@@ -258,7 +272,9 @@ private fun NowPlaying(
                     ),
                     valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
                     enabled = duration > 0,
-                    onValueChange = { dragged = it },
+                    onValueChange = {
+                        dragged = it
+                    },
                     onValueChangeFinished = {
                         dragged?.let {
                             position = it.toInt()
@@ -356,7 +372,9 @@ private fun NowPlaying(
             // Android has hardware volume keys; a server's volume is set here
             if (isDesktopOrWasm() || state.isRemotePlaying) {
                 item {
-                    var volume by remember { mutableStateOf(getVolume()) }
+                    var volume by remember {
+                        mutableStateOf(getVolume())
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -401,8 +419,9 @@ private fun NowPlaying(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { Player.onPlaySongCommand(queued) }
-                        .padding(
+                        .clickable {
+                            Player.onPlaySongCommand(queued)
+                        }.padding(
                             vertical = 6.dp
                         )
                 ) {
@@ -445,7 +464,11 @@ private fun ToggleIcon(
     // The mode it's in, shown on hover or a long press
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-        tooltip = { PlainTooltip { Text(description) } },
+        tooltip = {
+            PlainTooltip {
+                Text(description)
+            }
+        },
         state = rememberTooltipState()
     ) {
         IconButton(
@@ -476,7 +499,11 @@ fun SongArtwork(
     var artwork by remember(
         key1 = path,
         key2 = song?.artwork
-    ) { mutableStateOf(song?.artwork ?: path?.let { artworkCache[it] }) }
+    ) {
+        mutableStateOf(song?.artwork ?: path?.let {
+            artworkCache[it]
+        })
+    }
     LaunchedEffect(path) {
         if (path == null || artwork != null || path in artworkCache) {
             return@LaunchedEffect
@@ -544,8 +571,12 @@ private fun LyricsView(
     modifier: Modifier,
 ) {
     // Null while looking
-    var lines by remember(song.path) { mutableStateOf<List<LyricLine>?>(null) }
-    var isLooking by remember(song.path) { mutableStateOf(true) }
+    var lines by remember(song.path) {
+        mutableStateOf<List<LyricLine>?>(null)
+    }
+    var isLooking by remember(song.path) {
+        mutableStateOf(true)
+    }
     LaunchedEffect(song.path) {
         lines = Lyrics.of(song)
         isLooking = false
@@ -570,7 +601,9 @@ private fun LyricsView(
                 val isSynced = found.first().time != null
                 // shortcut: the position comes in whole seconds, so a line lights up up to a second late
                 val current = if (isSynced) {
-                    found.indexOfLast { (it.time ?: 0) <= position * 1000L }
+                    found.indexOfLast {
+                        (it.time ?: 0) <= position * 1000L
+                    }
                 } else {
                     -1
                 }
@@ -593,7 +626,9 @@ private fun LyricsView(
                     itemsIndexed(found) { index, line ->
                         Text(
                             // An empty line is an instrumental part
-                            text = line.text.ifEmpty { "♪" },
+                            text = line.text.ifEmpty {
+                                "♪"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (index == current) {
                                 FontWeight.Bold
@@ -609,9 +644,10 @@ private fun LyricsView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = line.time != null) {
-                                    line.time?.let { Player.onSeekCommand((it / 1000).toInt()) }
-                                }
-                                .padding(
+                                    line.time?.let {
+                                        Player.onSeekCommand((it / 1000).toInt())
+                                    }
+                                }.padding(
                                     vertical = 6.dp
                                 )
                         )
@@ -628,7 +664,9 @@ private fun rememberPosition(
     song: Song?,
     isPlaying: Boolean,
 ): MutableState<Int> {
-    val position = remember(song?.path) { mutableStateOf(0) }
+    val position = remember(song?.path) {
+        mutableStateOf(0)
+    }
     LaunchedEffect(
         key1 = song?.path,
         key2 = isPlaying

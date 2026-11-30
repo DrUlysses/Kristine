@@ -79,7 +79,9 @@ internal object LibraryClient {
     suspend fun sameSound(prints: List<IntArray>): List<Song?> = call(
         route = LibraryRoutes.SAME_SOUND,
         body = prints,
-        fallback = prints.map { null }
+        fallback = prints.map {
+            null
+        }
     )
 
     suspend fun scan(): Unit = call(
@@ -135,7 +137,9 @@ internal object LibraryClient {
      */
     suspend fun organize(moves: List<Move>): List<Move> = call(
         route = LibraryRoutes.ORGANIZE,
-        body = moves.map { it.song.path },
+        body = moves.map {
+            it.song.path
+        },
         fallback = moves
     )
 
@@ -146,7 +150,9 @@ internal object LibraryClient {
         route = LibraryRoutes.DUPLICATES_RESOLVE,
         body = ResolveRequest(
             group = group,
-            keep = keep.map { group.recordings.indexOf(it) }
+            keep = keep.map {
+                group.recordings.indexOf(it)
+            }
         ),
         fallback = group.songs
     )
@@ -171,18 +177,31 @@ internal object LibraryClient {
         body: B,
         fallback: T,
     ): T = try {
-        // Off the UI thread: a whole library is a large answer to read and decode
-        withContext(Dispatchers.Default) {
-            Json.decodeFromString(
-                NetworkManager.callLibrary(
-                    route = route,
-                    body = Json.encodeToString(body)
-                )
-            )
-        }
+        request(
+            route = route,
+            body = body
+        )
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        Logger.e(e) { "Library call $route failed" }
+        Logger.e(e) {
+            "Library call $route failed"
+        }
         fallback
+    }
+
+    /**
+     * One call of [route]; throws when it fails, for callers that must tell a failure from an empty answer.
+     */
+    suspend inline fun <reified B, reified T> request(
+        route: String,
+        body: B,
+    ): T = withContext(Dispatchers.Default) {
+        // Off the UI thread: a whole library is a large answer to read and decode
+        Json.decodeFromString(
+            NetworkManager.callLibrary(
+                route = route,
+                body = Json.encodeToString(body)
+            )
+        )
     }
 }

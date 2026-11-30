@@ -37,21 +37,39 @@ fun ArtistView(
         artist,
         allSongs
     ) {
-        allSongs.filter { nameKey(artistOf(it)) == nameKey(artist) }
+        allSongs.filter {
+            nameKey(artistOf(it)) == nameKey(artist)
+        }
     }
-    val (withAlbum, withoutAlbum) = bySong.partition { albumOf(it) != null }
-    val libraryAlbums = withAlbum.groupBy { nameKey(albumTitleOf(it)!!) }.entries.sortedBy { it.key }.map { it.value }
-    val playable = bySong.filter { it.state != Song.State.NotDownloaded }
+    val (withAlbum, withoutAlbum) = bySong.partition {
+        albumOf(it) != null
+    }
+    val libraryAlbums = withAlbum.groupBy {
+        nameKey(albumTitleOf(it)!!)
+    }.entries.sortedBy {
+        it.key
+    }.map {
+        it.value
+    }
+    val playable = bySong.filter {
+        it.state != Song.State.NotDownloaded
+    }
     // Null while loading
-    var discography by remember(artist) { mutableStateOf<List<CatalogAlbum>?>(null) }
-    var lookupFailed by remember(artist) { mutableStateOf(false) }
+    var discography by remember(artist) {
+        mutableStateOf<List<CatalogAlbum>?>(null)
+    }
+    var lookupFailed by remember(artist) {
+        mutableStateOf(false)
+    }
     LaunchedEffect(artist) {
-        discography = runCatching { Catalog.albums(artist) }
-            .onFailure { currentCoroutineContext().ensureActive() }
-            .getOrElse {
-                lookupFailed = true
-                emptyList()
-            }
+        discography = runCatching {
+            Catalog.albums(artist)
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+        }.getOrElse {
+            lookupFailed = true
+            emptyList()
+        }
     }
     val missing = discography.orEmpty().filter { release ->
         release.type in FULL_RELEASES && libraryAlbums.none {
@@ -91,7 +109,9 @@ fun ArtistView(
             section("In library")
             items(
                 items = libraryAlbums,
-                key = { "library:${nameKey(albumTitleOf(it.first())!!)}" }
+                key = {
+                    "library:${nameKey(albumTitleOf(it.first())!!)}"
+                }
             ) { album ->
                 LibraryAlbumRow(
                     artist = artist,
@@ -106,14 +126,24 @@ fun ArtistView(
                         leadingContent = {
                             Cover(
                                 key = "loose:$artist"
-                            ) { null }
+                            ) {
+                                null
+                            }
                         },
-                        headlineContent = { Text("Songs without an album") },
-                        supportingContent = { Text(songs(withoutAlbum.size)) },
+                        headlineContent = {
+                            Text("Songs without an album")
+                        },
+                        supportingContent = {
+                            Text(songs(withoutAlbum.size))
+                        },
                         modifier = Modifier.clickable {
-                            withoutAlbum.firstOrNull { it.state != Song.State.NotDownloaded }?.let { first ->
+                            withoutAlbum.firstOrNull {
+                                it.state != Song.State.NotDownloaded
+                            }?.let { first ->
                                 Player.startQueue(
-                                    songs = withoutAlbum.filter { it.state != Song.State.NotDownloaded },
+                                    songs = withoutAlbum.filter {
+                                        it.state != Song.State.NotDownloaded
+                                    },
                                     first = first
                                 )
                             }
@@ -137,13 +167,17 @@ fun ArtistView(
             }
             items(
                 items = missing,
-                key = { "missing:${it.id}" }
+                key = {
+                    "missing:${it.id}"
+                }
             ) { release ->
                 ListItem(
                     leadingContent = {
                         Cover(
                             key = release.id
-                        ) { Catalog.cover(release) }
+                        ) {
+                            Catalog.cover(release)
+                        }
                     },
                     headlineContent = {
                         Text(
@@ -157,7 +191,9 @@ fun ArtistView(
                         Text(
                             listOfNotNull(
                                 release.year,
-                                release.type?.replaceFirstChar { it.uppercase() }?.replace(
+                                release.type?.replaceFirstChar {
+                                    it.uppercase()
+                                }?.replace(
                                     oldValue = "Ep",
                                     newValue = "EP"
                                 )
@@ -200,20 +236,28 @@ private fun LibraryAlbumRow(
         )
     }
     // Null until the catalog tells
-    var tracks by remember(release) { mutableStateOf<List<CatalogTrack>?>(null) }
+    var tracks by remember(release) {
+        mutableStateOf<List<CatalogTrack>?>(null)
+    }
     LaunchedEffect(release) {
         tracks = release?.let {
-            runCatching { Catalog.tracks(it) }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .getOrNull()
+            runCatching {
+                Catalog.tracks(it)
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+            }.getOrNull()
         }
     }
-    val playable = inLibrary.filter { it.state != Song.State.NotDownloaded }
+    val playable = inLibrary.filter {
+        it.state != Song.State.NotDownloaded
+    }
     ListItem(
         leadingContent = {
             Cover(
                 key = inLibrary.first().path
-            ) { MainViewModel.artwork(inLibrary.first().path) }
+            ) {
+                MainViewModel.artwork(inLibrary.first().path)
+            }
         },
         headlineContent = {
             Text(

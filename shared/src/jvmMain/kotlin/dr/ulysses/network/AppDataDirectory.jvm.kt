@@ -9,7 +9,9 @@ import kotlinx.io.files.SystemFileSystem
  */
 internal actual fun appDataDirectory(): String {
     val home = System.getenv("KRISTINE_HOME")
-        ?: System.getenv("APPDATA")?.let { "$it/Kristine" }
+        ?: System.getenv("APPDATA")?.let {
+            "$it/Kristine"
+        }
         ?: ((System.getenv("XDG_DATA_HOME") ?: "${System.getProperty("user.home")}/.local/share") + "/Kristine")
     SystemFileSystem.createDirectories(Path(home))
     return home

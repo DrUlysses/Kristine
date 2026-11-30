@@ -84,7 +84,9 @@ object Player {
         }
         currentPlayingChangedOnDevice { path ->
             // The device moved on by itself (end of song, skip): follow it; an unknown path changes nothing
-            val index = state.currentPlaylist.songs.indexOfFirst { it.path == path }
+            val index = state.currentPlaylist.songs.indexOfFirst {
+                it.path == path
+            }
             if (remote || index == -1) {
                 return@currentPlayingChangedOnDevice
             }
@@ -149,7 +151,9 @@ object Player {
         if (!remote) {
             return
         }
-        window.volume?.let { remoteVolume = it }
+        window.volume?.let {
+            remoteVolume = it
+        }
         remotePosition = window.position ?: 0
         remotePositionAt = TimeSource.Monotonic.markNow()
         setState {
@@ -163,8 +167,9 @@ object Player {
                     songs = window.queue ?: listOfNotNull(window.previous, window.current, window.next)
                 ),
                 currentTrackNum = when {
-                    window.queue != null -> window.queue.indexOfFirst { it.path == window.current?.path }
-                        .coerceAtLeast(0)
+                    window.queue != null -> window.queue.indexOfFirst {
+                        it.path == window.current?.path
+                    }.coerceAtLeast(0)
 
                     window.previous != null -> 1
                     else -> 0
@@ -216,7 +221,11 @@ object Player {
                 }
             }
             // A song of the server's queue: the server jumps to it; any other plays on its own
-            if (state.currentPlaylist.songs.any { it.path == song.path }) {
+            if (
+                state.currentPlaylist.songs.any {
+                    it.path == song.path
+                }
+            ) {
                 return NetworkManager.send(PlaySongCommand(song.copy(artwork = null)))
             }
             startQueue(
@@ -339,7 +348,9 @@ object Player {
             val original = originalOrder ?: songs
             originalOrder = null
             val position = original.indexOf(songs.getOrNull(current)).coerceAtLeast(0)
-            (original.drop(position + 1) + original.take(position)).filter { it !in played }
+            (original.drop(position + 1) + original.take(position)).filter {
+                it !in played
+            }
         }
         setState {
             copy(
@@ -513,7 +524,9 @@ object Player {
     ) {
         if (!remote) {
             // Shuffled, the clicked song still comes first
-            originalOrder = songs.takeIf { state.shuffle }
+            originalOrder = songs.takeIf {
+                state.shuffle
+            }
             onSongsChanged(
                 if (state.shuffle) {
                     listOf(first) + (songs - first).shuffled()
@@ -525,7 +538,9 @@ object Player {
             return
         }
         // The server answers with its new window; the songs go without artwork to keep the message small
-        val queue = songs.filter { it.isPlayable() }
+        val queue = songs.filter {
+            it.isPlayable()
+        }
         NetworkManager.send(
             SetPlaylistCommand(
                 songs = queue.map {
@@ -539,7 +554,9 @@ object Player {
     }
 
     fun onSongsChanged(songs: List<Song>) {
-        val playable = songs.filter { it.isPlayable() }
+        val playable = songs.filter {
+            it.isPlayable()
+        }
         if (remote) {
             return
         }
@@ -559,7 +576,9 @@ object Player {
             return
         }
         val songs = state.currentPlaylist.songs
-        val index = songs.indexOfFirst { it.path == song.path }
+        val index = songs.indexOfFirst {
+            it.path == song.path
+        }
         if (index == -1) {
             return
         }
@@ -571,7 +590,9 @@ object Player {
         setState {
             copy(
                 currentPlaylist = currentPlaylist.copy(
-                    songs = songs.filterIndexed { i, _ -> i != index }
+                    songs = songs.filterIndexed { i, _ ->
+                        i != index
+                    }
                 ),
                 // Play resumes where the removed song was, so the next song plays next
                 currentTrackNum = if (index < currentTrackNum) {

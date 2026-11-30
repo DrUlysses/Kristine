@@ -82,13 +82,15 @@ object PlaylistRepository : KoinComponent {
 
     /**
      * Stores [playlist] with its songs in their order, in place of the playlist named [oldName], or as a new one when
-     * that's null. Fails, changing nothing, when another playlist has the name.
+     * that's null. Fails, changing nothing, when another playlist has the name. [onThisDevice] saves here also while
+     * connected to a server, as Sync does.
      */
     suspend fun save(
         playlist: Playlist,
         oldName: String?,
+        onThisDevice: Boolean = false,
     ) {
-        if (isRemote) {
+        if (isRemote && !onThisDevice) {
             LibraryClient.savePlaylist(
                 PlaylistSaveRequest(
                     playlist = playlist,
@@ -134,8 +136,11 @@ object PlaylistRepository : KoinComponent {
         }
     }
 
-    suspend fun getAllPlaylists(): List<Playlist> {
-        if (isRemote) {
+    /**
+     * The playlists without their songs; [onThisDevice] reads this device's also while connected to a server.
+     */
+    suspend fun getAllPlaylists(onThisDevice: Boolean = false): List<Playlist> {
+        if (isRemote && !onThisDevice) {
             return LibraryClient.playlists()
         }
         return sharedDatabase { appDatabase ->
@@ -152,8 +157,11 @@ object PlaylistRepository : KoinComponent {
         }
     }
 
-    suspend fun getPlaylistSongs(playlistName: String): List<Song> {
-        if (isRemote) {
+    suspend fun getPlaylistSongs(
+        playlistName: String,
+        onThisDevice: Boolean = false,
+    ): List<Song> {
+        if (isRemote && !onThisDevice) {
             return LibraryClient.playlistSongs(playlistName)
         }
         return sharedDatabase { appDatabase ->

@@ -43,7 +43,9 @@ private enum class OperationType {
  */
 @Composable
 fun UnsortedFabMenu() {
-    var state by remember { mutableStateOf(UnsortedFabMenuState()) }
+    var state by remember {
+        mutableStateOf(UnsortedFabMenuState())
+    }
 
     val rotation by animateFloatAsState(
         targetValue = if (state.expanded) {
@@ -103,8 +105,12 @@ fun UnsortedFabMenu() {
                     showRemoveDialog = false
                 )
             },
-            title = { Text("Remove non-existing?") },
-            text = { Text("This will remove all songs from the database where the file no longer exists on the device.") },
+            title = {
+                Text("Remove non-existing?")
+            },
+            text = {
+                Text("This will remove all songs from the database where the file no longer exists on the device.")
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -138,8 +144,12 @@ fun UnsortedFabMenu() {
                     showUpdateDurationDialog = false
                 )
             },
-            title = { Text("Update song durations?") },
-            text = { Text("This will update the duration for all songs in the database from their metadata. This can fix issues with the player slider.") },
+            title = {
+                Text("Update song durations?")
+            },
+            text = {
+                Text("This will update the duration for all songs in the database from their metadata. This can fix issues with the player slider.")
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -189,7 +199,9 @@ fun UnsortedFabMenu() {
                         )
                     )
                     LinearProgressIndicator(
-                        progress = { state.progress },
+                        progress = {
+                            state.progress
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         color = ProgressIndicatorDefaults.linearColor,
                         trackColor = ProgressIndicatorDefaults.linearTrackColor,
@@ -236,7 +248,9 @@ fun UnsortedFabMenu() {
                     showResultDialog = false
                 )
             },
-            title = { Text("Operation Complete") },
+            title = {
+                Text("Operation Complete")
+            },
             text = {
                 when (state.operationType) {
                     OperationType.REMOVE_NON_EXISTING ->

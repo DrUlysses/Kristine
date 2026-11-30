@@ -15,22 +15,28 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
         return@withContext SongRepository.getAllSongs()
     }
     val songs = songsRoot.walkTopDown()
-        .filter { it.extension in SUPPORTED_EXTENSIONS }
-        .mapNotNull { file ->
+        .filter {
+            it.extension in SUPPORTED_EXTENSIONS
+        }.mapNotNull { file ->
             // Unreadable or tagless files are skipped, not fatal for the whole scan
             runCatching {
                 val audio = AudioFileIO.read(file)
                 Song(
                     path = "file:///" + file.absolutePath,
-                    title = audio.tag?.getFirst(FieldKey.TITLE).orEmpty().ifBlank { file.nameWithoutExtension },
-                    artist = audio.tag?.getFirst(FieldKey.ARTIST).orEmpty().ifBlank { "Unknown artist" },
-                    album = audio.tag?.getFirst(FieldKey.ALBUM).orEmpty().ifBlank { "Unknown album" },
+                    title = audio.tag?.getFirst(FieldKey.TITLE).orEmpty().ifBlank {
+                        file.nameWithoutExtension
+                    },
+                    artist = audio.tag?.getFirst(FieldKey.ARTIST).orEmpty().ifBlank {
+                        "Unknown artist"
+                    },
+                    album = audio.tag?.getFirst(FieldKey.ALBUM).orEmpty().ifBlank {
+                        "Unknown album"
+                    },
                     artwork = audio.tag?.firstArtwork?.binaryData,
                     duration = audio.audioHeader.trackLength,
                 )
             }.getOrNull()
-        }
-        .toList()
+        }.toList()
 
     SongRepository.syncWithScan(songs)
     SongFingerprints.fillInBackground()
@@ -38,4 +44,11 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
 }
 
 actual fun getDurationFromMetadata(path: String): Int? =
-    runCatching { AudioFileIO.read(File(path.substringAfter("file:///"))).audioHeader.trackLength }.getOrNull()
+    runCatching {
+        AudioFileIO.read(File(path.substringAfter("file:///"))).audioHeader.trackLength
+    }.getOrNull()
+
+internal actual fun editSongFile(
+    file: File,
+    edit: (File) -> Unit,
+) = edit(file)

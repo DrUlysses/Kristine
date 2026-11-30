@@ -81,8 +81,11 @@ object AutoSort {
     )
 
     private val ACCENTS = listOf("aàáâãäå", "eèéêë", "iìíîï", "oòóôõöø", "uùúûü", "nñ", "cç")
-        .flatMap { letters -> letters.drop(1).map { it to letters.first() } }
-        .toMap()
+        .flatMap { letters ->
+            letters.drop(1).map {
+                it to letters.first()
+            }
+        }.toMap()
 
     /**
      * Looks up the unsorted songs, unless a lookup is running; songs sorted since drop out of the proposals.
@@ -90,16 +93,28 @@ object AutoSort {
      */
     fun start(clientLibrary: List<Song> = emptyList()) {
         if (isRemote) {
-            scope.launch { LibraryTasks.send(StartAutoSortCommand(SongRepository.ownSortedSongs())) }
+            scope.launch {
+                LibraryTasks.send(StartAutoSortCommand(SongRepository.ownSortedSongs()))
+            }
             return
         }
         if (job?.isActive == true) {
             return
         }
         job = scope.launch {
-            val songs = SongRepository.getByNotState(Song.State.Sorted).filter { it.state != Song.State.NotDownloaded }
-            val known = localState.value.matches.filter { proposal -> songs.any { it.path == proposal.song.path } }
-            val toCheck = songs.filter { song -> known.none { it.song.path == song.path } }
+            val songs = SongRepository.getByNotState(Song.State.Sorted).filter {
+                it.state != Song.State.NotDownloaded
+            }
+            val known = localState.value.matches.filter { proposal ->
+                songs.any {
+                    it.path == proposal.song.path
+                }
+            }
+            val toCheck = songs.filter { song ->
+                known.none {
+                    it.song.path == song.path
+                }
+            }
             val library = MetadataSearch.candidates(
                 songs = SongRepository.ownSortedSongs(),
                 source = "Library"
@@ -123,10 +138,12 @@ object AutoSort {
                                 song = song,
                                 library = library
                             ).firstOrNull()
-                        }
-                            .onFailure { currentCoroutineContext().ensureActive() }
-                            .onFailure { Logger.d(it) { "Auto-sort lookup failed for ${song.path}" } }
-                            .getOrNull()
+                        }.onFailure {
+                            currentCoroutineContext().ensureActive()
+                            Logger.d(it) {
+                                "Auto-sort lookup failed for ${song.path}"
+                            }
+                        }.getOrNull()
                         localState.update {
                             it.copy(
                                 checked = it.checked + 1,
@@ -157,7 +174,9 @@ object AutoSort {
      */
     fun sort(proposals: List<Proposal>) {
         if (isRemote) {
-            LibraryTasks.send(SortProposalsCommand(proposals.map { it.song.path }))
+            LibraryTasks.send(SortProposalsCommand(proposals.map {
+                it.song.path
+            }))
             return
         }
         if (localState.value.sorting != null) {
@@ -170,17 +189,26 @@ object AutoSort {
         }
         scope.launch {
             val library = SongRepository.getAllSongs()
-            val known = library.mapTo(HashSet()) { it.path }
+            val known = library.mapTo(HashSet()) {
+                it.path
+            }
+            allowChanges(proposals.map {
+                it.song.path
+            })
             proposals.forEachIndexed { index, proposal ->
                 val song = proposal.song
                 val match = proposal.match
                 // A song deleted since its lookup, e.g. as a duplicate, must not come back as an entry without a file
                 if (song.path in known) {
                     val ownAlbum = albumOf(song)
-                    val artwork = song.artwork.takeIf { ownAlbum != null } ?: match.artworkUrl?.let { url ->
-                        runCatching { MetadataSearch.downloadArtwork(url) }
-                            .onFailure { currentCoroutineContext().ensureActive() }
-                            .getOrNull()
+                    val artwork = song.artwork.takeIf {
+                        ownAlbum != null
+                    } ?: match.artworkUrl?.let { url ->
+                        runCatching {
+                            MetadataSearch.downloadArtwork(url)
+                        }.onFailure {
+                            currentCoroutineContext().ensureActive()
+                        }.getOrNull()
                     }
                     runCatching {
                         MainViewModel.saveSong(
@@ -194,13 +222,18 @@ object AutoSort {
                                 library = library
                             )
                         )
+                    }.onFailure {
+                        currentCoroutineContext().ensureActive()
+                        Logger.e(it) {
+                            "Auto-sorting ${song.path} failed"
+                        }
                     }
-                        .onFailure { currentCoroutineContext().ensureActive() }
-                        .onFailure { Logger.e(it) { "Auto-sorting ${song.path} failed" } }
                 }
                 localState.update { state ->
                     state.copy(
-                        matches = state.matches.filter { it.song.path != song.path },
+                        matches = state.matches.filter {
+                            it.song.path != song.path
+                        },
                         sorting = index + 1 to proposals.size
                     )
                 }
@@ -226,7 +259,7 @@ object AutoSort {
         if (match.score < CONFIDENT_SCORE) {
             return false
         }
-        // The file's artist counts too: a song by "Nightcore" is a sped-up version
+        // The file's artist counts too: an uploader named after a version keyword marks that version
         val ownVersions = versions(bracketed(song.fileName) + bracketed(song.title) + " " + song.artist)
         if (ownVersions != versions(bracketed(match.title))) {
             return false
@@ -242,18 +275,26 @@ object AutoSort {
         }
         // The title too: "Title (Artist remix)" by someone else is still the artist's
         val matchWords = words("${match.artist} ${match.title}")
-        if (ownArtist.none { it.length > 1 && it in matchWords }) {
+        if (
+            ownArtist.none {
+                it.length > 1 && it in matchWords
+            }
+        ) {
             return false
         }
         // Every credited artist named by the file: "Artist, Guest" is often a remix with the guest
         val ownWords = words("${song.fileName} ${song.title} ${song.artist} ${song.album.orEmpty()}")
         return match.artist.split(ARTIST_SEPARATOR).all { credited ->
-            words(credited).any { it.length > 1 && it in ownWords }
+            words(credited).any {
+                it.length > 1 && it in ownWords
+            }
         }
     }
 
     // Only words in brackets name a version: "Live" in a title is just a word
-    private fun bracketed(text: String) = IN_BRACKETS.findAll(text).joinToString(" ") { it.value }
+    private fun bracketed(text: String) = IN_BRACKETS.findAll(text).joinToString(" ") {
+        it.value
+    }
 
     private fun versions(text: String) = words(text).map {
         if (it == "remix") {
@@ -261,15 +302,21 @@ object AutoSort {
         } else {
             it
         }
-    }.filterTo(HashSet()) { it in VERSION_WORDS }
+    }.filterTo(HashSet()) {
+        it in VERSION_WORDS
+    }
 
     /**
      * Lower case words without accents or dots, so "Mötley" is "motley" and "A.B.C." is "abc".
      */
     private fun words(text: String) = text.lowercase()
-        .filter { it != '.' && it != '\'' }
-        .map { ACCENTS[it] ?: it.takeIf(Char::isLetterOrDigit) ?: ' ' }
-        .joinToString("")
+        .filter {
+            it != '.' && it != '\''
+        }.map {
+            ACCENTS[it] ?: it.takeIf(Char::isLetterOrDigit) ?: ' '
+        }.joinToString("")
         .split(' ')
-        .filterTo(HashSet()) { it.isNotEmpty() }
+        .filterTo(HashSet()) {
+            it.isNotEmpty()
+        }
 }

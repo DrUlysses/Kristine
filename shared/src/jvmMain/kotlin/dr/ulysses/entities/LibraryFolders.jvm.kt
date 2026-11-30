@@ -39,13 +39,17 @@ actual suspend fun moveSongFile(
 
 /** The music folder from the settings, or "music" in Kristine's own folder. */
 internal suspend fun songsFolder(): String =
-    SettingsRepository.get(SettingKey.SongsPath)?.value?.takeIf { it.isNotBlank() }
+    SettingsRepository.get(SettingKey.SongsPath)?.value?.takeIf {
+        it.isNotBlank()
+    }
         ?: Path(appDataDirectory(), "music").toString()
 
 /** [songsFolder], resolved; null when it doesn't exist (e.g. unmounted). */
-private suspend fun songsRoot(): Path? = runCatching { SystemFileSystem.resolve(Path(songsFolder())) }
-    .onFailure { currentCoroutineContext().ensureActive() }
-    .getOrNull()
+private suspend fun songsRoot(): Path? = runCatching {
+    SystemFileSystem.resolve(Path(songsFolder()))
+}.onFailure {
+    currentCoroutineContext().ensureActive()
+}.getOrNull()
 
 /** Folders a move left empty, up to [root] itself, which stays. */
 private fun removeEmptyFolders(
@@ -53,7 +57,10 @@ private fun removeEmptyFolders(
     root: Path,
 ) {
     var folder = from
-    while (folder != null && folder != root && folder.toString().startsWith(root.toString()) &&
+    while (
+        folder != null &&
+        folder != root &&
+        folder.toString().startsWith(root.toString()) &&
         SystemFileSystem.list(folder).isEmpty()
     ) {
         SystemFileSystem.delete(folder)

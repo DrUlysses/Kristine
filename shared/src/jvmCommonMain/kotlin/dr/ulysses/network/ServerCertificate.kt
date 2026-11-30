@@ -30,9 +30,13 @@ internal object ServerCertificate {
         "server-certificate.keystore"
     )
 
-    val keyStore: KeyStore by lazy { load() ?: create() }
+    val keyStore: KeyStore by lazy {
+        load() ?: create()
+    }
 
-    val fingerprint: String by lazy { keyStore.getCertificate(ALIAS).fingerprint() }
+    val fingerprint: String by lazy {
+        keyStore.getCertificate(ALIAS).fingerprint()
+    }
 
     private fun load(): KeyStore? = runCatching {
         if (!SystemFileSystem.exists(file)) {

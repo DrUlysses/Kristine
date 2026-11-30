@@ -26,11 +26,19 @@ fun Cover(
     size: Dp = 56.dp,
     load: suspend () -> ByteArray?,
 ) {
-    var bytes by remember(key) { mutableStateOf<ByteArray?>(null) }
+    var bytes by remember(key) {
+        mutableStateOf<ByteArray?>(null)
+    }
     LaunchedEffect(key) {
         bytes = load()
     }
-    val bitmap = remember(bytes) { bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
+    val bitmap = remember(bytes) {
+        bytes?.let {
+            runCatching {
+                it.decodeToImageBitmap()
+            }.getOrNull()
+        }
+    }
     Surface(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,

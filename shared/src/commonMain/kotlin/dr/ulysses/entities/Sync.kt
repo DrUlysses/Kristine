@@ -2,8 +2,12 @@ package dr.ulysses.entities
 
 import dr.ulysses.Logger
 import dr.ulysses.api.internal.LibraryClient
+import dr.ulysses.api.internal.LibraryRoutes
+import dr.ulysses.api.internal.PlaylistSaveRequest
+import dr.ulysses.api.internal.SaveRequest
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
+import dr.ulysses.ui.elements.count
 import dr.ulysses.ui.elements.songs
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,13 +17,117 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * One way from the connected Kristine server to this device: this device's unsorted songs take the tags of the
- * server's sorted copies, found by name or sound, and the server's songs missing here can be downloaded.
+ * Syncs this device with the connected Kristine server, one way or both: copies the songs and playlists missing on
+ * one side, and sorts each side's unsorted songs with the other side's sorted copies, found by name or sound.
  */
 object Sync {
+    /**
+     * [pulls] changes this device, [pushes] the server.
+     */
+    enum class Direction(
+        val label: String,
+        val pulls: Boolean,
+        val pushes: Boolean,
+    ) {
+        FromServer(
+            label = "From server",
+            pulls = true,
+            pushes = false
+        ),
+        ToServer(
+            label = "To server",
+            pulls = false,
+            pushes = true
+        ),
+        Both(
+            label = "Both",
+            pulls = true,
+            pushes = true
+        );
+
+        /**
+         * Whether a choice that changes this device ([pulls]) or the server ([pushes]) can run; leaving is always
+         * possible.
+         */
+        fun allows(
+            pulls: Boolean,
+            pushes: Boolean,
+        ) = !pulls && !pushes || pulls && this.pulls || pushes && this.pushes
+    }
+
+    /**
+     * What a song sorted on both sides, with different tags, becomes.
+     */
+    enum class Choice(
+        val label: String,
+        val pulls: Boolean,
+        val pushes: Boolean,
+    ) {
+        Leave(
+            label = "Leave",
+            pulls = false,
+            pushes = false
+        ),
+        Server(
+            label = "Server's",
+            pulls = true,
+            pushes = false
+        ),
+        Mine(
+            label = "Mine",
+            pulls = false,
+            pushes = true
+        ),
+    }
+
+    /**
+     * What a playlist with the same name but different songs on both sides becomes; the side [Direction] doesn't
+     * change keeps its playlist.
+     */
+    enum class PlaylistStrategy(
+        val label: String,
+        val pulls: Boolean,
+        val pushes: Boolean,
+    ) {
+        Leave(
+            label = "Leave",
+            pulls = false,
+            pushes = false
+        ),
+        KeepBoth(
+            label = "Keep both",
+            pulls = true,
+            pushes = true
+        ),
+        AddMissing(
+            label = "Add missing songs",
+            pulls = true,
+            pushes = true
+        ),
+        UseServer(
+            label = "Replace with server's",
+            pulls = true,
+            pushes = false
+        ),
+        UseMine(
+            label = "Replace with mine",
+            pulls = false,
+            pushes = true
+        ),
+    }
+
     data class Match(
         val own: Song,
         val server: Song,
+    )
+
+    /**
+     * A playlist on each side, with its songs; null on the side that doesn't have it.
+     */
+    data class PlaylistPair(
+        val name: String,
+        val own: Playlist?,
+        val server: Playlist?,
     )
 
     data class State(
@@ -29,138 +137,547 @@ object Sync {
         val step: String? = null,
         val done: Int = 0,
         val total: Int = 0,
-        val toSort: List<Match> = emptyList(),
-        val missing: List<Song> = emptyList(),
+        val direction: Direction = Direction.FromServer,
+        val copySongs: Boolean = true,
+        val sortSongs: Boolean = true,
+        /**
+         * This device's unsorted songs with the server's sorted copies.
+         */
+        val sortHere: List<Match> = emptyList(),
+        /**
+         * The server's unsorted songs with this device's sorted copies.
+         */
+        val sortThere: List<Match> = emptyList(),
+        val missingHere: List<Song> = emptyList(),
+        val missingThere: List<Song> = emptyList(),
+        /**
+         * Sorted on both sides, with different title, artist or album.
+         */
+        val different: List<Match> = emptyList(),
+        /**
+         * Missing on one side, or with different songs.
+         */
+        val playlists: List<PlaylistPair> = emptyList(),
         val isCompared: Boolean = false,
         /**
-         * What the last sync did.
+         * What the last sync did, or why it couldn't.
          */
         val result: String? = null,
-    )
+    ) {
+        /**
+         * How much the chosen direction and switches can do.
+         */
+        val todo = different.size + playlists.count {
+            it.own == null && direction.pulls ||
+                    it.server == null && direction.pushes ||
+                    it.own != null && it.server != null
+        } + listOf(
+            sortHere.takeIf {
+                sortSongs && direction.pulls
+            },
+            sortThere.takeIf {
+                sortSongs && direction.pushes
+            },
+            missingHere.takeIf {
+                copySongs && direction.pulls
+            },
+            missingThere.takeIf {
+                copySongs && direction.pushes
+            },
+        ).sumOf {
+            it.orEmpty().size
+        }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState
     private val writing = Mutex()
-    private const val PARALLEL_DOWNLOADS = 3
+    private var job: Job? = null
+    private const val PARALLEL_COPIES = 3
+
+    fun setDirection(direction: Direction) = mutableState.update {
+        it.copy(
+            direction = direction
+        )
+    }
+
+    fun setCopySongs(copy: Boolean) = mutableState.update {
+        it.copy(
+            copySongs = copy
+        )
+    }
+
+    fun setSortSongs(sort: Boolean) = mutableState.update {
+        it.copy(
+            sortSongs = sort
+        )
+    }
 
     /**
-     * Finds what to sort here and what is missing here; the fingerprints of songs whose names match nothing are
-     * computed on this device and compared on the server.
+     * Finds what each side can take from the other, also right after connecting; the fingerprints of songs whose names
+     * match nothing are compared too.
      */
     fun compare() {
-        if (mutableState.value.step != null) {
+        if (!begin("Reading both libraries")) {
             return
         }
-        mutableState.value = State(
-            step = "Reading both libraries"
-        )
-        scope.launch {
-            runCatching {
-                val own = SongRepository.ownSongs().filter { it.state != Song.State.NotDownloaded }
-                val server = LibraryClient.allSongs().filter { it.state != Song.State.NotDownloaded }
-                val unsorted = own.filter { it.state != Song.State.Sorted }
-                val byName = unsorted.zip(
-                    SongRepository.findMatches(
-                        songs = unsorted,
-                        library = server.filter { it.state == Song.State.Sorted }
-                    )
-                )
-                val bySound = bySound(byName.filter { it.second == null }.map { it.first })
-                val toSort = byName.mapNotNull { (song, match) ->
-                    (match ?: bySound[song.path])?.let {
-                        Match(
-                            own = song,
-                            server = it
-                        )
-                    }
-                }
-                val sortedHere = toSort.mapTo(HashSet()) { it.server.path }
-                val missing = server.zip(
-                    SongRepository.findMatches(
-                        songs = server,
-                        library = own
-                    )
-                ).filter { (song, match) -> match == null && song.path !in sortedHere }.map { it.first }
-                mutableState.value = State(
-                    toSort = toSort,
-                    missing = missing,
-                    isCompared = true
-                )
-            }
-                .onFailure { currentCoroutineContext().ensureActive() }
-                .onFailure {
-                    Logger.e(it) { "Comparing with the server failed" }
-                    mutableState.value = State(
-                        result = "Couldn't compare with the server: ${it.message}"
-                    )
-                }
+        job = scope.launch {
+            compareNow()
         }
     }
 
     /**
-     * Sorts the matched songs here and downloads [download] into the music folder.
+     * Forgets the comparison, as the connection ended.
      */
-    fun sync(download: List<Song>) {
+    fun reset() {
+        job?.cancel()
+        mutableState.update {
+            State(
+                direction = it.direction,
+                copySongs = it.copySongs,
+                sortSongs = it.sortSongs
+            )
+        }
+    }
+
+    /**
+     * Runs what the direction and switches allow: sorts the matched songs on both sides, copies [download] here and
+     * [upload] to the server, resolves the differing songs by [choices] (by this device's path) and playlists by
+     * [strategies] (by name), and copies the playlists named in [copyPlaylists]. Compares again afterward.
+     */
+    fun sync(
+        download: List<Song>,
+        upload: List<Song>,
+        choices: Map<String, Choice>,
+        strategies: Map<String, PlaylistStrategy>,
+        copyPlaylists: Set<String>,
+    ) {
         val current = mutableState.value
-        if (current.step != null) {
+        if (!begin("Preparing")) {
             return
         }
-        val total = current.toSort.size + download.size
-        scope.launch {
-            current.toSort.forEachIndexed { index, match ->
-                progress(
-                    step = "Sorting",
-                    done = index,
-                    total = total
+        val direction = current.direction
+        val chosen = current.different.groupBy {
+            choices[it.own.path]?.takeIf { choice ->
+                direction.allows(
+                    pulls = choice.pulls,
+                    pushes = choice.pushes
                 )
-                runCatching { sortHere(match) }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { Logger.e(it) { "Sorting ${match.own.path} from the server failed" } }
+            } ?: Choice.Leave
+        }
+        val sortHere = current.sortHere.takeIf {
+            current.sortSongs && direction.pulls
+        }.orEmpty() + chosen[Choice.Server].orEmpty()
+        val sortThere = current.sortThere.takeIf {
+            current.sortSongs && direction.pushes
+        }.orEmpty() + chosen[Choice.Mine].orEmpty()
+        val downloads = download.takeIf {
+            current.copySongs && direction.pulls
+        }.orEmpty()
+        val uploads = upload.takeIf {
+            current.copySongs && direction.pushes
+        }.orEmpty()
+        val playlists = current.playlists.mapNotNull { pair ->
+            val strategy = if (pair.own == null || pair.server == null) {
+                PlaylistStrategy.KeepBoth.takeIf {
+                    pair.name in copyPlaylists
+                }
+            } else {
+                strategies[pair.name]?.takeIf {
+                    it != PlaylistStrategy.Leave
+                }
             }
-            val root = musicFolder()
-            progress(
-                step = "Downloading",
-                done = current.toSort.size,
-                total = total
-            )
-            // A few at a time: one request at a time leaves the network idle between small files. Not more, as
-            // each song is held in memory until written
-            val failed = download.mapParallel(
-                parallel = PARALLEL_DOWNLOADS,
-                onDone = { progressDone(current.toSort.size + it) }
-            ) { song ->
-                val downloaded = root != null && runCatching {
-                    downloadHere(
-                        song = song,
+            strategy?.let {
+                pair to it
+            }
+        }
+        job = scope.launch {
+            val result = runCatching {
+                allowChanges(sortHere.map {
+                    it.own.path
+                })
+                val sortedHere = each(
+                    step = "Sorting here",
+                    items = sortHere,
+                    action = ::sortHere
+                )
+                val sortedThere = each(
+                    step = "Sorting on the server",
+                    items = sortThere
+                ) {
+                    sortThere(it)
+                    true
+                }
+                val root = musicFolder()
+                // A few at a time: one request at a time leaves the network idle between small files. Not more, as
+                // each song is held in memory until written
+                val downloaded = each(
+                    step = "Downloading",
+                    items = downloads,
+                    parallel = PARALLEL_COPIES
+                ) {
+                    root != null && downloadHere(
+                        song = it,
                         root = root
                     )
                 }
-                    .onFailure { currentCoroutineContext().ensureActive() }
-                    .onFailure { Logger.e(it) { "Downloading ${song.path} failed" } }
-                    .getOrDefault(false)
-                !downloaded
-            }.count { it }
-            mutableState.value = State(
-                result = buildString {
-                    append("Sorted ${songs(current.toSort.size)}, downloaded ${songs(download.size - failed)}.")
-                    if (failed > 0) {
-                        append(" ${songs(failed)} couldn't be downloaded: a file is in the way, or ")
-                        append("this device has no music folder.")
-                    }
+                val uploaded = each(
+                    step = "Sending",
+                    items = uploads,
+                    parallel = PARALLEL_COPIES,
+                    action = ::uploadThere
+                )
+                val skipped = syncPlaylists(
+                    playlists = playlists,
+                    direction = direction
+                )
+                summary(
+                    sortedHere = sortedHere,
+                    sortedThere = sortedThere,
+                    downloaded = downloaded to downloads.size,
+                    uploaded = uploaded to uploads.size,
+                    playlists = playlists.size,
+                    skipped = skipped
+                )
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Sync stopped"
                 }
-            )
+            }.getOrElse {
+                "Sync stopped: ${it.message}"
+            }
+            mutableState.update {
+                it.copy(
+                    result = result
+                )
+            }
+            if (NetworkManager.isConnected.value) {
+                progress(
+                    step = "Reading both libraries",
+                    total = 0
+                )
+                compareNow()
+            } else {
+                mutableState.update {
+                    it.copy(
+                        step = null,
+                        isCompared = false
+                    )
+                }
+            }
         }
     }
 
+    /**
+     * Marks [step] as running; false when something runs already, so a second tap starts nothing.
+     */
+    private fun begin(step: String): Boolean {
+        var began = false
+        mutableState.update {
+            began = it.step == null
+            if (began) {
+                it.copy(
+                    step = step,
+                    done = 0,
+                    total = 0
+                )
+            } else {
+                it
+            }
+        }
+        return began
+    }
+
+    private suspend fun compareNow() {
+        runCatching {
+            val own = SongRepository.ownSongs().filter {
+                it.state != Song.State.NotDownloaded
+            }
+            // Not LibraryClient.allSongs(): an empty library on a failed call would look like nothing to do
+            val server = LibraryClient.request<Unit, List<Song>>(
+                route = LibraryRoutes.SONGS,
+                body = Unit
+            ).filter {
+                it.state != Song.State.NotDownloaded
+            }
+            val (ownSorted, ownUnsorted) = own.partition {
+                it.state == Song.State.Sorted
+            }
+            val (serverSorted, serverUnsorted) = server.partition {
+                it.state == Song.State.Sorted
+            }
+            val sortHere = sortMatches(
+                unsorted = ownUnsorted,
+                sorted = serverSorted
+            ) {
+                serverSameSound(it)
+            }.map { (unsorted, sorted) ->
+                Match(
+                    own = unsorted,
+                    server = sorted
+                )
+            }
+            val sortThere = sortMatches(
+                unsorted = serverUnsorted,
+                sorted = ownSorted
+            ) {
+                ownSameSound(
+                    songs = it,
+                    sorted = ownSorted
+                )
+            }.map { (unsorted, sorted) ->
+                Match(
+                    own = sorted,
+                    server = unsorted
+                )
+            }
+            // A song paired for sorting has its copy on the other side, found by sound
+            val sortedHere = (sortHere + sortThere).mapTo(HashSet()) {
+                it.server.path
+            }
+            val sortedThere = (sortHere + sortThere).mapTo(HashSet()) {
+                it.own.path
+            }
+            val missingHere = unmatched(
+                songs = server.filter {
+                    it.path !in sortedHere
+                },
+                library = own
+            ) {
+                ownSameSound(
+                    songs = it,
+                    sorted = own
+                )
+            }
+            val missingThere = unmatched(
+                songs = own.filter {
+                    it.path !in sortedThere
+                },
+                library = server
+            ) {
+                serverSameSound(it)
+            }
+            val different = ownSorted.zip(
+                SongRepository.findMatches(
+                    songs = ownSorted,
+                    library = serverSorted
+                )
+            ).mapNotNull { (song, match) ->
+                match?.takeIf {
+                    it.title != song.title || it.artist != song.artist || it.album != song.album
+                }?.let {
+                    Match(
+                        own = song,
+                        server = it
+                    )
+                }
+            }
+            val playlists = comparePlaylists(own)
+            currentCoroutineContext().ensureActive()
+            mutableState.update {
+                it.copy(
+                    step = null,
+                    sortHere = sortHere,
+                    sortThere = sortThere,
+                    missingHere = missingHere,
+                    missingThere = missingThere,
+                    different = different,
+                    playlists = playlists,
+                    isCompared = true
+                )
+            }
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.e(it) {
+                "Comparing with the server failed"
+            }
+            mutableState.update { state ->
+                state.copy(
+                    step = null,
+                    isCompared = false,
+                    result = "Couldn't compare with the server: ${it.message}"
+                )
+            }
+        }
+    }
+
+    /**
+     * Each of [unsorted] with its copy among [sorted], by name, else by [bySound]; one copy sorts only one song.
+     */
+    private suspend fun sortMatches(
+        unsorted: List<Song>,
+        sorted: List<Song>,
+        bySound: suspend (List<Song>) -> Map<String, Song>,
+    ): List<Pair<Song, Song>> {
+        val byName = unsorted.zip(
+            SongRepository.findMatches(
+                songs = unsorted,
+                library = sorted
+            )
+        )
+        val sound = bySound(byName.filter {
+            it.second == null
+        }.map {
+            it.first
+        })
+        return byName.mapNotNull { (song, match) ->
+            (match ?: sound[song.path])?.let {
+                song to it
+            }
+        }.distinctBy {
+            it.second.path
+        }
+    }
+
+    /**
+     * Those of [songs] with no copy in [library], by name, nor by [bySound].
+     */
+    private suspend fun unmatched(
+        songs: List<Song>,
+        library: List<Song>,
+        bySound: suspend (List<Song>) -> Map<String, Song>,
+    ): List<Song> {
+        val byName = songs.zip(
+            SongRepository.findMatches(
+                songs = songs,
+                library = library
+            )
+        ).filter {
+            it.second == null
+        }.map {
+            it.first
+        }
+        val sound = bySound(byName)
+        return byName.filter {
+            it.path !in sound
+        }
+    }
+
+    /**
+     * The playlists missing on one side or with different songs, each with its songs.
+     */
+    private suspend fun comparePlaylists(own: List<Song>): List<PlaylistPair> {
+        val ownPlaylists = PlaylistRepository.getAllPlaylists(
+            onThisDevice = true
+        ).associateBy {
+            it.name
+        }
+        val serverPlaylists = LibraryClient.request<Unit, List<Playlist>>(
+            route = LibraryRoutes.PLAYLISTS,
+            body = Unit
+        ).associateBy {
+            it.name
+        }
+        return (ownPlaylists.keys + serverPlaylists.keys).sorted().mapNotNull { name ->
+            val ownPlaylist = ownPlaylists[name]?.copy(
+                songs = PlaylistRepository.getPlaylistSongs(
+                    playlistName = name,
+                    onThisDevice = true
+                )
+            )
+            val serverPlaylist = serverPlaylists[name]?.copy(
+                songs = LibraryClient.request(
+                    route = LibraryRoutes.PLAYLIST_SONGS,
+                    body = name
+                )
+            )
+            val isSame = ownPlaylist != null && serverPlaylist != null && SongRepository.findMatches(
+                songs = serverPlaylist.songs,
+                library = own
+            ).map {
+                it?.path
+            } == ownPlaylist.songs.map {
+                it.path
+            }
+            PlaylistPair(
+                name = name,
+                own = ownPlaylist,
+                server = serverPlaylist
+            ).takeUnless {
+                isSame
+            }
+        }
+    }
+
+    /**
+     * Runs [action] on each of [items], [parallel] at a time, as [step]; returns how many succeeded. Stops the whole
+     * sync when the connection ends.
+     */
+    private suspend fun <T> each(
+        step: String,
+        items: List<T>,
+        parallel: Int = 1,
+        action: suspend (T) -> Boolean,
+    ): Int {
+        progress(
+            step = step,
+            total = items.size
+        )
+        return items.mapParallel(
+            parallel = parallel,
+            onDone = ::progressDone
+        ) { item ->
+            check(NetworkManager.isConnected.value) {
+                "The connection to the server ended"
+            }
+            runCatching {
+                action(item)
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                if (it is UnsupportedOperationException) {
+                    throw it
+                }
+                Logger.e(it) {
+                    "$step failed for $item"
+                }
+            }.getOrDefault(false)
+        }.count {
+            it
+        }
+    }
+
+    private fun summary(
+        sortedHere: Int,
+        sortedThere: Int,
+        downloaded: Pair<Int, Int>,
+        uploaded: Pair<Int, Int>,
+        playlists: Int,
+        skipped: Int,
+    ) = buildList {
+        add("Sorted ${songs(sortedHere)} here and ${songs(sortedThere)} on the server")
+        add("downloaded ${songs(downloaded.first)}, sent ${songs(uploaded.first)}")
+        if (playlists > 0) {
+            add(
+                "updated ${
+                    count(
+                        number = playlists,
+                        one = "playlist",
+                        many = "playlists"
+                    )
+                }"
+            )
+        }
+        val failed = downloaded.second - downloaded.first + uploaded.second - uploaded.first
+        if (failed > 0) {
+            add("${songs(failed)} couldn't be copied: a file of that name is there already")
+        }
+        if (skipped > 0) {
+            add("${songs(skipped)} of the playlists aren't on the receiving side and were left out")
+        }
+    }.joinToString(
+        separator = ", ",
+        postfix = "."
+    )
+
     private fun progress(
         step: String,
-        done: Int,
         total: Int,
     ) = mutableState.update {
         it.copy(
             step = step,
-            done = done,
+            done = 0,
             total = total
         )
     }
@@ -172,12 +689,12 @@ object Sync {
     }
 
     /**
-     * The server's sorted song for each of [songs] that sounds the same, by path; songs that can't be decoded (WMA, Opus) are left out.
+     * The server's sorted song for each of [songs] that sounds the same, by path; songs that can't be decoded (WMA,
+     * Opus) are left out.
      */
-    private suspend fun bySound(songs: List<Song>): Map<String, Song> {
+    private suspend fun serverSameSound(songs: List<Song>): Map<String, Song> {
         progress(
             step = "Comparing the sound of",
-            done = 0,
             total = songs.size
         )
         // Each print decodes two minutes of audio; a few at a time keep the machine responsive
@@ -185,27 +702,90 @@ object Sync {
             parallel = PARALLEL_FINGERPRINTS,
             onDone = ::progressDone
         ) { song ->
-            SongFingerprints.of(song.path)?.let { song.path to it }
+            SongFingerprints.of(song.path)?.let {
+                song.path to it
+            }
         }.filterNotNull()
         // A few at a time: each request carries the prints, about 8 KB per song
         return prints.chunked(20).flatMap { chunk ->
-            chunk.map { it.first }.zip(LibraryClient.sameSound(chunk.map { it.second }))
-        }.mapNotNull { (path, match) -> match?.let { path to it } }.toMap()
+            chunk.map {
+                it.first
+            }.zip(
+                LibraryClient.sameSound(chunk.map {
+                    it.second
+                })
+            )
+        }.mapNotNull { (path, match) ->
+            match?.let {
+                path to it
+            }
+        }.toMap()
+    }
+
+    /**
+     * This device's song among [sorted] for each of the server's [songs] that sounds the same, by the server's path.
+     */
+    // shortcut: one request per server song, and the server computes missing prints; add a batch route if servers
+    // have many unsorted songs
+    private suspend fun ownSameSound(
+        songs: List<Song>,
+        sorted: List<Song>,
+    ): Map<String, Song> {
+        progress(
+            step = "Comparing the sound of the server's",
+            total = songs.size
+        )
+        val stored = SongRepository.fingerprints()
+        return songs.mapParallel(
+            parallel = PARALLEL_FINGERPRINTS,
+            onDone = ::progressDone
+        ) { song ->
+            LibraryClient.rawFingerprint(song.path)?.let { print ->
+                SongFingerprints.sameSound(
+                    print = print,
+                    songs = sorted,
+                    stored = stored
+                )
+            }?.let {
+                song.path to it
+            }
+        }.filterNotNull().toMap()
     }
 
     /**
      * The server's title, artist, album and cover for [Match.own], filed like a manual save.
      */
-    private suspend fun sortHere(match: Match) {
+    private suspend fun sortHere(match: Match): Boolean {
         val server = LibraryClient.songByPath(match.server.path) ?: match.server
         MainViewModel.saveSong(
             song = match.own.copy(
                 title = server.title,
                 artist = server.artist,
                 album = server.album,
-                artwork = server.artwork ?: match.own.artwork
+                // The lists come without artwork: without this fallback, the stored cover would be erased
+                artwork = server.artwork ?: SongRepository.getArtwork(match.own.path)
             ),
             onThisDevice = true
+        )
+        return true
+    }
+
+    /**
+     * This device's title, artist, album and cover for [Match.server], filed there like a manual save.
+     */
+    private suspend fun sortThere(match: Match) {
+        LibraryClient.request<SaveRequest, Song>(
+            route = LibraryRoutes.SONG_SAVE,
+            body = SaveRequest(
+                song = match.server.copy(
+                    title = match.own.title,
+                    artist = match.own.artist,
+                    album = match.own.album,
+                    // Null keeps the server's own cover
+                    artwork = SongRepository.getArtwork(match.own.path)
+                ),
+                sort = true
+            )
         )
     }
 
@@ -242,5 +822,179 @@ object Sync {
             )
         )
         return true
+    }
+
+    /**
+     * This device's [song] in the server's library with its tags; a sorted one is filed there like a manual save.
+     */
+    private suspend fun uploadThere(song: Song): Boolean {
+        val bytes = readSongFile(song.path) ?: return false
+        val path = NetworkManager.uploadSong(
+            song = song,
+            bytes = bytes
+        ) ?: return false
+        if (song.state == Song.State.Sorted) {
+            sortThere(
+                Match(
+                    own = song,
+                    server = song.copy(
+                        path = path,
+                        state = Song.State.Unsorted
+                    )
+                )
+            )
+        }
+        return true
+    }
+
+    /**
+     * Applies each pair's strategy on the sides [direction] changes, with both libraries read anew so the songs
+     * copied just now count; returns how many songs were left out as the receiving side doesn't have them.
+     */
+    private suspend fun syncPlaylists(
+        playlists: List<Pair<PlaylistPair, PlaylistStrategy>>,
+        direction: Direction,
+    ): Int {
+        if (playlists.isEmpty()) {
+            return 0
+        }
+        progress(
+            step = "Saving playlists",
+            total = playlists.size
+        )
+        val ownLibrary = SongRepository.ownSongs()
+        val serverLibrary = LibraryClient.request<Unit, List<Song>>(
+            route = LibraryRoutes.SONGS,
+            body = Unit
+        )
+        val ownNames = PlaylistRepository.getAllPlaylists(
+            onThisDevice = true
+        ).mapTo(HashSet()) {
+            it.name
+        }
+        val serverNames = LibraryClient.request<Unit, List<Playlist>>(
+            route = LibraryRoutes.PLAYLISTS,
+            body = Unit
+        ).mapTo(HashSet()) {
+            it.name
+        }
+        var skipped = 0
+        playlists.forEachIndexed { index, (pair, strategy) ->
+            check(NetworkManager.isConnected.value) {
+                "The connection to the server ended"
+            }
+            // Read anew: the sorts before moved songs, and the playlists followed them
+            val own = pair.own?.copy(
+                songs = PlaylistRepository.getPlaylistSongs(
+                    playlistName = pair.name,
+                    onThisDevice = true
+                )
+            )
+            val server = pair.server?.copy(
+                songs = LibraryClient.request(
+                    route = LibraryRoutes.PLAYLIST_SONGS,
+                    body = pair.name
+                )
+            )
+            if (server != null && (own == null || strategy.pulls) && direction.pulls) {
+                val copies = SongRepository.findMatches(
+                    songs = server.songs,
+                    library = ownLibrary
+                )
+                skipped += copies.count {
+                    it == null
+                }
+                merged(
+                    receiving = own,
+                    giving = server.copy(
+                        songs = copies.filterNotNull()
+                    ),
+                    strategy = strategy,
+                    copyName = freeName(
+                        name = "${pair.name} (server)",
+                        taken = ownNames
+                    )
+                )?.let { (playlist, oldName) ->
+                    PlaylistRepository.save(
+                        playlist = playlist,
+                        oldName = oldName,
+                        onThisDevice = true
+                    )
+                }
+            }
+            if (own != null && (server == null || strategy.pushes) && direction.pushes) {
+                val copies = SongRepository.findMatches(
+                    songs = own.songs,
+                    library = serverLibrary
+                )
+                skipped += copies.count {
+                    it == null
+                }
+                merged(
+                    receiving = server,
+                    giving = own.copy(
+                        songs = copies.filterNotNull()
+                    ),
+                    strategy = strategy,
+                    copyName = freeName(
+                        name = "${pair.name} (client)",
+                        taken = serverNames
+                    )
+                )?.let { (playlist, oldName) ->
+                    LibraryClient.request<PlaylistSaveRequest, Unit>(
+                        route = LibraryRoutes.PLAYLIST_SAVE,
+                        body = PlaylistSaveRequest(
+                            playlist = playlist,
+                            oldName = oldName
+                        )
+                    )
+                }
+            }
+            progressDone(index + 1)
+        }
+        return skipped
+    }
+
+    /**
+     * The playlist [strategy] makes of [receiving] and [giving], whose songs are already the receiving side's, with
+     * the name it replaces; null to leave it. A playlist the receiving side lacks is copied as it is.
+     */
+    private fun merged(
+        receiving: Playlist?,
+        giving: Playlist,
+        strategy: PlaylistStrategy,
+        copyName: String,
+    ): Pair<Playlist, String?>? = when {
+        receiving == null -> giving to null
+        strategy == PlaylistStrategy.KeepBoth -> giving.copy(
+            name = copyName
+        ) to null
+
+        strategy == PlaylistStrategy.AddMissing -> receiving.copy(
+            songs = (receiving.songs + giving.songs).distinctBy {
+                it.path
+            }
+        ) to receiving.name
+
+        strategy == PlaylistStrategy.Leave -> null
+        else -> giving to receiving.name
+    }
+
+    /**
+     * [name], or with a number when [taken] has it already: "Name (server) 2".
+     */
+    private fun freeName(
+        name: String,
+        taken: Set<String>,
+    ) = generateSequence(1) {
+        it + 1
+    }.map {
+        if (it == 1) {
+            name
+        } else {
+            "$name $it"
+        }
+    }.first {
+        it !in taken
     }
 }

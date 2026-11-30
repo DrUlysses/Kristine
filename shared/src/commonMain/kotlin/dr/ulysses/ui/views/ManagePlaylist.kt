@@ -34,12 +34,20 @@ fun ManagePlaylist(
     onDelete: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    var isDeleteDialogOpen by remember { mutableStateOf(false) }
+    var isDeleteDialogOpen by remember {
+        mutableStateOf(false)
+    }
     if (isDeleteDialogOpen && onDelete != null) {
         AlertDialog(
-            onDismissRequest = { isDeleteDialogOpen = false },
-            title = { Text("Delete ${playlist.name}?") },
-            text = { Text("The playlist goes; its songs stay in the library.") },
+            onDismissRequest = {
+                isDeleteDialogOpen = false
+            },
+            title = {
+                Text("Delete ${playlist.name}?")
+            },
+            text = {
+                Text("The playlist goes; its songs stay in the library.")
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -52,14 +60,18 @@ fun ManagePlaylist(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { isDeleteDialogOpen = false }
+                    onClick = {
+                        isDeleteDialogOpen = false
+                    }
                 ) {
                     Text("Cancel")
                 }
             }
         )
     }
-    var updatedImage by remember { mutableStateOf(playlist.artwork) }
+    var updatedImage by remember {
+        mutableStateOf(playlist.artwork)
+    }
     val imagePicker = rememberFilePickerLauncher(
         type = PickerType.Image,
     ) { image ->
@@ -75,8 +87,12 @@ fun ManagePlaylist(
         }
     }
     val context = LocalPlatformContext.current
-    var searchQuery by remember { mutableStateOf("") }
-    var entries by remember { mutableStateOf(emptyList<Song>()) }
+    var searchQuery by remember {
+        mutableStateOf("")
+    }
+    var entries by remember {
+        mutableStateOf(emptyList<Song>())
+    }
     LaunchedEffect(searchQuery) {
         entries = if (searchQuery.isBlank()) {
             emptyList()
@@ -123,7 +139,9 @@ fun ManagePlaylist(
                 )
                 if (onDelete != null) {
                     TextButton(
-                        onClick = { isDeleteDialogOpen = true },
+                        onClick = {
+                            isDeleteDialogOpen = true
+                        },
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
@@ -202,14 +220,18 @@ fun ManagePlaylist(
                 onValueChange = { value ->
                     searchQuery = value
                 },
-                label = { Text("Search") },
+                label = {
+                    Text("Search")
+                },
                 maxLines = 1,
             )
 
             SongsList(
                 modifier = modifier.fillMaxWidth(),
                 songs = entries,
-                onSongsChanged = { entries = it },
+                onSongsChanged = {
+                    entries = it
+                },
                 onClick = { song ->
                     onPlaylistChanged(
                         playlist.copy(

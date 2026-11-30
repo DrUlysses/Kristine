@@ -68,8 +68,13 @@ object Catalog {
             )
         }.data
             // An edition that differs only in its noise ("Deluxe", "Remastered") is the same album
-            .distinctBy { key(it.title).ifEmpty { it.title } }
-            .sortedByDescending { it.releaseDate }
+            .distinctBy {
+                key(it.title).ifEmpty {
+                    it.title
+                }
+            }.sortedByDescending {
+                it.releaseDate
+            }
     }
 
     /**
@@ -103,9 +108,11 @@ object Catalog {
     }
 
     suspend fun cover(album: CatalogAlbum): ByteArray? = album.coverUrl?.let {
-        runCatching { MetadataSearch.downloadArtwork(it) }
-            .onFailure { currentCoroutineContext().ensureActive() }
-            .getOrNull()
+        runCatching {
+            MetadataSearch.downloadArtwork(it)
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+        }.getOrNull()
     }
 
     /**
@@ -117,7 +124,9 @@ object Catalog {
     ) = a.trim().equals(
         other = b.trim(),
         ignoreCase = true
-    ) || key(a).let { it.isNotEmpty() && it == key(b) }
+    ) || key(a).let {
+        it.isNotEmpty() && it == key(b)
+    }
 
     // Empty for a name that is only noise or a number, like "1999"
     fun key(name: String) = MetadataSearch.normalize(MetadataSearch.clean(name))

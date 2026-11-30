@@ -37,10 +37,18 @@ fun Settings(
     val isConnected by NetworkManager.isConnected.collectAsState()
     val serverType by NetworkManager.serverType.collectAsState()
     val server by NetworkManager.currentServer.collectAsState()
-    val pendingSaves = remember { mutableStateListOf<Job>() }
-    var device by remember { mutableStateOf(emptyMap<SettingKey, String>()) }
-    var remote by remember { mutableStateOf<Map<SettingKey, String>?>(null) }
-    var editing by remember { mutableStateOf<Editing?>(null) }
+    val pendingSaves = remember {
+        mutableStateListOf<Job>()
+    }
+    var device by remember {
+        mutableStateOf(emptyMap<SettingKey, String>())
+    }
+    var remote by remember {
+        mutableStateOf<Map<SettingKey, String>?>(null)
+    }
+    var editing by remember {
+        mutableStateOf<Editing?>(null)
+    }
 
     LaunchedEffect(Unit) {
         onPendingSaveJobsChanged(pendingSaves)
@@ -117,7 +125,9 @@ fun Settings(
             }.orEmpty(),
             // A picker only knows this device's files
             canBrowse = !edit.onServer,
-            onDismiss = { editing = null },
+            onDismiss = {
+                editing = null
+            },
             onSave = { value ->
                 editing = null
                 if (edit.onServer) {
@@ -143,7 +153,9 @@ fun Settings(
                     }
                 }
                 pendingSaves.add(job)
-                job.invokeOnCompletion { pendingSaves.remove(job) }
+                job.invokeOnCompletion {
+                    pendingSaves.remove(job)
+                }
             }
         )
     }
@@ -192,7 +204,9 @@ private fun SettingRow(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(label(key)) },
+        headlineContent = {
+            Text(label(key))
+        },
         supportingContent = {
             Text(
                 text = when {
@@ -218,7 +232,9 @@ private fun SettingDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(value) }
+    var text by remember {
+        mutableStateOf(value)
+    }
     // The browser has no files to pick
     val hasFiles by produceState(
         initialValue = false
@@ -226,18 +242,28 @@ private fun SettingDialog(
         this.value = canBrowse && musicFolder() != null
     }
     val folderPicker = rememberDirectoryPickerLauncher(
-        initialDirectory = text.ifBlank { null }
+        initialDirectory = text.ifBlank {
+            null
+        }
     ) { folder ->
-        folder?.path?.let { text = it }
+        folder?.path?.let {
+            text = it
+        }
     }
     val filePicker = rememberFilePickerLauncher(
-        initialDirectory = text.substringBeforeLast('/').ifBlank { null }
+        initialDirectory = text.substringBeforeLast('/').ifBlank {
+            null
+        }
     ) { file ->
-        file?.path?.let { text = it }
+        file?.path?.let {
+            text = it
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(label(key)) },
+        title = {
+            Text(label(key))
+        },
         text = {
             Column {
                 Text(
@@ -249,21 +275,29 @@ private fun SettingDialog(
                 )
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it },
-                    label = { Text(label(key)) },
+                    onValueChange = {
+                        text = it
+                    },
+                    label = {
+                        Text(label(key))
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (hasFiles && key in FOLDER_KEYS) {
                     TextButton(
-                        onClick = { folderPicker.launch() }
+                        onClick = {
+                            folderPicker.launch()
+                        }
                     ) {
                         Text("Choose folder")
                     }
                 }
                 if (hasFiles && key in FILE_KEYS) {
                     TextButton(
-                        onClick = { filePicker.launch() }
+                        onClick = {
+                            filePicker.launch()
+                        }
                     ) {
                         Text("Choose file")
                     }
@@ -272,7 +306,9 @@ private fun SettingDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(text.trim()) }
+                onClick = {
+                    onSave(text.trim())
+                }
             ) {
                 Text("Save")
             }
@@ -287,7 +323,9 @@ private fun SettingDialog(
     )
 }
 
-private fun List<Setting>.toValues() = associate { it.key to it.value.orEmpty() }
+private fun List<Setting>.toValues() = associate {
+    it.key to it.value.orEmpty()
+}
 
 private val FOLDER_KEYS = setOf(
     SettingKey.SongsPath,

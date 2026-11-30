@@ -30,7 +30,9 @@ internal actual class SongCache {
                     directory,
                     "${file.name}.part"
                 )
-                SystemFileSystem.sink(partial).buffered().use { it.write(bytes) }
+                SystemFileSystem.sink(partial).buffered().use {
+                    it.write(bytes)
+                }
                 SystemFileSystem.atomicMove(
                     source = partial,
                     destination = file
@@ -45,8 +47,14 @@ internal actual class SongCache {
             if (!SystemFileSystem.exists(directory)) {
                 return@withContext
             }
-            val keep = serverPaths.mapTo(HashSet()) { fileFor(it).name }
-            SystemFileSystem.list(directory).filter { it.name !in keep }.forEach { SystemFileSystem.delete(it) }
+            val keep = serverPaths.mapTo(HashSet()) {
+                fileFor(it).name
+            }
+            SystemFileSystem.list(directory).filter {
+                it.name !in keep
+            }.forEach {
+                SystemFileSystem.delete(it)
+            }
         }
     }
 

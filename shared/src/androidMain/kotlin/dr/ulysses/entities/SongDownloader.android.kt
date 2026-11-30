@@ -36,9 +36,12 @@ private suspend fun ensureYtDlp(context: Context) = setup.withLock {
             appContext = context,
             updateChannel = YoutubeDL.UpdateChannel.STABLE
         )
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+        Logger.w(it) {
+            "Updating yt-dlp failed; the bundled one stays"
+        }
     }
-        .onFailure { currentCoroutineContext().ensureActive() }
-        .onFailure { Logger.w(it) { "Updating yt-dlp failed; the bundled one stays" } }
     isReady = true
 }
 
@@ -48,22 +51,27 @@ actual suspend fun downloadAudio(
 ): String = withContext(Dispatchers.IO) {
     val folder = File(musicFolder() ?: error("This device has no music folder"))
     // Usually another copy of the same song, which then already has its own entry
-    folder.listFiles()?.find { it.nameWithoutExtension == fileName }?.let {
+    folder.listFiles()?.find {
+        it.nameWithoutExtension == fileName
+    }?.let {
         error("${it.name} already exists in $folder")
     }
     inWorkFolder { work ->
         val request = ytDlpRequest(
             target = query,
             work = work
-        )
-            .addOption("--no-playlist")
+        ).addOption("--no-playlist")
             .addOption(
                 option = "--output",
                 argument = "$fileName.%(ext)s"
             )
         val response = YoutubeDL.getInstance().execute(request)
-        check(response.exitCode == 0) { "yt-dlp failed: ${response.err.ifBlank { response.out }}" }
-        val downloaded = work.listFiles()?.singleOrNull { it.extension == "mp3" }
+        check(response.exitCode == 0) {
+            "yt-dlp failed: ${response.err.ifBlank { response.out }}"
+        }
+        val downloaded = work.listFiles()?.singleOrNull {
+            it.extension == "mp3"
+        }
             ?: error("yt-dlp left no mp3: ${response.out}")
         intoMusicFolder(
             file = downloaded,
@@ -85,7 +93,9 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
             argument = VIDEO_LINE
         )
     val response = YoutubeDL.getInstance().execute(request)
-    check(response.exitCode == 0) { "yt-dlp failed: ${response.err.ifBlank { response.out }}" }
+    check(response.exitCode == 0) {
+        "yt-dlp failed: ${response.err.ifBlank { response.out }}"
+    }
     youTubeVideosOf(response.out)
 }
 
@@ -94,7 +104,9 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
 private suspend fun <T> inWorkFolder(block: suspend (File) -> T): T {
     val context: Context by inject(Context::class.java)
     ensureYtDlp(context)
-    val work = File(context.cacheDir, "download-${System.nanoTime()}").apply { mkdirs() }
+    val work = File(context.cacheDir, "download-${System.nanoTime()}").apply {
+        mkdirs()
+    }
     try {
         return block(work)
     } finally {
@@ -123,8 +135,7 @@ private fun ytDlpRequest(
     .addOption(
         option = "--socket-timeout",
         argument = 30
-    )
-    .addOption("--quiet")
+    ).addOption("--quiet")
     .addOption("--no-warnings")
     .addOption(
         option = "--paths",

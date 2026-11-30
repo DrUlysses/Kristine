@@ -65,7 +65,9 @@ object MainViewModel {
             if (onServer) {
                 LibraryClient.scan()
             } else {
-                withContext(Dispatchers.Default) { refreshSongs() }
+                withContext(Dispatchers.Default) {
+                    refreshSongs()
+                }
             }
             loadSongs()
         }
@@ -106,7 +108,9 @@ object MainViewModel {
         onThisDevice: Boolean = false,
     ): Song = withContext(Dispatchers.Default) {
         if (isRemote && !onThisDevice) {
-            withContext(Dispatchers.Main) { forgetArtwork(song.path) }
+            withContext(Dispatchers.Main) {
+                forgetArtwork(song.path)
+            }
             return@withContext LibraryClient.saveSong(
                 song = song,
                 sort = sort
@@ -120,8 +124,15 @@ object MainViewModel {
             song
         }
         SongRepository.upsert(sorted)
-        withContext(Dispatchers.Main) { forgetArtwork(song.path) } // the cache is only touched on the UI thread
-        onSongSave(song).onFailure { Logger.e(it) { "Couldn't write the tags of ${song.path}" } }
+        withContext(Dispatchers.Main) {
+            forgetArtwork(song.path)
+        } // the cache is only touched on the UI thread
+        allowChanges(listOf(song.path))
+        onSongSave(song).onFailure {
+            Logger.e(it) {
+                "Couldn't write the tags of ${song.path}"
+            }
+        }
         val path = if (sorted.state == Song.State.Sorted) {
             fileSorted(sorted)
         } else {
@@ -130,7 +141,9 @@ object MainViewModel {
         // While connected, the player's queue is the server's
         if (path != song.path && !isRemote) {
             // Its old path is gone
-            withContext(Dispatchers.Main) { Player.onRemoveFromQueueCommand(song) }
+            withContext(Dispatchers.Main) {
+                Player.onRemoveFromQueueCommand(song)
+            }
         }
         sorted.copy(
             path = path

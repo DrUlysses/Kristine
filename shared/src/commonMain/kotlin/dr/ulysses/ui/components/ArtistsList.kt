@@ -31,7 +31,13 @@ fun ArtistsList(
     initialLoad: Boolean = true,
 ) {
     val artists = remember(library) {
-        library.groupBy { nameKey(artistOf(it)) }.entries.sortedBy { it.key }.map { it.value }
+        library.groupBy {
+            nameKey(artistOf(it))
+        }.entries.sortedBy {
+            it.key
+        }.map {
+            it.value
+        }
     }
     LaunchedEffect(Unit) {
         if (initialLoad) {
@@ -47,17 +53,25 @@ fun ArtistsList(
         ) {
             items(
                 items = artists,
-                key = { nameKey(artistOf(it.first())) }
+                key = {
+                    nameKey(artistOf(it.first()))
+                }
             ) { bySong ->
                 val artist = mostCommon(bySong.map(::artistOf))
-                val albums = bySong.mapNotNull { albumTitleOf(it)?.let(::nameKey) }.distinct().size
+                val albums = bySong.mapNotNull {
+                    albumTitleOf(it)?.let(::nameKey)
+                }.distinct().size
                 ListItem(
                     leadingContent = {
                         Cover(
                             key = bySong.first().path
-                        ) { MainViewModel.artwork(bySong.first().path) }
+                        ) {
+                            MainViewModel.artwork(bySong.first().path)
+                        }
                     },
-                    headlineContent = { Text(artist) },
+                    headlineContent = {
+                        Text(artist)
+                    },
                     supportingContent = {
                         Text(
                             "${
@@ -69,7 +83,9 @@ fun ArtistsList(
                             } · ${songs(bySong.size)}"
                         )
                     },
-                    modifier = Modifier.clickable { onArtistClicked(artist) }
+                    modifier = Modifier.clickable {
+                        onArtistClicked(artist)
+                    }
                 )
             }
         }
