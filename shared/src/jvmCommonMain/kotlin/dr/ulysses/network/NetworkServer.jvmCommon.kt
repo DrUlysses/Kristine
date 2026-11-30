@@ -21,6 +21,7 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.net.NetworkInterface
 import kotlin.use
 
@@ -187,12 +188,11 @@ actual class NetworkServer {
                     if (path == null || path !in windowPaths && SongRepository.getByPathOrNull(path) == null) {
                         return@get call.respond(HttpStatusCode.NotFound)
                     }
-                    // shortcut: the whole file is read into memory, fine for one song at a time; stream it if many clients download at once
-                    val bytes = readSongFile(path) ?: return@get call.respond(HttpStatusCode.NotFound)
-                    call.respondBytes(
-                        bytes = bytes,
-                        contentType = ContentType.Application.OctetStream
-                    )
+                    // Streamed from the disk, with its length, so any size fits in memory
+                    val file = File(localFilePath(path)).takeIf {
+                        it.isFile
+                    } ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.respondFile(file)
                 }
                 // A client's song sent by Sync. The server picks the file's place itself, never the client's path
                 post(SONG_ROUTE) {
@@ -206,15 +206,26 @@ actual class NetworkServer {
                     if (song == null || extension !in SUPPORTED_EXTENSIONS || root == null) {
                         return@post call.respond(HttpStatusCode.BadRequest)
                     }
+                    // Without it, a sender that stops halfway would leave a cut-off song
+                    val length = call.request.contentLength() ?: return@post call.respond(
+                        HttpStatusCode.LengthRequired
+                    )
                     // A Windows client's path has backslashes
                     val name = song.fileName.substringAfterLast('\\').replace(
                         regex = SongDownloader.UNSAFE_IN_FILE_NAME,
                         replacement = "_"
                     )
+                    val file = "${root.trimEnd('/')}/$name.$extension"
+                    if (File(file).exists()) {
+                        return@post call.respond(HttpStatusCode.Conflict)
+                    }
                     val path = writeSongFile(
-                        file = "${root.trimEnd('/')}/$name.$extension",
-                        bytes = call.receive<ByteArray>()
-                    ) ?: return@post call.respond(HttpStatusCode.Conflict)
+                        file = file,
+                        content = SongContent(
+                            channel = call.receiveChannel(),
+                            length = length
+                        )
+                    ) ?: return@post call.respond(HttpStatusCode.BadRequest)
                     // Unsorted until the client's save files it, like a sort by hand
                     SongRepository.upsert(
                         song.copy(

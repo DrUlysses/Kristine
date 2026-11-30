@@ -413,24 +413,34 @@ object NetworkManager {
     }
 
     /**
-     * The file of the connected server's song at [path].
+     * Streams the file of the connected server's song at [path] to [read].
      */
-    suspend fun downloadSong(path: String): ByteArray = client.downloadSong(path)
+    suspend fun <T> downloadSong(
+        path: String,
+        read: suspend (SongContent) -> T,
+    ): T = client.downloadSong(
+        path = path,
+        read = read
+    )
 
     /**
-     * Adds [song]'s file to the connected server's library; its path there, or null when the name is taken.
+     * Streams [content] as [song]'s file to the connected server's library; its path there, or null when the name is
+     * taken.
      */
     suspend fun uploadSong(
         song: Song,
-        bytes: ByteArray,
+        content: SongContent,
     ): String? = client.uploadSong(
         song = song,
-        bytes = bytes
+        content = content
     )
 
     private suspend fun localCopy(song: Song): Song? =
-        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) {
-            client.downloadSong(song.path)
+        SongRepository.findMatch(song) ?: songCache.pathFor(song.path) { into ->
+            client.downloadSong(
+                path = song.path,
+                read = into
+            )
         }?.let {
             song.copy(
                 path = it

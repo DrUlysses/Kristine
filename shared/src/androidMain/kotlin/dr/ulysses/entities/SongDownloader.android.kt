@@ -5,6 +5,7 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dr.ulysses.Logger
+import io.ktor.util.cio.readChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -148,5 +149,8 @@ private suspend fun intoMusicFolder(
     folder: File,
 ): String? = writeSongFile(
     file = File(folder, file.name).absolutePath,
-    bytes = file.readBytes()
+    content = SongContent(
+        channel = file.readChannel(),
+        length = file.length()
+    )
 )

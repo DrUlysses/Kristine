@@ -6,11 +6,13 @@ import dr.ulysses.api.internal.LibraryTasks
 import dr.ulysses.api.internal.TaskCommand
 import dr.ulysses.api.internal.TaskUpdate
 import dr.ulysses.entities.Song
+import dr.ulysses.entities.SongContent
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.http.content.OutgoingContent
 import io.ktor.serialization.kotlinx.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
@@ -276,25 +278,41 @@ class NetworkClient {
         it.status.isSuccess()
     }?.bodyAsBytes()
 
-    /** A whole song file of the server's library. */
-    suspend fun downloadSong(path: String): ByteArray {
-        val response = get(
-            route = SONG_ROUTE,
-            path = path
-        )
-        check(response.status.isSuccess()) {
-            "Download of $path: ${response.status}"
+    /**
+     * Streams the file of the server's song at [path] to [read] as it arrives, so its size doesn't matter.
+     */
+    suspend fun <T> downloadSong(
+        path: String,
+        read: suspend (SongContent) -> T,
+    ): T {
+        val client = checkNotNull(connectionClient) {
+            "Not connected"
         }
-        return response.bodyAsBytes()
+        return client.prepareGet("$serverUrl$SONG_ROUTE") {
+            parameter(
+                key = "path",
+                value = path
+            )
+        }.execute { response ->
+            check(response.status.isSuccess()) {
+                "Download of $path: ${response.status}"
+            }
+            read(
+                SongContent(
+                    channel = response.bodyAsChannel(),
+                    length = response.contentLength()
+                )
+            )
+        }
     }
 
     /**
-     * Adds [bytes] as [song]'s file to the server's library, with [song]'s tags; returns its path there, or null when
-     * a file of that name is there already.
+     * Streams [content] as [song]'s file to the server's library, with [song]'s tags; returns its path there, or null
+     * when a file of that name is there already.
      */
     suspend fun uploadSong(
         song: Song,
-        bytes: ByteArray,
+        content: SongContent,
     ): String? {
         val client = checkNotNull(connectionClient) {
             "Not connected"
@@ -309,7 +327,12 @@ class NetworkClient {
                     )
                 )
             )
-            setBody(bytes)
+            // With its length, so the server can tell a whole file from one cut off
+            setBody(object : OutgoingContent.ReadChannelContent() {
+                override val contentLength = content.length
+
+                override fun readFrom() = content.channel
+            })
         }
         if (response.status == HttpStatusCode.Conflict) {
             return null

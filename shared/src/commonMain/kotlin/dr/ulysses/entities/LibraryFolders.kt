@@ -2,6 +2,7 @@ package dr.ulysses.entities
 
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
+import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -20,18 +21,28 @@ expect suspend fun moveSongFile(
 ): Boolean
 
 /**
- * Writes a new song file at [file], a plain file path, with its folders; returns the song's path, or null when a
- * file is there already, or it can't be written.
+ * A song file's bytes, read as they're consumed, so any size fits in memory, and how many there are when known.
+ */
+class SongContent(
+    val channel: ByteReadChannel,
+    val length: Long?,
+)
+
+/**
+ * Writes a new song file at [file], a plain file path, with its folders, as [content] comes in; returns the song's
+ * path, or null when a file is there already, or it can't be written, or fewer bytes came than [SongContent.length]
+ * promised (a transfer cut off).
  */
 expect suspend fun writeSongFile(
     file: String,
-    bytes: ByteArray,
+    content: SongContent,
 ): String?
 
 /**
- * The whole file of the song at [path]; null when it can't be read, and in the browser.
+ * The file of the song at [path], read as it's consumed, so any size fits; null when it can't be read, and in the
+ * browser.
  */
-expect suspend fun readSongFile(path: String): ByteArray?
+expect fun readSongFile(path: String): SongContent?
 
 /**
  * A sorted song whose file goes to [target], in the same path form as the song's own path.

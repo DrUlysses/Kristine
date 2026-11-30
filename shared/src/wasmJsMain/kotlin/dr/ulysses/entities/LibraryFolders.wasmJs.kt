@@ -10,7 +10,7 @@ actual suspend fun moveSongFile(
 
 actual suspend fun writeSongFile(
     file: String,
-    bytes: ByteArray,
+    content: SongContent,
 ): String? = null
 
-actual suspend fun readSongFile(path: String): ByteArray? = null
+actual fun readSongFile(path: String): SongContent? = null

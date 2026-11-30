@@ -55,11 +55,11 @@ actual suspend fun moveSongFile(
 
 actual suspend fun writeSongFile(
     file: String,
-    bytes: ByteArray,
+    content: SongContent,
 ): String? {
     val written = writeNewFile(
         file = file,
-        bytes = bytes
+        content = content
     )
     if (!written) {
         return null

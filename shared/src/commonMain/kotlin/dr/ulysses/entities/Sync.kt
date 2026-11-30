@@ -193,6 +193,9 @@ object Sync {
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState
     private val writing = Mutex()
+
+    // The files being downloaded: two songs may aim at one, and written together both would pass its check
+    private val claimedFiles = HashSet<String>()
     private var job: Job? = null
     private const val PARALLEL_COPIES = 3
 
@@ -807,14 +810,27 @@ object Sync {
         } else {
             "${root.trimEnd('/')}/${song.fileName}.$extension"
         }
-        val bytes = NetworkManager.downloadSong(song.path)
-        // Two songs may aim at the same file; written together, both would pass its check and mix their bytes
-        val path = writing.withLock {
-            writeSongFile(
-                file = file,
-                bytes = bytes
-            )
-        } ?: return false
+        val claimed = writing.withLock {
+            claimedFiles.add(file)
+        }
+        if (!claimed) {
+            return false
+        }
+        val written = try {
+            NetworkManager.downloadSong(song.path) {
+                writeSongFile(
+                    file = file,
+                    content = it
+                )
+            }
+        } finally {
+            withContext(NonCancellable) {
+                writing.withLock {
+                    claimedFiles.remove(file)
+                }
+            }
+        }
+        val path = written ?: return false
         val server = LibraryClient.songByPath(song.path) ?: song
         SongRepository.upsert(
             server.copy(
@@ -828,10 +844,10 @@ object Sync {
      * This device's [song] in the server's library with its tags; a sorted one is filed there like a manual save.
      */
     private suspend fun uploadThere(song: Song): Boolean {
-        val bytes = readSongFile(song.path) ?: return false
+        val content = readSongFile(song.path) ?: return false
         val path = NetworkManager.uploadSong(
             song = song,
-            bytes = bytes
+            content = content
         ) ?: return false
         if (song.state == Song.State.Sorted) {
             sortThere(
