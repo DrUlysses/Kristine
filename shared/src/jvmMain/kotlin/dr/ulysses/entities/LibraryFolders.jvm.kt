@@ -70,10 +70,10 @@ private fun removeEmptyFolders(
 
 actual suspend fun writeSongFile(
     file: String,
-    bytes: ByteArray,
+    content: SongContent,
 ): String? = "file:///$file".takeIf {
     writeNewFile(
         file = file,
-        bytes = bytes
+        content = content
     )
 }

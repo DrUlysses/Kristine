@@ -1,5 +1,6 @@
 package dr.ulysses.network
 
+import dr.ulysses.entities.SongContent
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration.Companion.seconds
 
@@ -28,10 +29,13 @@ internal expect fun serverAnnouncements(): Flow<Pair<String, Int>>
 
 /** Server songs downloaded to play here, kept by their server path. */
 internal expect class SongCache() {
-    /** The local path of the server song at [serverPath], downloading it first; null where files can't be stored. */
+    /**
+     * The local path of the server song at [serverPath]; [download] streams it into the cache first. Null where
+     * files can't be stored.
+     */
     suspend fun pathFor(
         serverPath: String,
-        download: suspend () -> ByteArray,
+        download: suspend (into: suspend (SongContent) -> Unit) -> Unit,
     ): String?
 
     /** Deletes every cached song except [serverPaths]. */

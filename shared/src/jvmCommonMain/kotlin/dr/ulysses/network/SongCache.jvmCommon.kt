@@ -1,10 +1,11 @@
 package dr.ulysses.network
 
+import dr.ulysses.entities.SongContent
+import dr.ulysses.entities.writeNewFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -18,28 +19,20 @@ internal actual class SongCache {
 
     actual suspend fun pathFor(
         serverPath: String,
-        download: suspend () -> ByteArray,
+        download: suspend (into: suspend (SongContent) -> Unit) -> Unit,
     ): String? = mutex.withLock {
         val file = fileFor(serverPath)
         if (!SystemFileSystem.exists(file)) {
-            val bytes = download()
-            withContext(Dispatchers.IO) {
-                SystemFileSystem.createDirectories(directory)
-                // Written aside first, so a canceled download never leaves a cut-off song behind
-                val partial = Path(
-                    directory,
-                    "${file.name}.part"
-                )
-                SystemFileSystem.sink(partial).buffered().use {
-                    it.write(bytes)
-                }
-                SystemFileSystem.atomicMove(
-                    source = partial,
-                    destination = file
+            download {
+                writeNewFile(
+                    file = file.toString(),
+                    content = it
                 )
             }
         }
-        file.toString()
+        file.toString().takeIf {
+            SystemFileSystem.exists(file)
+        }
     }
 
     actual suspend fun retain(serverPaths: Set<String>) = mutex.withLock {
