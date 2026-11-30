@@ -32,6 +32,7 @@ import dr.ulysses.models.MainViewModel
 import dr.ulysses.player.Player
 import dr.ulysses.player.RepeatMode
 import dr.ulysses.ui.elements.canManageLibrary
+import dr.ulysses.ui.elements.forgetCovers
 import kotlinx.coroutines.delay
 import kristine.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -558,6 +559,7 @@ private fun rememberArtwork(
 /** Call when a song's artwork was edited. */
 internal fun forgetArtwork(path: String) {
     artworkCache.remove(path)
+    forgetCovers()
 }
 
 /**

@@ -90,7 +90,8 @@ object SongDownloader {
         scope.launch {
             val result = runCatching {
                 val title = MetadataSearch.clean(song.title)
-                val query = if (title.isBlank()) {
+                // A bare number like a track number says less than the file name
+                val query = if (title.isBlank() || title.all(Char::isDigit)) {
                     MetadataSearch.clean(song.fileName)
                 } else {
                     "${MetadataSearch.clean(song.artist)} $title"

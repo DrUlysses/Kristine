@@ -82,9 +82,10 @@ object MetadataSearch {
         pattern = """\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|feat|ft\.|\bhd\b|\bhq\b|\d{3,4}p|edition|bonus|deluxe)[^)\]]*[)\]]""",
         option = RegexOption.IGNORE_CASE
     )
-    private val numberOnly = Regex("""^\(?\d+\)?$""") // "(6)": no title at all
+    private val numberOnly = Regex("""^\(\d+\)$""") // "(6)": no title at all; a bare number like "42" is one
     private val copyMarker = Regex("""\s*\(\d+\)$""") // "Song (1)" from duplicate downloads
-    private val trackNumber = Regex("""^\d{1,3}[\s.\-_]+""")
+    // "01 - Song", "01. Song", "05 Song"; not the number that starts a title like "12 Words"
+    private val trackNumber = Regex("""^(?:\d{1,3}\s*[.\-_]+|0\d\s+)\s*""")
     private val featuring = Regex(
         pattern = """\s+(feat\.?|ft\.?|featuring)\s.*$""",
         option = RegexOption.IGNORE_CASE

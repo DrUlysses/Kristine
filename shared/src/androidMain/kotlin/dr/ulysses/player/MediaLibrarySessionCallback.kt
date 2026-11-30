@@ -11,10 +11,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import dr.ulysses.entities.Playlist
-import dr.ulysses.entities.PlaylistRepository
-import dr.ulysses.entities.Song
-import dr.ulysses.entities.SongRepository
+import dr.ulysses.entities.*
 import kotlinx.coroutines.*
 import androidx.media3.ui.R as MediaUiR
 
@@ -196,21 +193,29 @@ open class MediaLibrarySessionCallback(context: Context) :
             )
         )
 
-        ARTISTS -> library().map {
-            it.artist
-        }.distinct().sorted().map {
+        // Grouped like the app's lists: one artist whatever its spelling, featured artists under the main one
+        ARTISTS -> library().groupBy {
+            nameKey(artistOf(it))
+        }.entries.sortedBy {
+            it.key
+        }.map { (key, songs) ->
             folder(
-                id = "$ARTIST$SEP$it",
-                title = it
+                id = "$ARTIST$SEP$key",
+                title = mostCommon(songs.map(::artistOf))
             )
         }
 
-        ALBUMS -> library().mapNotNull {
-            it.album
-        }.distinct().sorted().map {
+        // One album per title and artist, so two artists' albums of the same name stay apart
+        ALBUMS -> library().groupBy(::albumKey).entries.mapNotNull { (key, songs) ->
+            key?.let {
+                it to songs
+            }
+        }.sortedBy {
+            it.first
+        }.map { (key, songs) ->
             folder(
-                id = "$ALBUM$SEP$it",
-                title = it
+                id = "$ALBUM$SEP$key",
+                title = mostCommon(songs.mapNotNull(::albumTitleOf))
             )
         }
 
@@ -236,11 +241,11 @@ open class MediaLibrarySessionCallback(context: Context) :
         val songs = when (kind) {
             SONGS -> library()
             ARTIST -> library().filter {
-                it.artist == name
+                nameKey(artistOf(it)) == name
             }
 
             ALBUM -> library().filter {
-                it.album == name
+                albumKey(it) == name
             }
 
             PLAYLIST -> PlaylistRepository.getPlaylistSongs(name)
@@ -252,9 +257,7 @@ open class MediaLibrarySessionCallback(context: Context) :
         }
     }
 
-    private suspend fun library() = SongRepository.getAllSongs().sortedBy {
-        it.title.lowercase()
-    }
+    private suspend fun library() = SongRepository.getAllSongs().sortedWith(byTitle)
 
     override fun onAddMediaItems(
         mediaSession: MediaSession,

@@ -58,6 +58,25 @@ fun nameKey(name: String) = name.lowercase().replace(
 }
 
 /**
+ * Songs by title, as the Songs list shows them: case, punctuation and "ё"/"е" aside, so the same word sorts together.
+ */
+val byTitle: Comparator<Song> = compareBy(
+    {
+        nameKey(it.title)
+    },
+    {
+        it.title
+    }
+)
+
+/**
+ * The key the Albums list groups a song under, or null for a song without album: one album per title and artist.
+ */
+fun albumKey(song: Song) = albumTitleOf(song)?.let {
+    "${nameKey(it)}|${nameKey(artistOf(song))}"
+}
+
+/**
  * The spelling most of [names] use.
  */
 fun mostCommon(names: List<String>) = names.groupingBy {

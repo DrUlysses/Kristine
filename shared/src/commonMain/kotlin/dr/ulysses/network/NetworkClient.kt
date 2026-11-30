@@ -341,6 +341,9 @@ class NetworkClient {
         if (response.status == HttpStatusCode.MethodNotAllowed) {
             throw UnsupportedOperationException("The server's Kristine is too old to receive songs, update it")
         }
+        if (response.status == HttpStatusCode.Forbidden) {
+            throw UnsupportedOperationException(response.bodyAsText())
+        }
         check(response.status.isSuccess()) {
             "Upload of ${song.path}: ${response.status}"
         }

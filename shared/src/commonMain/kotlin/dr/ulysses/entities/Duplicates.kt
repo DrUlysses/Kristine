@@ -294,6 +294,18 @@ private fun key(text: String) = MetadataSearch.normalize(MetadataSearch.clean(te
 /** Tags that say nothing: "Unknown artist", "Unnamed", "Untitled", "Track 3", "3". */
 private fun isPlaceholder(text: String): Boolean = PLACEHOLDER.matches(MetadataSearch.normalize(text))
 
+/**
+ * Whether [song]'s title names it. A number is a placeholder as a file name, but a real title when the artist is
+ * known; sound and album still tell such songs apart.
+ */
+private fun hasTitle(song: Song): Boolean {
+    val title = key(song.title)
+    if (title.isEmpty()) {
+        return false
+    }
+    return !isPlaceholder(title) || (title.all(Char::isDigit) && !isPlaceholder(song.artist))
+}
+
 private val PLACEHOLDER = Regex("""|unknown.*|unnamed|untitled|no name|track \d*|\d+""")
 
 /**
@@ -392,7 +404,7 @@ private fun completeness(song: Song): Int {
         0
     }
     return sortedBonus + listOf(
-        !isPlaceholder(song.title),
+        hasTitle(song),
         !isPlaceholder(song.artist),
         !isPlaceholder(song.album.orEmpty()),
         song.duration != null,
@@ -447,7 +459,7 @@ private fun keys(song: Song): List<String> {
         },
         // "Unnamed" by "Unknown artist" is no reason to think two songs are one
         "tags:$artist|$title".takeIf {
-            !isPlaceholder(title) && !isPlaceholder(artist)
+            hasTitle(song) && !isPlaceholder(artist)
         }
     )
 }
