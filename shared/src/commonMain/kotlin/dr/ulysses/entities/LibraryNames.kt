@@ -58,16 +58,74 @@ fun nameKey(name: String) = name.lowercase().replace(
 }
 
 /**
- * Songs by title, as the Songs list shows them: case, punctuation and "ё"/"е" aside, so the same word sorts together.
+ * Songs by title, as the Songs list shows them: case, punctuation and "ё"/"е" aside, so the same word sorts together,
+ * and numbers by value, so "Part 2" comes before "Part 10".
  */
-val byTitle: Comparator<Song> = compareBy(
-    {
-        nameKey(it.title)
-    },
-    {
-        it.title
+val byTitle: Comparator<Song> = Comparator<Song> { a, b ->
+    naturalOrder(
+        a = nameKey(a.title),
+        b = nameKey(b.title)
+    )
+}.thenBy {
+    it.title
+}
+
+/**
+ * [a] before [b] like text, but with runs of digits compared by their value.
+ */
+private fun naturalOrder(
+    a: String,
+    b: String,
+): Int {
+    var i = 0
+    var j = 0
+    while (i < a.length && j < b.length) {
+        if (a[i].isDigit() && b[j].isDigit()) {
+            val endA = digitsEnd(
+                text = a,
+                from = i
+            )
+            val endB = digitsEnd(
+                text = b,
+                from = j
+            )
+            // Without leading zeros, the longer number is the larger one
+            val numberA = a.substring(i, endA).trimStart('0')
+            val numberB = b.substring(j, endB).trimStart('0')
+            val byValue = compareValuesBy(
+                numberA,
+                numberB,
+                String::length,
+                {
+it
+}
+            )
+            if (byValue != 0) {
+                return byValue
+            }
+            i = endA
+            j = endB
+        } else {
+            if (a[i] != b[j]) {
+                return a[i].compareTo(b[j])
+            }
+            i++
+            j++
+        }
     }
-)
+    return (a.length - i).compareTo(b.length - j)
+}
+
+private fun digitsEnd(
+    text: String,
+    from: Int,
+): Int {
+    var end = from
+    while (end < text.length && text[end].isDigit()) {
+        end++
+    }
+    return end
+}
 
 /**
  * The key the Albums list groups a song under, or null for a song without album: one album per title and artist.

@@ -385,7 +385,7 @@ private suspend fun resolve(
     group: DuplicateGroup,
     keep: List<Recording>,
 ): Resolution {
-    // The group is done, like a song after Save & Next in Manage Unsorted: the previewed copy stops,
+    // The group is done, like a song after Save & Next in Manage Library: the previewed copy stops,
     // and the player must not hold on to a file that is about to disappear
     group.songs.forEach(Player::onRemoveFromQueueCommand)
     val notDeleted = resolveDuplicates(

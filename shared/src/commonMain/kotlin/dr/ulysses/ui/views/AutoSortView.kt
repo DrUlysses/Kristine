@@ -67,7 +67,7 @@ fun AutoSortView() {
                 text = "${songs(proposals.size)} match the catalog closely. Uncheck any that are wrong; " +
                         "sorting gives the others the shown title and artist, keeps their album, and files them in " +
                         "Artist / Album folders. " +
-                        "Songs not listed stay in Manage Unsorted for a manual look.",
+                        "Songs not listed stay in Manage Library for a manual look.",
                 style = MaterialTheme.typography.bodyMedium
             )
             val sorting = state.sorting

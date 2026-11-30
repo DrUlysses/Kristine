@@ -21,7 +21,7 @@
     <string name="enter_song_name">Enter song name</string>
     <string name="error_connecting">Error connecting</string>
     <string name="manage_file">Manage file?</string>
-    <string name="manage_unsorted">Manage Unsorted</string>
+    <string name="manage_unsorted">Manage Library</string>
     <string name="more">More</string>
     <string name="name">Name</string>
     <string name="next">Next</string>

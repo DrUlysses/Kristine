@@ -16,7 +16,8 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
     }
     val songs = songsRoot.walkTopDown()
         .filter {
-            it.extension in SUPPORTED_EXTENSIONS
+            // "Name.part.mp3" is a download or upload still being written, or left by one that broke off
+            it.extension in SUPPORTED_EXTENSIONS && !it.nameWithoutExtension.endsWith(".part")
         }.mapNotNull { file ->
             // Unreadable or tagless files are skipped, not fatal for the whole scan
             runCatching {
