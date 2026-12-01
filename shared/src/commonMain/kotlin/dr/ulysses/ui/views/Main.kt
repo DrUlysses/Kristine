@@ -508,6 +508,20 @@ fun Main() {
                                         },
                                         onPreviousSong = {
                                             showSong(currentSongIndex - 1)
+                                        },
+                                        // The song is gone: the next one takes its place, as after Save & Next
+                                        onRemoved = {
+                                            if (Player.state.currentSong?.path == currentSong.path) {
+                                                Player.onRemoveFromQueueCommand(currentSong)
+                                            }
+                                            unsortedSongs = unsortedSongs.filter {
+                                                it.path != currentSong.path
+                                            }
+                                            val next = unsortedSongs.getOrNull(currentSongIndex)
+                                            MainViewModel.setSelectedSong(next)
+                                            if (next == null) {
+                                                close()
+                                            }
                                         }
                                     )
                                 } else {

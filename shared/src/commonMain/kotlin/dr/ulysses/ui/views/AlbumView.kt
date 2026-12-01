@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MergeType
 import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,6 +80,9 @@ fun AlbumView(
             }.sorted()
     }
     var isMergingInto by remember(album) {
+        mutableStateOf(false)
+    }
+    var isRenaming by remember(album) {
         mutableStateOf(false)
     }
     var catalog by remember(album) {
@@ -173,6 +177,11 @@ fun AlbumView(
                         isMergingInto = true
                     }.takeIf {
                         otherAlbums.isNotEmpty() && inLibrary.isNotEmpty()
+                    },
+                    onRename = {
+                        isRenaming = true
+                    }.takeIf {
+                        inLibrary.isNotEmpty()
                     }
                 )
             }
@@ -206,6 +215,20 @@ fun AlbumView(
         )
     }
 
+    // Merging and renaming both give the album's songs another album name; the page then shows that album
+    fun retitle(target: String) {
+        NameMerger.mergeInto(
+            songs = inLibrary,
+            album = target
+        )
+        MainViewModel.setCurrentAlbum(
+            AlbumRef(
+                title = target,
+                artist = album.artist
+            )
+        )
+        MainViewModel.setTopBarText(target)
+    }
     if (isMergingInto) {
         MergeIntoDialog(
             album = album,
@@ -215,18 +238,19 @@ fun AlbumView(
             },
             onMerge = { target ->
                 isMergingInto = false
-                NameMerger.mergeInto(
-                    songs = inLibrary,
-                    album = target
-                )
-                // This album is that one now
-                MainViewModel.setCurrentAlbum(
-                    AlbumRef(
-                        title = target,
-                        artist = album.artist
-                    )
-                )
-                MainViewModel.setTopBarText(target)
+                retitle(target)
+            }
+        )
+    }
+    if (isRenaming) {
+        RenameAlbumDialog(
+            album = album,
+            onDismiss = {
+                isRenaming = false
+            },
+            onRename = { name ->
+                isRenaming = false
+                retitle(name)
             }
         )
     }
@@ -254,20 +278,40 @@ private fun AlbumHeader(
     status: String?,
     playable: List<Song>,
     onMergeInto: (() -> Unit)?,
+    onRename: (() -> Unit)?,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(16.dp)
     ) {
-        Cover(
-            key = album,
-            size = 112.dp
+        Box(
+            contentAlignment = Alignment.BottomEnd
         ) {
-            inLibrary.firstOrNull()?.let {
-                MainViewModel.artwork(it.path)
-            } ?: catalog?.let {
-                Catalog.cover(it)
+            Cover(
+                key = album,
+                size = 112.dp
+            ) {
+                inLibrary.firstOrNull()?.let {
+                    MainViewModel.artwork(it.path)
+                } ?: catalog?.let {
+                    Catalog.cover(it)
+                }
+            }
+            if (onRename != null) {
+                FilledTonalIconButton(
+                    onClick = onRename,
+                    enabled = canManageLibrary(),
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Rename album",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
         Column(
@@ -367,27 +411,12 @@ private fun TrackRow(
             else -> null
         },
         trailingContent = {
-            when {
-                song != null && isPlayable -> SongPlayButton(
-                    song = song,
-                    onPlay = {
-                        onPlay(song)
-                    }
-                )
-
-                song != null -> SongDownloadButton(song)
-                track != null && catalog != null -> DownloadButton(
-                    key = SongDownloader.linkKey(
-                        album = catalog,
-                        title = track.title
-                    ),
-                    icon = Icons.Outlined.AddLink,
-                    description = "Add from a YouTube link",
-                    onClick = {
-                        onAddLink(track.title)
-                    }
-                )
-            }
+            TrackAction(
+                row = row,
+                catalog = catalog,
+                onPlay = onPlay,
+                onAddLink = onAddLink
+            )
         },
         modifier = Modifier.clickable(
             enabled = isPlayable,
@@ -396,6 +425,42 @@ private fun TrackRow(
             }
         )
     )
+}
+
+/**
+ * The row's main button: play a song of the library, download a missing one, or add a track from a YouTube link.
+ */
+@Composable
+private fun TrackAction(
+    row: AlbumRow,
+    catalog: CatalogAlbum?,
+    onPlay: (Song) -> Unit,
+    onAddLink: (String) -> Unit,
+) {
+    val song = row.song
+    val track = row.track
+    val isPlayable = song != null && song.state != Song.State.NotDownloaded
+    when {
+        song != null && isPlayable -> SongPlayButton(
+            song = song,
+            onPlay = {
+                onPlay(song)
+            }
+        )
+
+        song != null -> SongDownloadButton(song)
+        track != null && catalog != null -> DownloadButton(
+            key = SongDownloader.linkKey(
+                album = catalog,
+                title = track.title
+            ),
+            icon = Icons.Outlined.AddLink,
+            description = "Add from a YouTube link",
+            onClick = {
+                onAddLink(track.title)
+            }
+        )
+    }
 }
 
 /**
@@ -479,6 +544,67 @@ private fun LinkDialog(
                 }
             ) {
                 Text("Download")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+/**
+ * A new name for [album], written into the tags of its songs.
+ */
+@Composable
+private fun RenameAlbumDialog(
+    album: AlbumRef,
+    onDismiss: () -> Unit,
+    onRename: (String) -> Unit,
+) {
+    var name by remember {
+        mutableStateOf(album.title)
+    }
+    val isChanged = name.isNotBlank() && name.trim() != album.title
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.Edit,
+                contentDescription = null
+            )
+        },
+        title = {
+            Text("Rename album")
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Every song of ${album.title} gets the new name, written into its tags.")
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                    },
+                    label = {
+                        Text("Album")
+                    },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = isChanged,
+                onClick = {
+                    onRename(name.trim())
+                }
+            ) {
+                Text("Rename")
             }
         },
         dismissButton = {

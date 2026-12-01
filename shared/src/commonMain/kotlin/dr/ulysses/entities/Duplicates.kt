@@ -195,7 +195,17 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
         if (recordings.size == 1) {
             listOf(DuplicateGroup(recordings))
         } else {
-            recordings.groupBy(::identity).values.map(::DuplicateGroup)
+            // One song by the catalog, or by identical tags: a version the tags don't tell apart (a remix, a deluxe
+            // edition's take) is shown with the other, for the user to pick
+            groupedBySharedKey(
+                items = recordings,
+                keys = {
+                    listOf(
+                        identity(it),
+                        tagIdentity(it)
+                    )
+                }
+            ).map(::DuplicateGroup)
         }
     }.filter {
         it.songs.size > 1 && it.hasSomethingToResolve(
@@ -293,6 +303,14 @@ private fun identity(recording: Recording): String {
     val title = recording.match?.title ?: recording.best.title
     val album = recording.best.album?.takeUnless(::isPlaceholder).orEmpty()
     return "${key(artist)}|${key(title)}|${key(album)}"
+}
+
+/**
+ * Artist, title and album by the recording's own tags.
+ */
+private fun tagIdentity(recording: Recording): String {
+    val album = recording.best.album?.takeUnless(::isPlaceholder).orEmpty()
+    return "tags:${key(recording.best.artist)}|${key(recording.best.title)}|${key(album)}"
 }
 
 /** [text] reduced for comparing: no noise like track numbers or "(Official Video)", no case or punctuation. */
@@ -426,8 +444,21 @@ private fun completeness(song: Song): Int {
 }
 
 /** Groups of at least two songs sharing a file name or tags, also through a third song. */
-private fun sameNameOrTags(songs: List<Song>): List<List<Song>> {
-    val parent = IntArray(songs.size) {
+private fun sameNameOrTags(songs: List<Song>): List<List<Song>> = groupedBySharedKey(
+    items = songs,
+    keys = ::keys
+).filter {
+    it.size > 1
+}
+
+/**
+ * [items] grouped so that any two sharing one of their [keys] are together, also through a third item.
+ */
+private fun <T> groupedBySharedKey(
+    items: List<T>,
+    keys: (T) -> List<String>,
+): List<List<T>> {
+    val parent = IntArray(items.size) {
         it
     }
 
@@ -440,23 +471,19 @@ private fun sameNameOrTags(songs: List<Song>): List<List<Song>> {
     }
 
     val byKey = HashMap<String, Int>()
-    songs.forEachIndexed { index, song ->
-        keys(song).forEach { key ->
+    items.forEachIndexed { index, item ->
+        keys(item).forEach { key ->
             val other = byKey.getOrPut(key) {
                 index
             }
             parent[root(index)] = root(other)
         }
     }
-    return songs.indices.groupBy(::root)
-        .values
-        .filter {
-            it.size > 1
-        }.map { group ->
-            group.map {
-                songs[it]
-            }
+    return items.indices.groupBy(::root).values.map { group ->
+        group.map {
+            items[it]
         }
+    }
 }
 
 /**

@@ -13,10 +13,13 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dr.ulysses.Logger
 import dr.ulysses.entities.BackgroundTasks
+import dr.ulysses.entities.RunningTask
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 import androidx.media3.ui.R as MediaUiR
 
 /**
@@ -41,11 +44,17 @@ class KeepAliveService : Service() {
             )
         }
         scope.launch {
-            reasons().collect { text ->
-                if (text == null) {
+            reasons().collect { reason ->
+                if (reason == null) {
                     stopSelf()
                 } else {
-                    manager.notify(NOTIFICATION_ID, notification(text))
+                    manager.notify(
+                        NOTIFICATION_ID,
+                        notification(
+                            text = reason.first,
+                            percent = reason.second
+                        )
+                    )
                 }
             }
         }
@@ -75,11 +84,24 @@ class KeepAliveService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(text: String) = NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun notification(
+        text: String,
+        percent: Int? = null,
+    ) = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(MediaUiR.drawable.exo_notification_small_icon)
         .setContentTitle("Kristine")
         .setContentText(text)
-        .setOngoing(true)
+        // The whole line when it doesn't fit, e.g. a download's song, percent and speed
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .apply {
+            if (percent != null) {
+                setProgress(
+                    100,
+                    percent,
+                    false
+                )
+            }
+        }.setOngoing(true)
         .setSilent(true)
         .setContentIntent(
             PendingIntent.getActivity(
@@ -99,23 +121,30 @@ class KeepAliveService : Service() {
         private var current: String? = null
 
         /**
-         * What keeps the app running, like "Connected to 192.168.8.101 · Sync: Downloading 3 of 20"; null for nothing.
+         * What keeps the app running, like "Connected to 192.168.8.101 · Sync: Downloading 3 of 20", with the
+         * percent of a task that tells it; null for nothing.
          */
-        private fun reasons(): Flow<String?> = combine(
+        @OptIn(FlowPreview::class)
+        private fun reasons(): Flow<Pair<String, Int?>?> = combine(
             NetworkManager.currentServer,
             BackgroundTasks.running
         ) { server, tasks ->
-            (listOfNotNull(server?.let {
+            val text = (listOfNotNull(server?.let {
                 "Connected to ${it.first}"
             }) + tasks.map {
                 it.text
             }).joinToString(" · ")
-                .ifEmpty {
-                    null
-                }.also {
-                    current = it
-                }
+            current = text.ifEmpty {
+                null
+            }
+            text.takeIf {
+                it.isNotEmpty()
+            }?.let {
+                it to tasks.firstNotNullOfOrNull(RunningTask::percent)
+            }
         }.distinctUntilChanged()
+            // Android drops a notification's updates beyond a few per second; a download reports many
+            .sample(1.seconds)
 
         /**
          * Starts the service each time a reason comes up; it ends itself when none is left. Called once per process.

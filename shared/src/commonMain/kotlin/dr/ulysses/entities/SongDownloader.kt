@@ -22,12 +22,26 @@ expect val canDownloadSongs: Boolean
 /**
  * Downloads the audio of the first YouTube result for [query] into the music folder, named [fileName] plus the
  * format's extension, and returns the new file's path. Fails, never touching the music folder's files, when a file
- * of that name exists there in any format.
+ * of that name exists there in any format. [onProgress] gets yt-dlp's progress lines as they come.
  */
 expect suspend fun downloadAudio(
     query: String,
     fileName: String,
+    onProgress: (String) -> Unit = {},
 ): String
+
+/**
+ * The percent and speed of a yt-dlp progress line like "[download]  45.3% of 3.45MiB at 1.23MiB/s ETA 00:02", or
+ * null for any other line.
+ */
+internal fun downloadProgressOf(line: String): Pair<Int, String?>? {
+    val match = DOWNLOAD_PROGRESS.find(line) ?: return null
+    return match.groupValues[1].toDouble().toInt() to match.groupValues[2].ifEmpty {
+        null
+    }
+}
+
+private val DOWNLOAD_PROGRESS = Regex("""\[download]\s+(\d+(?:\.\d+)?)%(?:.*?\bat\s+(\S+/s))?""")
 
 /**
  * A video of a YouTube link: its page, and its name, "Channel - Title".
@@ -58,6 +72,65 @@ object SongDownloader {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val localStatus = MutableStateFlow(emptyMap<String, Status>())
+
+    /**
+     * The download running on this device: the song, which of how many (a playlist's), and how far it is.
+     */
+    data class Progress(
+        val name: String,
+        val number: Int = 1,
+        val total: Int = 1,
+        val percent: Int? = null,
+        val speed: String? = null,
+    ) {
+        // "2 of 10 · Song name · 45% · 1.2MiB/s"
+        val text = listOfNotNull(
+            "$number of $total".takeIf {
+                total > 1
+            },
+            name,
+            percent?.let {
+                "$it%"
+            },
+            speed
+        ).joinToString(" · ")
+    }
+
+    /**
+     * The latest download started on this device, null while none runs; a server's downloads aren't in it.
+     */
+    val progress: StateFlow<Progress?>
+        field = MutableStateFlow<Progress?>(null)
+
+    /**
+     * Runs [download] as [start] in [progress], with yt-dlp's progress lines filling in percent and speed.
+     */
+    private suspend fun <T> tracked(
+        start: Progress,
+        download: suspend (onProgress: (String) -> Unit) -> T,
+    ): T {
+        progress.value = start
+        try {
+            return download { line ->
+                downloadProgressOf(line)?.let { (percent, speed) ->
+                    progress.update {
+                        it?.copy(
+                            percent = percent,
+                            speed = speed ?: it.speed
+                        )
+                    }
+                }
+            }
+        } finally {
+            // Another download may have started meanwhile; it keeps the place
+            progress.compareAndSet(
+                expect = progress.value?.takeIf {
+                    it.name == start.name && it.number == start.number
+                },
+                update = null
+            )
+        }
+    }
 
     /**
      * By the path of the song, or by [linkKey] for a download from a link; what isn't listed never ran or succeeded.
@@ -96,14 +169,22 @@ object SongDownloader {
                 } else {
                     "${MetadataSearch.clean(song.artist)} $title"
                 }
-                val path = downloadAudio(
-                    query = "ytsearch1:$query",
-                    // The old file's name, so a later scan recognizes the file; it often says more than a title like "3"
-                    fileName = song.fileName.replace(
-                        regex = UNSAFE_IN_FILE_NAME,
-                        replacement = "_"
+                val path = tracked(
+                    start = Progress(
+                        name = song.title
                     )
-                )
+                ) { onProgress ->
+                    downloadAudio(
+                        query = "ytsearch1:$query",
+                        // The old file's name, so a later scan recognizes the file; it often says more than a title
+                        // like "3"
+                        fileName = song.fileName.replace(
+                            regex = UNSAFE_IN_FILE_NAME,
+                            replacement = "_"
+                        ),
+                        onProgress = onProgress
+                    )
+                }
                 SongRepository.relink(
                     oldPath = song.path,
                     newPath = path
@@ -180,13 +261,20 @@ object SongDownloader {
         }
         scope.launch {
             val result = runCatching {
-                val path = downloadAudio(
-                    query = link.trim(),
-                    fileName = "$artist - $title".replace(
-                        regex = UNSAFE_IN_FILE_NAME,
-                        replacement = "_"
+                val path = tracked(
+                    start = Progress(
+                        name = title
                     )
-                )
+                ) { onProgress ->
+                    downloadAudio(
+                        query = link.trim(),
+                        fileName = "$artist - $title".replace(
+                            regex = UNSAFE_IN_FILE_NAME,
+                            replacement = "_"
+                        ),
+                        onProgress = onProgress
+                    )
+                }
                 val song = inLibrarySpelling(
                     song = Song(
                         path = path,
@@ -254,10 +342,19 @@ object SongDownloader {
                     )
                     // YouTube refuses a download now and then (403); the second try usually gets it
                     retryOnce {
-                        downloadAudio(
-                            query = video.url,
-                            fileName = name
-                        )
+                        tracked(
+                            start = Progress(
+                                name = name,
+                                number = videos.indexOf(video) + 1,
+                                total = videos.size
+                            )
+                        ) { onProgress ->
+                            downloadAudio(
+                                query = video.url,
+                                fileName = name,
+                                onProgress = onProgress
+                            )
+                        }
                     }
                         // Removed or private, or a song the library has already
                         .onFailure {

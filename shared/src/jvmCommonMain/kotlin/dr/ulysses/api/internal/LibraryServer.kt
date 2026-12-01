@@ -32,6 +32,16 @@ internal fun Route.libraryApi() {
     serve(LibraryRoutes.SONGS_SEARCH) { query: String ->
         SongRepository.search(query).withoutArtwork()
     }
+    serve(LibraryRoutes.SONG_REMOVE) { request: RemoveRequest ->
+        // Only a song of this library, which the request names by its path here
+        val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
+            "Not in the library"
+        }
+        SongRepository.remove(
+            song = stored,
+            deleteFile = request.deleteFile
+        )
+    }
     serve(LibraryRoutes.SONG_SAVE) { request: SaveRequest ->
         val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
             "Not in the library"

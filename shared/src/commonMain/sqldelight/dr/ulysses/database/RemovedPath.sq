@@ -1,0 +1,10 @@
+-- Files the user removed from the library but kept on the disk: scans don't add them again
+CREATE TABLE IF NOT EXISTS removed_path(
+    path TEXT NOT NULL PRIMARY KEY
+);
+
+selectAll:
+SELECT path FROM removed_path;
+
+insert:
+INSERT OR IGNORE INTO removed_path(path) VALUES(?);

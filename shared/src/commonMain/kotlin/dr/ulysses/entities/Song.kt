@@ -83,10 +83,14 @@ object SongRepository : KoinComponent {
      *   created it (Downloaded, in no playlist); otherwise both stay for the user to resolve.
      * - no unique match: it becomes [Song.State.NotDownloaded]
      * - its file is back: NotDownloaded becomes Downloaded
-     * New files are added.
+     * New files are added, except the ones the user removed from the library.
      */
-    suspend fun syncWithScan(scanned: List<Song>) = sharedDatabase { db ->
+    suspend fun syncWithScan(found: List<Song>) = sharedDatabase { db ->
         val songs = db.songQueries
+        val removed = db.removedPathQueries.selectAll().awaitAsList().toHashSet()
+        val scanned = found.filter {
+            it.path !in removed
+        }
         songs.transaction {
             val stored = songs.selectPathStates().awaitAsList().associate {
                 it.path to Song.State.fromString(it.state)
@@ -152,6 +156,40 @@ object SongRepository : KoinComponent {
                 songs.insertOrIgnore(it)
             }
         }
+    }
+
+    /**
+     * Takes [song] out of the library: with [deleteFile] its file too, else the file stays and scans skip it.
+     * Its playlists lose it. False when the file can't be deleted; nothing changes then.
+     */
+    suspend fun remove(
+        song: Song,
+        deleteFile: Boolean,
+    ): Boolean {
+        if (isRemote) {
+            return LibraryClient.removeSong(
+                RemoveRequest(
+                    song = song,
+                    deleteFile = deleteFile
+                )
+            )
+        }
+        if (deleteFile) {
+            allowChanges(listOf(song.path))
+            // A file already gone is fine: only its entry is left to remove
+            if (fileExists(song.path) && !deleteSongFile(song.path)) {
+                return false
+            }
+        }
+        sharedDatabase { db ->
+            db.songQueries.transaction {
+                if (!deleteFile) {
+                    db.removedPathQueries.insert(song.path)
+                }
+                db.songQueries.deleteByPath(song.path)
+            }
+        }
+        return true
     }
 
     /** Points the entry at [oldPath] to the new file at [newPath], e.g. after downloading it. */

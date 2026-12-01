@@ -27,6 +27,7 @@ import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
+import dr.ulysses.ui.elements.RemoveSongButton
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.currentCoroutineContext
@@ -44,6 +45,7 @@ fun ManageUnsortedSong(
     onSave: (Song) -> Unit,
     onNextSong: () -> Unit,
     onPreviousSong: () -> Unit,
+    onRemoved: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var searching by remember {
@@ -168,6 +170,7 @@ fun ManageUnsortedSong(
                     onPickFile = {
                         songPicker.launch()
                     },
+                    onRemoved = onRemoved,
                     modifier = modifier,
                 )
             }
@@ -245,6 +248,7 @@ private fun SongCard(
     onSongEdited: (Song) -> Unit,
     onPickArtwork: () -> Unit,
     onPickFile: () -> Unit,
+    onRemoved: () -> Unit,
     modifier: Modifier,
 ) {
     ElevatedCard(
@@ -334,6 +338,10 @@ private fun SongCard(
                                 contentDescription = "Choose another file"
                             )
                         }
+                        RemoveSongButton(
+                            song = song,
+                            onRemoved = onRemoved
+                        )
                     }
                 }
             }
