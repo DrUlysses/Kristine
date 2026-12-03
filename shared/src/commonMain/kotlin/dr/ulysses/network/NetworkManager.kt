@@ -15,6 +15,8 @@ import kotlin.time.TimeSource
 
 private val DRIFT_CHECK_INTERVAL = 2.seconds
 
+private val BUSY_RETRY_INTERVAL = 2.seconds
+
 // Over this the answer's timing is too uncertain to correct by
 private const val MAX_ROUND_TRIP_MS = 200L
 
@@ -104,6 +106,12 @@ object NetworkManager {
      */
     val playOn: StateFlow<PlayOn>
         field = MutableStateFlow(PlayOn.Server)
+
+    /**
+     * Whether the server is scanning its library, so library calls wait for it.
+     */
+    val serverBusy: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     private val isMpd get() = serverType.value == ServerType.Mpd
 
@@ -371,16 +379,29 @@ object NetworkManager {
     internal suspend fun callLibrary(
         route: String,
         body: String,
-    ): String = if (isMpd) {
-        mpd.answer(
-            route = route,
-            body = body
-        )
-    } else {
-        client.callLibrary(
-            route = route,
-            body = body
-        )
+    ): String {
+        if (isMpd) {
+            return mpd.answer(
+                route = route,
+                body = body
+            )
+        }
+        // A busy server is asked again until it answers; the screens keep loading meanwhile
+        try {
+            while (true) {
+                try {
+                    return client.callLibrary(
+                        route = route,
+                        body = body
+                    )
+                } catch (_: ServerBusyException) {
+                    serverBusy.value = true
+                    delay(BUSY_RETRY_INTERVAL)
+                }
+            }
+        } finally {
+            serverBusy.value = false
+        }
     }
 
     // MPD runs no long library tasks; its screens are disabled

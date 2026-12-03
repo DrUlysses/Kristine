@@ -80,7 +80,7 @@ internal fun Route.libraryApi() {
         }
     }
     serve(LibraryRoutes.SCAN) { _: Unit ->
-        refreshSongs()
+        LibraryScan.run()
         Unit
     }
 
@@ -266,6 +266,10 @@ private inline fun <reified B, reified T> Route.serve(
     path: String,
     crossinline handle: suspend (B) -> T,
 ) = post(path) {
+    // A scan takes minutes: the client hears so at once and asks again, instead of timing out
+    if (LibraryScan.isRunning) {
+        return@post call.respond(HttpStatusCode.ServiceUnavailable)
+    }
     val result = handle(Json.decodeFromString<B>(call.receiveText()))
     call.respondText(
         text = Json.encodeToString(result),

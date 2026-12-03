@@ -10,9 +10,7 @@ import dr.ulysses.database.SharedDatabase
 import dr.ulysses.database.SongQueries
 import dr.ulysses.entities.base.Searchable
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.koin.core.component.KoinComponent
@@ -532,6 +530,37 @@ object SongRepository : KoinComponent {
     private fun isLocalFile(path: String) = path.startsWith("file:") || path.startsWith("/")
 }
 
+/**
+ * Scans of the music folder: while one runs, a server answers library calls as busy instead of keeping its clients
+ * waiting.
+ */
+object LibraryScan {
+    // A count, so that one scan ending doesn't clear another's
+    private val running = MutableStateFlow(0)
+
+    val isRunning: Boolean
+        get() = running.value > 0
+
+    /**
+     * Scans the music folder for new files; see [refreshSongs].
+     */
+    suspend fun run(): List<Song> {
+        running.update {
+            it + 1
+        }
+        return try {
+            refreshSongs()
+        } finally {
+            running.update {
+                it - 1
+            }
+        }
+    }
+}
+
+/**
+ * Scans the music folder for new files; called through [LibraryScan.run], so the server knows it's busy.
+ */
 expect suspend fun refreshSongs(): List<Song>
 expect fun fileExists(path: String): Boolean
 

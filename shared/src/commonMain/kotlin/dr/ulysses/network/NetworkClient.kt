@@ -12,7 +12,7 @@ import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import io.ktor.http.content.OutgoingContent
+import io.ktor.http.content.*
 import io.ktor.serialization.kotlinx.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
@@ -264,6 +264,9 @@ class NetworkClient {
             contentType(ContentType.Application.Json)
             setBody(body)
         }
+        if (response.status == HttpStatusCode.ServiceUnavailable) {
+            throw ServerBusyException()
+        }
         check(response.status.isSuccess()) {
             "$route: ${response.status} ${response.bodyAsText()}"
         }
@@ -372,3 +375,8 @@ class NetworkClient {
         val SERVER_TIMEOUT = 15.seconds
     }
 }
+
+/**
+ * The server is scanning its library and answers no library calls until it's done.
+ */
+class ServerBusyException : Exception("The server is busy scanning its library")
