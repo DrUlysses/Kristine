@@ -1,6 +1,7 @@
 package dr.ulysses.entities
 
 import dr.ulysses.Logger
+import dr.ulysses.api.external.MetadataSearch
 
 /**
  * Turns each playlist file (.m3u, .m3u8) in [root] into a playlist of this library, named like the file, then
@@ -92,15 +93,24 @@ internal fun playlistEntries(
 
             line.isEmpty() || line.startsWith("#") -> null
             else -> {
-                val name = info.orEmpty()
+                val path = resolvedPath(
+                    folder = folder,
+                    entry = line
+                )
+                val segments = path.split('/')
+                // Without "#EXTINF" the path names the song: "Artist - Title.mp3", else "Artist/Album/Title.mp3"
+                val name = info ?: MetadataSearch.clean(segments.last().substringBeforeLast('.')).let {
+                    if (" - " in it) {
+                        it
+                    } else {
+                        "${segments.getOrNull(segments.size - 3).orEmpty()} - $it"
+                    }
+                }
                 info = null
                 Song(
-                    path = resolvedPath(
-                        folder = folder,
-                        entry = line
-                    ),
+                    path = path,
                     title = name.substringAfter(" - ").ifEmpty {
-                        line.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
+                        segments.last().substringBeforeLast('.')
                     },
                     artist = name.substringBefore(
                         delimiter = " - ",
