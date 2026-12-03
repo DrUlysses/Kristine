@@ -69,9 +69,6 @@ fun ArtistsList(
                             MainViewModel.artwork(bySong.first().path)
                         }
                     },
-                    headlineContent = {
-                        Text(artist)
-                    },
                     supportingContent = {
                         Text(
                             "${
@@ -86,7 +83,9 @@ fun ArtistsList(
                     modifier = Modifier.clickable {
                         onArtistClicked(artist)
                     }
-                )
+                ) {
+                    Text(artist)
+                }
             }
         }
         ListScrollbar(

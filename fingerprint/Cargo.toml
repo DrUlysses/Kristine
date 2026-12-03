@@ -10,7 +10,7 @@ crate-type = ["lib", "cdylib"]
 path = "src/commonMain/rust/lib.rs"
 
 [dependencies]
-base64 = "0.22"
+base64 = "0.23"
 rusty-chromaprint = "0.3"
 # The formats of SUPPORTED_EXTENSIONS that Symphonia decodes; WMA and Opus have no decoder
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac"] }

@@ -238,11 +238,6 @@ private fun PlanContent(plan: OrganizePlan) {
                         }
                     ) { move ->
                         ListItem(
-                            headlineContent = {
-                                Text(
-                                    move.target.substringAfter(plan.root).trimStart('/')
-                                )
-                            },
                             supportingContent = {
                                 Text(
                                     text = "From ${move.song.path.removePrefix("file://").substringBeforeLast('/')}",
@@ -259,7 +254,11 @@ private fun PlanContent(plan: OrganizePlan) {
                             colors = ListItemDefaults.colors(
                                 containerColor = Color.Transparent
                             )
-                        )
+                        ) {
+                            Text(
+                                move.target.substringAfter(plan.root).trimStart('/')
+                            )
+                        }
                     }
                     items(
                         items = plan.skipped,
@@ -268,9 +267,6 @@ private fun PlanContent(plan: OrganizePlan) {
                         }
                     ) { (song, reason) ->
                         ListItem(
-                            headlineContent = {
-                                Text(song.path.substringAfterLast('/'))
-                            },
                             supportingContent = {
                                 Text(
                                     text = "Stays where it is: $reason",
@@ -287,7 +283,9 @@ private fun PlanContent(plan: OrganizePlan) {
                             colors = ListItemDefaults.colors(
                                 containerColor = Color.Transparent
                             )
-                        )
+                        ) {
+                            Text(song.path.substringAfterLast('/'))
+                        }
                     }
                 }
                 ListScrollbar(

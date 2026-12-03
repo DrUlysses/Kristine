@@ -27,7 +27,7 @@ actual suspend fun moveSongFile(
     // Tidying up must not turn a done move into a failed one: the entry has to follow the file
     val root = songsRoot()
     if (moved && root != null) {
-        runCatching {
+        val _ = runCatching {
             removeEmptyFolders(
                 from = source.parent,
                 root = root

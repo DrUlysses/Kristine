@@ -69,12 +69,12 @@ internal class TlsFront(
                 ).use { backend ->
                     // Blocking copies; whichever side closes first closes both, which ends the other copy
                     val toBackend = launch {
-                        runCatching {
+                        val _ = runCatching {
                             client.getInputStream().copyTo(backend.getOutputStream())
                         }
                         backend.close()
                     }
-                    runCatching {
+                    val _ = runCatching {
                         backend.getInputStream().copyTo(client.getOutputStream())
                     }
                     client.close()

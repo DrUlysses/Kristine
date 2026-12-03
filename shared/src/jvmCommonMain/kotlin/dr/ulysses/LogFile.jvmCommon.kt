@@ -40,7 +40,7 @@ private class FileLogWriter(private val file: Path) : LogWriter() {
             }
         }
         // A failing log write must never break what was being logged
-        runCatching {
+        val _ = runCatching {
             synchronized(lock) {
                 SystemFileSystem.sink(
                     path = file,

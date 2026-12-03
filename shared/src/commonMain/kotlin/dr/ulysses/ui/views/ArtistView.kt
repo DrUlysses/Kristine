@@ -130,9 +130,6 @@ fun ArtistView(
                                 null
                             }
                         },
-                        headlineContent = {
-                            Text("Songs without an album")
-                        },
                         supportingContent = {
                             Text(songs(withoutAlbum.size))
                         },
@@ -148,7 +145,9 @@ fun ArtistView(
                                 )
                             }
                         }
-                    )
+                    ) {
+                        Text("Songs without an album")
+                    }
                 }
             }
             section("Not in library")
@@ -179,14 +178,6 @@ fun ArtistView(
                             Catalog.cover(release)
                         }
                     },
-                    headlineContent = {
-                        Text(
-                            text = release.title,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
                     supportingContent = {
                         Text(
                             listOfNotNull(
@@ -209,7 +200,14 @@ fun ArtistView(
                             )
                         )
                     }
-                )
+                ) {
+                    Text(
+                        text = release.title,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
         ListScrollbar(
@@ -259,13 +257,6 @@ private fun LibraryAlbumRow(
                 MainViewModel.artwork(inLibrary.first().path)
             }
         },
-        headlineContent = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
         supportingContent = {
             Text(
                 listOfNotNull(
@@ -301,7 +292,13 @@ private fun LibraryAlbumRow(
                 )
             )
         }
-    )
+    ) {
+        Text(
+            text = title,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 private fun LazyListScope.section(title: String) = item {

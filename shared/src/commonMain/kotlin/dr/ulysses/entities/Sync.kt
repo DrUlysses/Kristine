@@ -190,8 +190,8 @@ object Sync {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val mutableState = MutableStateFlow(State())
-    val state: StateFlow<State> = mutableState
+    val state: StateFlow<State>
+        field = MutableStateFlow(State())
     private val writing = Mutex()
 
     // The files being downloaded: two songs may aim at one, and written together both would pass its check
@@ -199,19 +199,19 @@ object Sync {
     private var job: Job? = null
     private const val PARALLEL_COPIES = 3
 
-    fun setDirection(direction: Direction) = mutableState.update {
+    fun setDirection(direction: Direction) = state.update {
         it.copy(
             direction = direction
         )
     }
 
-    fun setCopySongs(copy: Boolean) = mutableState.update {
+    fun setCopySongs(copy: Boolean) = state.update {
         it.copy(
             copySongs = copy
         )
     }
 
-    fun setSortSongs(sort: Boolean) = mutableState.update {
+    fun setSortSongs(sort: Boolean) = state.update {
         it.copy(
             sortSongs = sort
         )
@@ -235,7 +235,7 @@ object Sync {
      */
     fun reset() {
         job?.cancel()
-        mutableState.update {
+        state.update {
             State(
                 direction = it.direction,
                 copySongs = it.copySongs,
@@ -256,7 +256,7 @@ object Sync {
         strategies: Map<String, PlaylistStrategy>,
         copyPlaylists: Set<String>,
     ) {
-        val current = mutableState.value
+        val current = state.value
         if (!begin("Preparing")) {
             return
         }
@@ -351,7 +351,7 @@ object Sync {
             }.getOrElse {
                 "Sync stopped: ${it.message}"
             }
-            mutableState.update {
+            state.update {
                 it.copy(
                     result = result
                 )
@@ -363,7 +363,7 @@ object Sync {
                 )
                 compareNow()
             } else {
-                mutableState.update {
+                state.update {
                     it.copy(
                         step = null,
                         isCompared = false
@@ -378,7 +378,7 @@ object Sync {
      */
     private fun begin(step: String): Boolean {
         var began = false
-        mutableState.update {
+        state.update {
             began = it.step == null
             if (began) {
                 it.copy(
@@ -479,7 +479,7 @@ object Sync {
             }
             val playlists = comparePlaylists(own)
             currentCoroutineContext().ensureActive()
-            mutableState.update {
+            state.update {
                 it.copy(
                     step = null,
                     sortHere = sortHere,
@@ -496,7 +496,7 @@ object Sync {
             Logger.e(it) {
                 "Comparing with the server failed"
             }
-            mutableState.update { state ->
+            state.update { state ->
                 state.copy(
                     step = null,
                     isCompared = false,
@@ -677,7 +677,7 @@ object Sync {
     private fun progress(
         step: String,
         total: Int,
-    ) = mutableState.update {
+    ) = state.update {
         it.copy(
             step = step,
             done = 0,
@@ -685,7 +685,7 @@ object Sync {
         )
     }
 
-    private fun progressDone(done: Int) = mutableState.update {
+    private fun progressDone(done: Int) = state.update {
         it.copy(
             done = done
         )

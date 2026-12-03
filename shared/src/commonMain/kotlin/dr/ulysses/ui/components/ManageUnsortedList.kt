@@ -6,7 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.outlined.MergeType
+import androidx.compose.material.icons.automirrored.outlined.MergeType
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,7 +60,7 @@ fun ManageUnsortedList(
             )
             ToolChip(
                 label = MERGE_NAMES,
-                icon = Icons.Outlined.MergeType,
+                icon = Icons.AutoMirrored.Outlined.MergeType,
                 onClick = onMergeNamesClick
             )
             OrganizeFoldersChip()

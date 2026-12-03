@@ -205,9 +205,6 @@ private fun SettingRow(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = {
-            Text(label(key))
-        },
         supportingContent = {
             Text(
                 text = when {
@@ -223,7 +220,9 @@ private fun SettingRow(
         modifier = Modifier.clickable(
             onClick = onClick
         )
-    )
+    ) {
+        Text(label(key))
+    }
 }
 
 @Composable
@@ -281,13 +280,16 @@ private fun SettingDialog(
                         text = "$delayMs ms",
                         style = MaterialTheme.typography.titleMedium
                     )
+                    val slider = rememberSliderState(
+                        trackRange = -MAX_AMPLIFY_DELAY_MS..MAX_AMPLIFY_DELAY_MS
+                    )
+                    slider.value = delayMs.toFloat()
                     Slider(
-                        value = delayMs.toFloat(),
+                        state = slider,
                         onValueChange = {
                             // Steps of 10 ms: finer than that can't be heard
                             text = ((it / 10).roundToInt() * 10).toString()
-                        },
-                        valueRange = -MAX_AMPLIFY_DELAY_MS..MAX_AMPLIFY_DELAY_MS
+                        }
                     )
                 } else {
                     OutlinedTextField(

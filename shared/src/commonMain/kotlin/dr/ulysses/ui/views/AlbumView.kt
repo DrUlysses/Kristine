@@ -382,18 +382,6 @@ private fun TrackRow(
                 modifier = Modifier.width(24.dp)
             )
         },
-        headlineContent = {
-            Text(
-                text = song?.title ?: track?.title.orEmpty(),
-                color = if (isPlayable) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    dimmed
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
         supportingContent = when {
             song == null -> {
                 {
@@ -424,7 +412,18 @@ private fun TrackRow(
                 song?.let(onPlay)
             }
         )
-    )
+    ) {
+        Text(
+            text = song?.title ?: track?.title.orEmpty(),
+            color = if (isPlayable) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                dimmed
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 /**

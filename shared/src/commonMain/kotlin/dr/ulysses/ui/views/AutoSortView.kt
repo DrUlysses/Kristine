@@ -117,13 +117,6 @@ fun AutoSortView() {
                                 overflow = TextOverflow.Ellipsis
                             )
                         },
-                        headlineContent = {
-                            Text(
-                                text = match.title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
                         supportingContent = {
                             Text(
                                 text = listOfNotNull(
@@ -151,7 +144,13 @@ fun AutoSortView() {
                                 }
                             }
                         )
-                    )
+                    ) {
+                        Text(
+                            text = match.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
             ListScrollbar(
