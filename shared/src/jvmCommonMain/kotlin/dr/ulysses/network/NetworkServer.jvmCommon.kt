@@ -5,6 +5,7 @@ import dr.ulysses.SUPPORTED_EXTENSIONS
 import dr.ulysses.api.internal.libraryApi
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
+import dr.ulysses.ui.views.getCurrentPositionMs
 import io.ktor.http.*
 import io.ktor.network.selector.*
 import io.ktor.network.sockets.*
@@ -322,6 +323,23 @@ actual class NetworkServer {
                 session = session,
                 enabled = command.enabled
             )
+
+            // Read where the player lives; the answer goes out right away, so its delay stays in the round trip
+            is PositionCommand -> {
+                val positionMs = withContext(Dispatchers.Main) {
+                    getCurrentPositionMs()
+                }
+                session.send(
+                    Frame.Text(
+                        Json.encodeToString<PlayerUpdate>(
+                            PositionUpdate(
+                                sentAtMs = command.sentAtMs,
+                                positionMs = positionMs
+                            )
+                        )
+                    )
+                )
+            }
         }
     }
 
@@ -346,6 +364,9 @@ actual class NetworkServer {
                     it.path
                 }
             }
+
+            // Only sent to the client that asked
+            is PositionUpdate -> Unit
         }
         val clients = sessions.value
         if (clients.isEmpty()) {

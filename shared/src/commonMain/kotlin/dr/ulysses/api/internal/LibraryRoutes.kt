@@ -15,6 +15,7 @@ internal object LibraryRoutes {
     const val SONG_BY_PATH = "/api/songs/by-path"
     const val SONGS_SEARCH = "/api/songs/search"
     const val SONG_SAVE = "/api/songs/save"
+    const val SONG_REMOVE = "/api/songs/remove"
     const val FINGERPRINT = "/api/songs/fingerprint"
     const val SAME_SOUND = "/api/songs/same-sound"
     const val RAW_FINGERPRINT = "/api/songs/raw-fingerprint"
@@ -53,6 +54,15 @@ internal data class PlaylistSaveRequest(
 internal data class SaveRequest(
     val song: Song,
     val sort: Boolean,
+)
+
+/**
+ * Takes [song] out of the library, with its file when [deleteFile].
+ */
+@Serializable
+internal data class RemoveRequest(
+    val song: Song,
+    val deleteFile: Boolean,
 )
 
 /**

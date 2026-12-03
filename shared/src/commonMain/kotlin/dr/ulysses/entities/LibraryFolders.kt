@@ -6,6 +6,7 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * The folder sorted songs are filed in; null where song files can't be moved (the browser).
@@ -45,6 +46,25 @@ expect suspend fun writeSongFile(
 expect fun readSongFile(path: String): SongContent?
 
 /**
+ * The playlist files (.m3u, .m3u8) in the folder [root] and below; empty in the browser.
+ */
+internal expect suspend fun playlistFiles(root: String): List<String>
+
+/**
+ * The text of the file at [path], a plain file path; null when it can't be read, and in the browser.
+ */
+internal expect suspend fun readTextFile(path: String): String?
+
+/**
+ * The folders in [root] holding no file, also through empty folders inside, without [root] itself; deleted first when
+ * [delete]. Returns how many there are, or were deleted; a folder that can't be deleted isn't counted then.
+ */
+internal expect suspend fun emptyFolders(
+    root: String,
+    delete: Boolean,
+): Int
+
+/**
  * A sorted song whose file goes to [target], in the same path form as the song's own path.
  */
 @Serializable
@@ -54,14 +74,20 @@ data class Move(
 )
 
 /**
- * What organizing would do: the moves into [root], and the songs it leaves where they are, with why.
+ * What organizing would do: the moves into [root], and the songs it leaves where they are, with why; the playlist
+ * files it imports as playlists, and how many empty folders it deletes.
  */
 @Serializable
 data class OrganizePlan(
     val root: String,
     val moves: List<Move>,
     val skipped: List<Pair<Song, String>>,
-)
+    val playlistFiles: List<String> = emptyList(),
+    val emptyFolders: Int = 0,
+) {
+    @Transient
+    val hasWork = moves.isNotEmpty() || playlistFiles.isNotEmpty() || emptyFolders > 0
+}
 
 /**
  * Sorted songs not yet at <music folder>/<Artist>/<Album>/<Title>.<ext> (without the album folder when the album
@@ -99,6 +125,11 @@ suspend fun planOrganize(): OrganizePlan? {
     }
     return OrganizePlan(
         root = root,
+        playlistFiles = playlistFiles(root),
+        emptyFolders = emptyFolders(
+            root = root,
+            delete = false
+        ),
         moves = free,
         // Where names ignore letter case (Android, Windows, macOS), a target differing only in case is the song's own
         // file: it's in place, and renaming it would leave the folder as it is but the entry pointing elsewhere
@@ -118,18 +149,31 @@ suspend fun planOrganize(): OrganizePlan? {
 }
 
 /**
- * Moves the files and their entries; returns the moves that failed, whose files and entries stay as they were.
+ * Imports the playlist files of the music folder as playlists, moves the files and their entries, then deletes the
+ * empty folders; returns the moves that failed, whose files and entries stay as they were.
  */
 suspend fun organize(moves: List<Move>): List<Move> {
     if (isRemote) {
         return LibraryClient.organize(moves)
     }
+    val root = musicFolder()
+    // Before the moves: the files name the songs by the paths they have now, and playlists follow the moves
+    root?.let {
+        importPlaylistFiles(it)
+    }
     allowChanges(moves.map {
         it.song.path
     })
-    return moves.filterNot {
+    val failed = moves.filterNot {
         moveHere(it)
     }
+    root?.let {
+        emptyFolders(
+            root = it,
+            delete = true
+        )
+    }
+    return failed
 }
 
 /**

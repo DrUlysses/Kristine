@@ -25,6 +25,8 @@ data class RunningTask(
     val screen: TaskScreen,
     val done: Int = 0,
     val total: Int = 0,
+    // How far the current step is, 0 to 100, where it's known: a download's song
+    val percent: Int? = null,
 ) {
     val text
         get() = if (total > 0) {
@@ -118,9 +120,10 @@ object BackgroundTasks {
         },
         combine(
             SongDownloader.status,
+            SongDownloader.progress,
             DuplicateSearch.state,
             Maintenance.running
-        ) { downloads, duplicates, maintenance ->
+        ) { downloads, progress, duplicates, maintenance ->
             // A playlist is one download of many songs
             val downloading = downloads.count {
                 it.value == SongDownloader.Status.Running
@@ -132,8 +135,12 @@ object BackgroundTasks {
             )
             listOfNotNull(
                 RunningTask(
-                    name = "Downloading ($label)",
-                    screen = TaskScreen.Unsorted
+                    // The song on this device and how far it is, else how many run (e.g. on a server)
+                    name = progress?.let {
+                        "Downloading ${it.text}"
+                    } ?: "Downloading ($label)",
+                    screen = TaskScreen.Unsorted,
+                    percent = progress?.percent
                 ).takeIf {
                     downloading > 0
                 },

@@ -11,6 +11,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+private val DRIFT_CHECK_INTERVAL = 2.seconds
+
+// Over this the answer's timing is too uncertain to correct by
+private const val MAX_ROUND_TRIP_MS = 200L
 
 data class ServerInfo(
     val port: Int,
@@ -18,6 +24,27 @@ data class ServerInfo(
     /** SHA-256 of this server's certificate, which clients pin; null where this device runs no server. */
     val fingerprint: String? = null,
 )
+
+/**
+ * Where the connected server's songs play.
+ */
+enum class PlayOn(
+    val label: String,
+) {
+    Server(
+        label = "Server"
+    ),
+    Here(
+        label = "This device"
+    ),
+
+    /**
+     * On the server and on this device at once.
+     */
+    Amplify(
+        label = "Amplify"
+    ),
+}
 
 /**
  * Owns this device's server, and its client connection to another device.
@@ -73,10 +100,10 @@ object NetworkManager {
         field = MutableStateFlow<CertificateChange?>(null)
 
     /**
-     * Whether this device plays the server's songs too, instead of only controlling the server.
+     * Where the server's songs play: there, on this device instead, or on both.
      */
-    val playHere: StateFlow<Boolean>
-        field = MutableStateFlow(false)
+    val playOn: StateFlow<PlayOn>
+        field = MutableStateFlow(PlayOn.Server)
 
     private val isMpd get() = serverType.value == ServerType.Mpd
 
@@ -86,6 +113,13 @@ object NetworkManager {
 
     private var lastWindow: QueueWindowUpdate? = null
     private var followJob: Job? = null
+    private var driftJob: Job? = null
+
+    // This device's own clock for timing round trips to the server
+    private val clockStart = TimeSource.Monotonic.markNow()
+
+    @Volatile
+    private var amplifyDelayMs = 0L
     private val songCache = SongCache()
 
     fun start() {
@@ -187,16 +221,18 @@ object NetworkManager {
                     is QueueWindowUpdate -> {
                         lastWindow = update
                         Player.onRemoteWindow(update)
-                        if (playHere.value) {
+                        if (playOn.value != PlayOn.Server) {
                             follow(update)
                         }
                     }
+
+                    is PositionUpdate -> correctDrift(update)
                 }
             },
             onConnectionChanged = { connected ->
                 isConnected.value = connected
                 if (connected) {
-                    if (playHere.value) {
+                    if (playOn.value == PlayOn.Here) {
                         send(PlayHereCommand(true))
                     }
                     // In the background, so Connections can show what a sync would do
@@ -369,11 +405,12 @@ object NetworkManager {
         Player.setRemote(false)
     }
 
-    fun setPlayHere(enabled: Boolean) {
-        playHere.value = enabled
-        // The server goes silent, so the song moves here; it gets its sound back when this device leaves
-        send(PlayHereCommand(enabled))
-        if (enabled) {
+    fun setPlayOn(target: PlayOn) {
+        playOn.value = target
+        // Only here, the server goes silent and the song moves here; it gets its sound back when this device leaves
+        send(PlayHereCommand(target == PlayOn.Here))
+        watchDrift()
+        if (target != PlayOn.Server) {
             lastWindow?.let(::follow)
         } else {
             followJob?.cancel()
@@ -383,6 +420,37 @@ object NetworkManager {
             )
         }
     }
+
+    // While amplifying, asks the server for its exact position now and then; the answers keep this device in step
+    private fun watchDrift() {
+        driftJob?.cancel()
+        if (playOn.value != PlayOn.Amplify) {
+            return
+        }
+        driftJob = scope.launch {
+            while (true) {
+                // Read each time, so a changed setting applies while playing
+                amplifyDelayMs = SettingsRepository.get(SettingKey.AmplifyDelayMs)?.value?.toLongOrNull() ?: 0L
+                send(PositionCommand(nowMs()))
+                delay(DRIFT_CHECK_INTERVAL)
+            }
+        }
+    }
+
+    private fun correctDrift(update: PositionUpdate) {
+        val roundTripMs = nowMs() - update.sentAtMs
+        // A slow answer says little about where the server is now
+        if (playOn.value != PlayOn.Amplify || roundTripMs > MAX_ROUND_TRIP_MS) {
+            return
+        }
+        scope.launch(Dispatchers.Main) {
+            // The server read its position about halfway through the round trip, and has played on since
+            val readAtMs = update.sentAtMs + roundTripMs / 2
+            Player.correctDrift(update.positionMs + (nowMs() - readAtMs) + amplifyDelayMs)
+        }
+    }
+
+    private fun nowMs() = clockStart.elapsedNow().inWholeMilliseconds
 
     // Plays the server's current song here: this library's own copy, else the downloaded file
     private fun follow(window: QueueWindowUpdate) {

@@ -56,6 +56,9 @@ fun SyncView() {
         }
     }
     val direction = state.direction
+    val changes = remember(state.different) {
+        changes(state.different)
+    }
     val missingHere = remember(state.missingHere) {
         bySongName(state.missingHere)
     }
@@ -229,30 +232,20 @@ fun SyncView() {
                         }
                     )
                 }
-                choiceList(
-                    title = "Sorted differently",
-                    items = state.different,
-                    key = {
-                        it.own.path
-                    },
-                    headline = {
-                        it.own.title
-                    },
-                    supporting = {
-                        "Here: ${artistAndAlbum(it.own)}\nServer: ${it.server.title} · ${artistAndAlbum(it.server)}"
-                    },
+                differentList(
+                    changes = changes,
                     options = Sync.Choice.entries.filter {
                         direction.allows(
                             pulls = it.pulls,
                             pushes = it.pushes
                         )
                     },
-                    label = Sync.Choice::label,
                     chosen = choices,
-                    default = Sync.Choice.Leave,
                     enabled = isIdle,
-                    onChoose = { key, choice ->
-                        choices = choices + (key to choice)
+                    onChoose = { paths, choice ->
+                        choices = choices + paths.associateWith {
+                            choice
+                        }
                     }
                 )
                 if (direction.pulls) {
@@ -329,6 +322,220 @@ private fun artistAndAlbum(song: Song) = listOfNotNull(
     artistOf(song),
     albumOf(song)
 ).joinToString(" · ")
+
+/**
+ * Songs sorted on both sides whose tags differ the same way, chosen for together: one artist or album spelled
+ * differently on many songs is one row. A song whose title differs is a row of its own.
+ */
+private data class Change(
+    val section: Section,
+    // Each differing tag: its name, the value here, the value on the server
+    val tags: List<Triple<String, String, String>>,
+    val songs: List<Sync.Match>,
+) {
+    val paths = songs.map {
+        it.own.path
+    }
+
+    enum class Section(
+        val title: String,
+    ) {
+        Artist("Artist"),
+        Album("Album"),
+        Title("Title"),
+    }
+}
+
+private fun changes(different: List<Sync.Match>): List<Change> {
+    fun tags(match: Sync.Match) = listOfNotNull(
+        Triple("Title", match.own.title, match.server.title).takeIf {
+            it.second != it.third
+        },
+        Triple("Artist", match.own.artist, match.server.artist).takeIf {
+            it.second != it.third
+        },
+        Triple("Album", match.own.album.orEmpty(), match.server.album.orEmpty()).takeIf {
+            it.second != it.third
+        }
+    )
+
+    val (titles, others) = different.partition {
+        it.own.title != it.server.title
+    }
+    val grouped = others.groupBy(::tags).map { (tags, songs) ->
+        Change(
+            section = if (tags.first().first == "Artist") {
+                Change.Section.Artist
+            } else {
+                Change.Section.Album
+            },
+            tags = tags,
+            songs = songs
+        )
+    }.sortedWith(
+        compareBy({
+            it.section
+        }, {
+            -it.songs.size
+        }, {
+            it.tags.first().second.lowercase()
+        })
+    )
+    val byPath = titles.associateBy {
+        it.own.path
+    }
+    val single = bySongName(titles.map {
+        it.own
+    }).map { own ->
+        val match = byPath.getValue(own.path)
+        Change(
+            section = Change.Section.Title,
+            tags = tags(match),
+            songs = listOf(match)
+        )
+    }
+    return grouped + single
+}
+
+/**
+ * The songs sorted differently, as [changes] by section, each with a menu, under a bar choosing for all of them.
+ */
+private fun LazyListScope.differentList(
+    changes: List<Change>,
+    options: List<Sync.Choice>,
+    chosen: Map<String, Sync.Choice>,
+    enabled: Boolean,
+    onChoose: (List<String>, Sync.Choice) -> Unit,
+) {
+    if (changes.isEmpty()) {
+        return
+    }
+    val allPaths = changes.flatMap(Change::paths)
+    item(
+        key = "different"
+    ) {
+        Column {
+            SectionHeader(
+                title = "Sorted differently (${songs(allPaths.size)}, ${changes.size} changes)"
+            )
+            Text(
+                text = "Each change shows here → on the server",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(
+                    horizontal = 16.dp
+                )
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(
+                    horizontal = 8.dp
+                )
+            ) {
+                Text(
+                    text = "Set all:",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(
+                        start = 8.dp
+                    )
+                )
+                options.forEach { option ->
+                    TextButton(
+                        enabled = enabled,
+                        onClick = {
+                            onChoose(
+                                allPaths,
+                                option
+                            )
+                        }
+                    ) {
+                        Text(option.label)
+                    }
+                }
+            }
+        }
+    }
+    changes.groupBy(Change::section).forEach { (section, inSection) ->
+        item(
+            key = "different/${section.name}"
+        ) {
+            Text(
+                text = section.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    top = 8.dp
+                )
+            )
+        }
+        items(
+            items = inSection,
+            key = {
+                "different/${it.paths.first()}"
+            }
+        ) { change ->
+            // One choice for the row; songs chosen apart before show as mixed
+            val choices = change.paths.map { path ->
+                chosen[path]?.takeIf {
+                    it in options
+                } ?: Sync.Choice.Leave
+            }.distinct()
+            val song = change.songs.first().own
+            ListItem(
+                overlineContent = if (section == Change.Section.Title) {
+                    {
+                        Text(
+                            text = artistAndAlbum(song),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    null
+                },
+                headlineContent = {
+                    Column {
+                        change.tags.forEach { (name, here, server) ->
+                            // The tag's name only where it isn't the section's
+                            val prefix = if (name == section.title) {
+                                ""
+                            } else {
+                                "$name: "
+                            }
+                            Text(
+                                text = "$prefix${here.ifEmpty { "–" }}  →  ${server.ifEmpty { "–" }}",
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                },
+                supportingContent = if (section == Change.Section.Title) {
+                    null
+                } else {
+                    {
+                        Text(songs(change.songs.size))
+                    }
+                },
+                trailingContent = {
+                    ChoiceMenu(
+                        text = choices.singleOrNull()?.label ?: "Mixed",
+                        options = options,
+                        label = Sync.Choice::label,
+                        enabled = enabled,
+                        onChoose = {
+                            onChoose(
+                                change.paths,
+                                it
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    }
+}
 
 @Composable
 private fun SwitchRow(
@@ -510,9 +717,6 @@ private fun <T, C> LazyListScope.choiceList(
         val choice = chosen[key(item)]?.takeIf {
             it in options
         } ?: default
-        var isExpanded by remember {
-            mutableStateOf(false)
-        }
         ListItem(
             headlineContent = {
                 Text(
@@ -529,42 +733,67 @@ private fun <T, C> LazyListScope.choiceList(
                 )
             },
             trailingContent = {
-                Box {
-                    TextButton(
-                        enabled = enabled,
-                        onClick = {
-                            isExpanded = true
-                        }
-                    ) {
-                        Text(label(choice))
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null
+                ChoiceMenu(
+                    text = label(choice),
+                    options = options,
+                    label = label,
+                    enabled = enabled,
+                    onChoose = {
+                        onChoose(
+                            key(item),
+                            it
                         )
                     }
-                    DropdownMenu(
-                        expanded = isExpanded,
-                        onDismissRequest = {
-                            isExpanded = false
-                        }
-                    ) {
-                        options.forEach { option ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(label(option))
-                                },
-                                onClick = {
-                                    onChoose(
-                                        key(item),
-                                        option
-                                    )
-                                    isExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                )
             }
         )
+    }
+}
+
+/**
+ * A button showing [text] that opens a menu of [options].
+ */
+@Composable
+private fun <C> ChoiceMenu(
+    text: String,
+    options: List<C>,
+    label: (C) -> String,
+    enabled: Boolean,
+    onChoose: (C) -> Unit,
+) {
+    var isExpanded by remember {
+        mutableStateOf(false)
+    }
+    Box {
+        TextButton(
+            enabled = enabled,
+            onClick = {
+                isExpanded = true
+            }
+        ) {
+            Text(text)
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                contentDescription = null
+            )
+        }
+        DropdownMenu(
+            expanded = isExpanded,
+            onDismissRequest = {
+                isExpanded = false
+            }
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(label(option))
+                    },
+                    onClick = {
+                        onChoose(option)
+                        isExpanded = false
+                    }
+                )
+            }
+        }
     }
 }

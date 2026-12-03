@@ -6,7 +6,7 @@ import dr.ulysses.player.PlayerObject
 
 // Called from composition, i.e. the main thread, which MediaController requires
 @OptIn(UnstableApi::class)
-actual fun getCurrentPosition(): Int = ((PlayerObject.player?.currentPosition ?: 0L) / 1000).toInt()
+actual fun getCurrentPositionMs(): Long = PlayerObject.player?.currentPosition ?: 0L
 
 @OptIn(UnstableApi::class)
 actual fun getVolume(): Float = PlayerObject.player?.volume ?: 1f

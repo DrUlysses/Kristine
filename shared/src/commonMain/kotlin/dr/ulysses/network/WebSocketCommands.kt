@@ -50,3 +50,10 @@ data object PreviousCommand : WebSocketCommand
  */
 @Serializable
 data class PlayHereCommand(val enabled: Boolean) : WebSocketCommand
+
+/**
+ * Asks for the exact position, answered with a [PositionUpdate] to this client only. [sentAtMs] is the client's own
+ * clock, sent back unchanged so the client can time the round trip.
+ */
+@Serializable
+data class PositionCommand(val sentAtMs: Long) : WebSocketCommand

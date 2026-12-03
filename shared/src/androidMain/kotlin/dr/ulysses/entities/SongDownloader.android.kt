@@ -49,6 +49,7 @@ private suspend fun ensureYtDlp(context: Context) = setup.withLock {
 actual suspend fun downloadAudio(
     query: String,
     fileName: String,
+    onProgress: (String) -> Unit,
 ): String = withContext(Dispatchers.IO) {
     val folder = File(musicFolder() ?: error("This device has no music folder"))
     // Usually another copy of the same song, which then already has its own entry
@@ -66,7 +67,13 @@ actual suspend fun downloadAudio(
                 option = "--output",
                 argument = "$fileName.%(ext)s"
             )
-        val response = YoutubeDL.getInstance().execute(request)
+        // The library calls back with each progress line yt-dlp prints
+        val response = YoutubeDL.getInstance().execute(
+            request,
+            null
+        ) { _, _, line ->
+            onProgress(line)
+        }
         check(response.exitCode == 0) {
             "yt-dlp failed: ${response.err.ifBlank { response.out }}"
         }
@@ -137,6 +144,9 @@ private fun ytDlpRequest(
         option = "--socket-timeout",
         argument = 30
     ).addOption("--quiet")
+    // Progress lines despite --quiet, one per line, for the notification
+    .addOption("--progress")
+    .addOption("--newline")
     .addOption("--no-warnings")
     .addOption(
         option = "--paths",

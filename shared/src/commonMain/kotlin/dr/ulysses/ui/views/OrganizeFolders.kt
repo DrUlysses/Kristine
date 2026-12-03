@@ -19,6 +19,7 @@ import dr.ulysses.models.MainViewModel
 import dr.ulysses.player.Player
 import dr.ulysses.ui.components.ToolChip
 import dr.ulysses.ui.elements.ListScrollbar
+import dr.ulysses.ui.elements.count
 import kotlinx.coroutines.launch
 
 /**
@@ -94,7 +95,8 @@ private fun OrganizeDialog(onClose: () -> Unit) {
             Text(
                 when {
                     result != null -> "Folders organized"
-                    current == null || current.moves.isEmpty() -> "Organize folders"
+                    current == null || !current.hasWork -> "Organize folders"
+                    current.moves.isEmpty() -> "Tidy up the music folder?"
                     else -> "Move ${current.moves.size} sorted songs?"
                 }
             )
@@ -109,7 +111,9 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                 }
 
                 result != null -> Text(
-                    if (result.isEmpty()) {
+                    if (current.moves.isEmpty()) {
+                        "The music folder is tidied up."
+                    } else if (result.isEmpty()) {
                         "All ${current.moves.size} songs are in their Artist / Album folders now."
                     } else {
                         "${current.moves.size - result.size} songs moved. ${result.size} couldn't be moved and " +
@@ -130,7 +134,7 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                     Text("Done")
                 }
 
-                current != null && current.moves.isNotEmpty() && !isMoving -> TextButton(
+                current != null && current.hasWork && !isMoving -> TextButton(
                     onClick = {
                         isMoving = true
                         scope.launch {
@@ -144,7 +148,13 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                         }
                     }
                 ) {
-                    Text("Move")
+                    Text(
+                        if (current.moves.isEmpty()) {
+                            "Tidy up"
+                        } else {
+                            "Move"
+                        }
+                    )
                 }
             }
         },
@@ -154,7 +164,7 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                     onClick = onClose
                 ) {
                     Text(
-                        if (current?.moves.isNullOrEmpty()) {
+                        if (current?.hasWork != true) {
                             "Close"
                         } else {
                             "Cancel"
@@ -181,6 +191,26 @@ private fun PlanContent(plan: OrganizePlan) {
                 "Each song moves to Artist / Album / Title in ${plan.root}. Playlists keep their songs."
             }
         )
+        // The rest of a run, in the order it happens around the moves
+        val tidying = listOfNotNull(
+            count(
+                number = plan.playlistFiles.size,
+                one = "playlist file becomes a playlist",
+                many = "playlist files become playlists"
+            ).takeIf {
+                plan.playlistFiles.isNotEmpty()
+            },
+            count(
+                number = plan.emptyFolders,
+                one = "empty folder is deleted",
+                many = "empty folders are deleted"
+            ).takeIf {
+                plan.emptyFolders > 0
+            }
+        )
+        if (tidying.isNotEmpty()) {
+            Text(tidying.joinToString(separator = ". ", postfix = "."))
+        }
         if (plan.moves.isEmpty() && plan.skipped.isEmpty()) {
             return@Column
         }

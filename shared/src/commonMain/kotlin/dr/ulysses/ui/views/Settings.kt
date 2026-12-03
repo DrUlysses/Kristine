@@ -23,6 +23,7 @@ import io.github.vinceglb.filekit.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * This device's settings and, while connected, the server's below them; a row opens a dialog that edits it.
@@ -210,6 +211,7 @@ private fun SettingRow(
         supportingContent = {
             Text(
                 text = when {
+                    key == SettingKey.AmplifyDelayMs -> "${value.ifBlank { "0" }} ms"
                     value.isBlank() -> "Not set"
                     isSecret(key) -> "••••••••"
                     else -> value
@@ -273,17 +275,33 @@ private fun SettingDialog(
                         bottom = 16.dp
                     )
                 )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = {
-                        text = it
-                    },
-                    label = {
-                        Text(label(key))
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (key == SettingKey.AmplifyDelayMs) {
+                    val delayMs = text.toIntOrNull() ?: 0
+                    Text(
+                        text = "$delayMs ms",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Slider(
+                        value = delayMs.toFloat(),
+                        onValueChange = {
+                            // Steps of 10 ms: finer than that can't be heard
+                            text = ((it / 10).roundToInt() * 10).toString()
+                        },
+                        valueRange = -MAX_AMPLIFY_DELAY_MS..MAX_AMPLIFY_DELAY_MS
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = {
+                            text = it
+                        },
+                        label = {
+                            Text(label(key))
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 if (hasFiles && key in FOLDER_KEYS) {
                     TextButton(
                         onClick = {
@@ -334,11 +352,13 @@ private val FOLDER_KEYS = setOf(
 
 private val FILE_KEYS = setOf(SettingKey.YtDlpPath)
 
+private const val MAX_AMPLIFY_DELAY_MS = 500f
+
 // Kept by the app itself, not edited here
 private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers
 
-// Which server to connect to is this device's choice
-private val SERVER_KEYS = DEVICE_KEYS - SettingKey.DefaultServerAddress
+// Which server to connect to, and how this device's speaker lags, are this device's own
+private val SERVER_KEYS = DEVICE_KEYS - SettingKey.DefaultServerAddress - SettingKey.AmplifyDelayMs
 
 private fun label(key: SettingKey) = when (key) {
     SettingKey.SongsPath -> "Music folder"
@@ -347,6 +367,7 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.AcoustIdApiKey -> "AcoustID key"
     SettingKey.YtDlpPath -> "yt-dlp program"
     SettingKey.RecentServers -> "Recent servers"
+    SettingKey.AmplifyDelayMs -> "Amplify delay"
 }
 
 private fun description(key: SettingKey) = when (key) {
@@ -355,6 +376,7 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.DefaultServerAddress -> "The server to connect to."
     SettingKey.AcoustIdApiKey -> "Identifies songs by their sound. A free application key from acoustid.org."
     SettingKey.YtDlpPath -> "Downloads missing songs. Empty uses yt-dlp from the PATH."
+    SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
     // Never listed
     SettingKey.RecentServers -> ""
 }

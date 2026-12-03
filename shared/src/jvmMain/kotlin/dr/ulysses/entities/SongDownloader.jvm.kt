@@ -10,6 +10,7 @@ actual val canDownloadSongs = true
 actual suspend fun downloadAudio(
     query: String,
     fileName: String,
+    onProgress: (String) -> Unit,
 ): String = withContext(Dispatchers.IO) {
     val folder = File(songsFolder())
     // Usually another copy of the same song, which then already has its own entry
@@ -29,12 +30,16 @@ actual suspend fun downloadAudio(
             "--embed-metadata", // YouTube's title and channel, until the song is sorted
             "--no-playlist",
             "--quiet",
+            // Progress lines despite --quiet, one per line, for the notification
+            "--progress",
+            "--newline",
             "--paths", work.absolutePath,
             "--output", "$fileName.%(ext)s",
             // The final file's path, printed once converted; --print alone would only simulate
             "--print", "after_move:filepath",
             "--no-simulate",
-            query
+            query,
+            onLine = onProgress
         )
         check(exitCode == 0) {
             "yt-dlp failed: $output"
@@ -62,10 +67,14 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
 }
 
 /**
- * Runs yt-dlp with [arguments]; its exit code, and its output with the errors.
+ * Runs yt-dlp with [arguments], giving [onLine] each line as it comes; its exit code, and its output with the
+ * errors but without progress lines.
  */
 // shortcut: java.lang.ProcessBuilder, as Kotlin has no API to run a program on the JVM
-private suspend fun ytDlp(vararg arguments: String): Pair<Int, String> {
+private suspend fun ytDlp(
+    vararg arguments: String,
+    onLine: (String) -> Unit = {},
+): Pair<Int, String> {
     val ytDlp = SettingsRepository.get(SettingKey.YtDlpPath)?.value?.takeIf {
         it.isNotBlank()
     } ?: "yt-dlp"
@@ -77,6 +86,10 @@ private suspend fun ytDlp(vararg arguments: String): Pair<Int, String> {
         "--no-warnings",
         *arguments
     ).redirectErrorStream(true).start()
-    val output = process.inputStream.bufferedReader().readText().trim()
+    val output = process.inputStream.bufferedReader().useLines { lines ->
+        lines.onEach(onLine).filter {
+            downloadProgressOf(it) == null
+        }.joinToString("\n")
+    }.trim()
     return process.waitFor() to output
 }

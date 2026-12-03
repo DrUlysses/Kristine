@@ -30,3 +30,12 @@ data class QueueWindowUpdate(
     @Transient
     val songs = listOfNotNull(current, next, previous)
 }
+
+/**
+ * The answer to a [PositionCommand]: the current song's position in milliseconds when it was read.
+ */
+@Serializable
+data class PositionUpdate(
+    val sentAtMs: Long,
+    val positionMs: Long,
+) : PlayerUpdate

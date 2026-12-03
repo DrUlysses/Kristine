@@ -6,6 +6,7 @@ actual val canDownloadSongs = false
 actual suspend fun downloadAudio(
     query: String,
     fileName: String,
+    onProgress: (String) -> Unit,
 ): String =
     throw UnsupportedOperationException("Downloading songs isn't possible in the browser")
 

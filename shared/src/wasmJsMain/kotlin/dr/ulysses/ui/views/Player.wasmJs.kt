@@ -18,8 +18,7 @@ private fun getAudioElement(): HTMLAudioElement {
     return audioElement!!
 }
 
-// Seconds, like the song duration the slider compares it with
-actual fun getCurrentPosition(): Int = getAudioElement().currentTime.toInt()
+actual fun getCurrentPositionMs(): Long = (getAudioElement().currentTime * 1000).toLong()
 
 actual fun getVolume(): Float = getAudioElement().volume.toFloat()
 

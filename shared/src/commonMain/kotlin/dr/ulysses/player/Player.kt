@@ -7,10 +7,15 @@ import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.Song
 import dr.ulysses.network.*
 import dr.ulysses.ui.views.getCurrentPosition
+import dr.ulysses.ui.views.getCurrentPositionMs
 import dr.ulysses.ui.views.getVolume
 import dr.ulysses.ui.views.setVolume
 import kotlin.concurrent.Volatile
+import kotlin.math.abs
 import kotlin.time.TimeSource
+
+// Below this, two speakers sound as one; a seek's own skip is worse than the drift
+private const val DRIFT_TOLERANCE_MS = 50L
 
 enum class RepeatMode {
     None,
@@ -182,6 +187,19 @@ object Player {
         }
     }
 
+    /**
+     * As a remote control that plays along: moves this device to [targetMs] in the followed song when it has drifted
+     * further than [DRIFT_TOLERANCE_MS] from there. Must be called on the main thread, where the device's player lives.
+     */
+    fun correctDrift(targetMs: Long) {
+        if (!remote || followedPath == null || !isPlayingOnDevice()) {
+            return
+        }
+        if (abs(getCurrentPositionMs() - targetMs) > DRIFT_TOLERANCE_MS) {
+            seekToOnDevice(targetMs)
+        }
+    }
+
     /** As a remote control that plays along: plays [song] (a local copy of the server's current song) on this device. */
     fun followOnDevice(
         song: Song?,
@@ -199,7 +217,7 @@ object Player {
             setPlayListOnDevice(listOf(song))
             playTrackOnDevice(0)
             // Where the server is by now, also after a download
-            seekToOnDevice(position())
+            seekToOnDevice(position() * 1000L)
         }
         if (song == null) {
             return
@@ -451,7 +469,7 @@ object Player {
             remotePositionAt = TimeSource.Monotonic.markNow()
             return NetworkManager.send(SeekCommand(position))
         }
-        seekToOnDevice(position)
+        seekToOnDevice(position * 1000L)
         // Clients count on from the position they were told, which a seek changes
         NetworkManager.sendPlayerUpdate(
             state.window().copy(
@@ -697,6 +715,6 @@ expect fun pauseCurrentSongOnDevice()
 expect fun isPlayingOnDevice(): Boolean
 expect fun resumeCurrentSongOnDevice()
 expect fun stopCurrentSongOnDevice()
-expect fun seekToOnDevice(position: Int)
+expect fun seekToOnDevice(positionMs: Long)
 expect fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit)
 expect fun isPlayingChangedOnDevice(onChange: (Boolean) -> Unit)

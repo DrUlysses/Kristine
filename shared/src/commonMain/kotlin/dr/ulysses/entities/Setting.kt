@@ -14,6 +14,7 @@ enum class SettingKey {
     AcoustIdApiKey, // free application key from acoustid.org, for identifying songs by their sound
     YtDlpPath, // desktop: the yt-dlp program, when it isn't on the PATH
     RecentServers, // the servers connected to lately, as JSON; not shown in Settings
+    AmplifyDelayMs, // how much later this device's speaker sounds than the server's, while amplifying
 }
 
 @Serializable

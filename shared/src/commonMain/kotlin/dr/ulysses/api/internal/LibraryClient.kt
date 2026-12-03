@@ -40,6 +40,15 @@ internal object LibraryClient {
         fallback = null
     )
 
+    /**
+     * Whether the server took the song out of its library; false also when it couldn't be reached.
+     */
+    suspend fun removeSong(request: RemoveRequest): Boolean = call(
+        route = LibraryRoutes.SONG_REMOVE,
+        body = request,
+        fallback = false
+    )
+
     suspend fun searchSongs(query: String): List<Song> = call(
         route = LibraryRoutes.SONGS_SEARCH,
         body = query,
