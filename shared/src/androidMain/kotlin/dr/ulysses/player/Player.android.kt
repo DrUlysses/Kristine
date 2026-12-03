@@ -77,8 +77,8 @@ actual fun stopCurrentSongOnDevice() = onMain {
 }
 
 @UnstableApi
-actual fun seekToOnDevice(position: Int) = onMain {
-    seekTo(position * 1000L)
+actual fun seekToOnDevice(positionMs: Long) = onMain {
+    seekTo(positionMs)
 }
 
 @UnstableApi

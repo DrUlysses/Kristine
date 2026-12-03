@@ -21,10 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Sync
-import dr.ulysses.network.NetworkManager
-import dr.ulysses.network.SERVER_PORT
-import dr.ulysses.network.ServerInfo
-import dr.ulysses.network.ServerType
+import dr.ulysses.network.*
 import dr.ulysses.ui.elements.toClipEntry
 import kotlinx.coroutines.launch
 
@@ -38,7 +35,7 @@ fun Connections(onSync: () -> Unit) {
     val currentServer by NetworkManager.currentServer.collectAsState()
     val isConnected by NetworkManager.isConnected.collectAsState()
     val serverType by NetworkManager.serverType.collectAsState()
-    val playHere by NetworkManager.playHere.collectAsState()
+    val playOn by NetworkManager.playOn.collectAsState()
     val certificateChange by NetworkManager.certificateChange.collectAsState()
     val clipboard = LocalClipboard.current
 
@@ -78,7 +75,7 @@ fun Connections(onSync: () -> Unit) {
                 ),
                 isConnected = isConnected,
                 type = serverType,
-                playHere = playHere,
+                playOn = playOn,
                 onSync = onSync
             )
         }
@@ -404,7 +401,7 @@ private fun CurrentServerCard(
     server: String,
     isConnected: Boolean,
     type: ServerType,
-    playHere: Boolean,
+    playOn: PlayOn,
     onSync: () -> Unit,
 ) {
     val sync by Sync.state.collectAsState()
@@ -445,33 +442,51 @@ private fun CurrentServerCard(
                     Text("Disconnect")
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Text(
+                text = "Play on",
+                style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(
                     top = 8.dp
                 )
+            )
+            Text(
+                text = if (type.canPlayHere) {
+                    when (playOn) {
+                        PlayOn.Server -> "Only control the server"
+                        PlayOn.Here -> "The server goes silent; its songs play here"
+                        PlayOn.Amplify -> "Its songs play on the server and here at once"
+                    }
+                } else {
+                    "This server only plays on its own speakers"
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 8.dp
+                    )
             ) {
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = "Play on this device",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = if (type.canPlayHere) {
-                            "Off: only control the server. On: also play its songs here"
+                PlayOn.entries.forEachIndexed { index, entry ->
+                    SegmentedButton(
+                        selected = entry == if (type.canPlayHere) {
+                            playOn
                         } else {
-                            "This server only plays on its own speakers"
+                            PlayOn.Server
                         },
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                        enabled = type.canPlayHere,
+                        onClick = {
+                            NetworkManager.setPlayOn(entry)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = PlayOn.entries.size
+                        )
+                    ) {
+                        Text(entry.label)
+                    }
                 }
-                Switch(
-                    checked = playHere && type.canPlayHere,
-                    onCheckedChange = NetworkManager::setPlayHere,
-                    enabled = type.canPlayHere
-                )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,

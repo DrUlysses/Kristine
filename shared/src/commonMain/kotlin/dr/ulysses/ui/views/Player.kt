@@ -660,7 +660,9 @@ private fun LyricsView(
     }
 }
 
-/** Playback position in seconds, polled while playing and read once when paused. */
+/**
+ * Playback position in seconds, polled while playing and read once when paused.
+ */
 @Composable
 private fun rememberPosition(
     song: Song?,
@@ -712,8 +714,15 @@ internal fun formatTime(seconds: Int): String =
         }"
     }
 
-/** Playback position in seconds. */
-expect fun getCurrentPosition(): Int
+/**
+ * Playback position in seconds, like the song duration the slider compares it with.
+ */
+fun getCurrentPosition(): Int = (getCurrentPositionMs() / 1000).toInt()
+
+/**
+ * Playback position in milliseconds.
+ */
+expect fun getCurrentPositionMs(): Long
 expect fun getVolume(): Float
 expect fun setVolume(volume: Float)
 expect fun isDesktopOrWasm(): Boolean

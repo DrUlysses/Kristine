@@ -80,8 +80,8 @@ actual fun stopCurrentSongOnDevice() {
     audioElement?.currentTime = 0.0
 }
 
-actual fun seekToOnDevice(position: Int) {
-    audioElement?.currentTime = position.toDouble() // seconds
+actual fun seekToOnDevice(positionMs: Long) {
+    audioElement?.currentTime = positionMs / 1000.0
 }
 
 actual fun isPlayingOnDevice(): Boolean {

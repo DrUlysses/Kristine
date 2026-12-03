@@ -126,8 +126,8 @@ actual fun stopCurrentSongOnDevice() {
     PlayerObject.onMediaStateChanged(false)
 }
 
-actual fun seekToOnDevice(position: Int) {
-    PlayerObject.mediaPlayer.controls().setTime(position * 1000L)
+actual fun seekToOnDevice(positionMs: Long) {
+    PlayerObject.mediaPlayer.controls().setTime(positionMs)
 }
 
 actual fun isPlayingOnDevice(): Boolean = PlayerObject.player.status().isPlaying
