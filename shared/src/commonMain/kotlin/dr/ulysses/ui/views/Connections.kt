@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -18,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Sync
 import dr.ulysses.network.*
@@ -147,9 +147,7 @@ private fun ConnectField() {
     var type by remember {
         mutableStateOf(ServerType.Kristine)
     }
-    var password by remember {
-        mutableStateOf("")
-    }
+    val password = rememberTextFieldState()
     var isInvalid by remember {
         mutableStateOf(false)
     }
@@ -175,7 +173,7 @@ private fun ConnectField() {
             ServerType.Mpd -> NetworkManager.connectToMpd(
                 address = server.first,
                 port = server.second,
-                password = password
+                password = password.text.toString()
             )
         }
         text = ""
@@ -246,16 +244,11 @@ private fun ConnectField() {
         modifier = Modifier.fillMaxWidth()
     )
     if (type == ServerType.Mpd) {
-        OutlinedTextField(
-            value = password,
-            onValueChange = {
-                password = it
-            },
+        OutlinedSecureTextField(
+            state = password,
             label = {
                 Text("Password (optional)")
             },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -283,14 +276,6 @@ private fun RecentServers(currentServer: Pair<String, Int>?) {
         servers.forEach { server ->
             val isCurrent = (server.address to server.port) == currentServer
             ListItem(
-                headlineContent = {
-                    Text(
-                        serverText(
-                            address = server.address,
-                            port = server.port
-                        )
-                    )
-                },
                 supportingContent = {
                     Text(server.type.label)
                 },
@@ -332,7 +317,14 @@ private fun RecentServers(currentServer: Pair<String, Int>?) {
                         )
                     }
                 }
-            )
+            ) {
+                Text(
+                    serverText(
+                        address = server.address,
+                        port = server.port
+                    )
+                )
+            }
         }
     }
 }
@@ -360,14 +352,6 @@ private fun NearbyServers(
         servers.forEach { (address, port) ->
             val isCurrent = (address to port) == currentServer
             ListItem(
-                headlineContent = {
-                    Text(
-                        serverText(
-                            address = address,
-                            port = port
-                        )
-                    )
-                },
                 leadingContent = {
                     Icon(
                         imageVector = Icons.Filled.Dns,
@@ -391,7 +375,14 @@ private fun NearbyServers(
                         port = port
                     )
                 }
-            )
+            ) {
+                Text(
+                    serverText(
+                        address = address,
+                        port = port
+                    )
+                )
+            }
         }
     }
 }

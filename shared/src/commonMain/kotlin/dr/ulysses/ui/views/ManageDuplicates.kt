@@ -341,9 +341,6 @@ private fun DeleteDialog(
 private fun KeptFileItem(group: DuplicateGroup) {
     val kept = group.recordings.single().best
     ListItem(
-        headlineContent = {
-            Text(kept.path.substringAfterLast('/'))
-        },
         supportingContent = {
             Text(
                 text = "${kept.title} – ${kept.artist}",
@@ -367,7 +364,9 @@ private fun KeptFileItem(group: DuplicateGroup) {
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent
         )
-    )
+    ) {
+        Text(kept.path.substringAfterLast('/'))
+    }
 }
 
 /**
@@ -485,19 +484,18 @@ private fun DuplicateGroupCard(
         }
         val tags = group.recordings.first().best
         ListItem(
-            headlineContent = {
-                Text(
-                    text = match?.title ?: tags.title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            },
             supportingContent = {
                 Text(match?.artist ?: tags.artist)
             },
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent
             )
-        )
+        ) {
+            Text(
+                text = match?.title ?: tags.title,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
         SuggestionLine(
             suggestion = suggestion
         )
@@ -669,9 +667,6 @@ private fun FileSection(
             Column {
                 songs.forEach { song ->
                     ListItem(
-                        headlineContent = {
-                            Text(song.path.substringAfterLast('/'))
-                        },
                         supportingContent = {
                             Text(
                                 text = listOf(
@@ -693,7 +688,9 @@ private fun FileSection(
                         colors = ListItemDefaults.colors(
                             containerColor = Color.Transparent
                         )
-                    )
+                    ) {
+                        Text(song.path.substringAfterLast('/'))
+                    }
                 }
             }
         }
@@ -724,9 +721,6 @@ private fun RecordingItem(
             }
         } else {
             null
-        },
-        headlineContent = {
-            Text(song.path.substringAfterLast('/'))
         },
         supportingContent = {
             Text(
@@ -765,7 +759,9 @@ private fun RecordingItem(
                 onSelect()
             }
         )
-    )
+    ) {
+        Text(song.path.substringAfterLast('/'))
+    }
 }
 
 private fun displayPath(song: Song) = song.path.removePrefix("file://")

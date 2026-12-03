@@ -18,7 +18,11 @@ kotlin {
     // Shared library; app entry points live in :androidApp, :desktopApp and :webApp
     android {
         namespace = "dr.ulysses.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         androidResources.enable = true
         compilerOptions {
@@ -116,8 +120,8 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.sqldelight.webworker.driver)
-            implementation(npm("sql.js", libs.versions.sqlJs.get()))
-            implementation(npm("@cashapp/sqldelight-sqljs-worker", libs.versions.sqlDelight.get()))
+            npm("sql.js", libs.versions.sqlJs.get())
+            npm("@cashapp/sqldelight-sqljs-worker", libs.versions.sqlDelight.get())
         }
     }
 }

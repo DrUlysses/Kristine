@@ -73,16 +73,15 @@ fun AlbumsList(
                             MainViewModel.artwork(inAlbum.first().path)
                         }
                     },
-                    headlineContent = {
-                        Text(album.title)
-                    },
                     supportingContent = {
                         Text("${album.artist} · ${songs(inAlbum.size)}")
                     },
                     modifier = Modifier.clickable {
                         onAlbumClicked(album)
                     }
-                )
+                ) {
+                    Text(album.title)
+                }
             }
         }
         ListScrollbar(

@@ -1,10 +1,10 @@
 [versions]
 # Main
-kristine = "1.11.1"
-kotlin = "2.4.21"
-ktor = "3.6.1"
+kristine = "1.12.0"
+kotlin = "2.5.0"
+ktor = "3.6.2"
 koin = "4.2.2"
-agp = "9.5.2"
+agp = "9.5.3"
 oxikt = "1.4.0"
 
 # Logging
@@ -12,6 +12,8 @@ logback = "1.6.8"
 
 # Platform
 android-compileSdk = "37"
+# Compose 1.13 needs 37.1
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 #noinspection ExpiredTargetSdkVersion coz Google Play
 android-targetSdk = "31"
@@ -20,7 +22,7 @@ jvmTarget = "17"
 
 # Database
 sqlDelight = "2.4.1"
-sqlJs = "1.16.0"
+sqlJs = "1.17.0"
 webPackPlugin = "14.0.0"
 terserWebpackPlugin = "5.6.1"
 multiplatformSettings = "1.3.0"
@@ -54,8 +56,8 @@ caprica-vlcj = "4.12.1"
 jaudiotagger = "3.0.1"
 
 # Compose
-compose-plugin = "1.12.2"
-compose-material3 = "1.10.0-alpha05"
+compose-plugin = "1.13.0"
+compose-material3 = "1.13.0"
 # pinned upstream: no further releases (migrate to Material Symbols eventually)
 compose-material-icons = "1.7.3"
 

@@ -171,8 +171,12 @@ private fun NowPlaying(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(
+                SheetValue.Hidden,
+                SheetValue.Expanded
+            )
         ),
     ) {
         LazyColumn(
@@ -263,30 +267,28 @@ private fun NowPlaying(
 
             item {
                 // Dragging moves the thumb only; the player seeks once on release
-                var dragged by remember {
-                    mutableStateOf<Float?>(null)
+                val seekBar = remember(duration) {
+                    SliderState(
+                        trackRange = 0f..duration.coerceAtLeast(1).toFloat()
+                    )
+                }
+                if (!seekBar.isDragging) {
+                    seekBar.value = position.toFloat()
                 }
                 Slider(
-                    value = dragged ?: position.toFloat().coerceIn(
-                        minimumValue = 0f,
-                        maximumValue = duration.toFloat()
-                    ),
-                    valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-                    enabled = duration > 0,
+                    state = seekBar,
                     onValueChange = {
-                        dragged = it
+                        seekBar.value = it
                     },
+                    enabled = duration > 0,
                     onValueChangeFinished = {
-                        dragged?.let {
-                            position = it.toInt()
-                            Player.onSeekCommand(it.toInt())
-                        }
-                        dragged = null
+                        position = seekBar.value.toInt()
+                        Player.onSeekCommand(position)
                     },
                 )
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        text = formatTime(dragged?.toInt() ?: position),
+                        text = formatTime(seekBar.value.toInt()),
                         style = MaterialTheme.typography.labelMedium
                     )
                     Spacer(Modifier.weight(1f))
@@ -384,12 +386,14 @@ private fun NowPlaying(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        val volumeSlider = rememberSliderState()
+                        volumeSlider.value = if (state.isRemotePlaying) {
+                            Player.remoteVolume
+                        } else {
+                            volume
+                        }
                         Slider(
-                            value = if (state.isRemotePlaying) {
-                                Player.remoteVolume
-                            } else {
-                                volume
-                            },
+                            state = volumeSlider,
                             onValueChange = {
                                 volume = it
                                 Player.onVolumeCommand(it)

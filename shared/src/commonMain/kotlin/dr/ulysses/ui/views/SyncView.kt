@@ -494,23 +494,6 @@ private fun LazyListScope.differentList(
                 } else {
                     null
                 },
-                headlineContent = {
-                    Column {
-                        change.tags.forEach { (name, here, server) ->
-                            // The tag's name only where it isn't the section's
-                            val prefix = if (name == section.title) {
-                                ""
-                            } else {
-                                "$name: "
-                            }
-                            Text(
-                                text = "$prefix${here.ifEmpty { "–" }}  →  ${server.ifEmpty { "–" }}",
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                },
                 supportingContent = if (section == Change.Section.Title) {
                     null
                 } else {
@@ -532,7 +515,23 @@ private fun LazyListScope.differentList(
                         }
                     )
                 }
-            )
+            ) {
+                Column {
+                    change.tags.forEach { (name, here, server) ->
+                        // The tag's name only where it isn't the section's
+                        val prefix = if (name == section.title) {
+                            ""
+                        } else {
+                            "$name: "
+                        }
+                        Text(
+                            text = "$prefix${here.ifEmpty { "–" }}  →  ${server.ifEmpty { "–" }}",
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -545,9 +544,6 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
-        headlineContent = {
-            Text(text)
-        },
         trailingContent = {
             Switch(
                 checked = checked,
@@ -562,7 +558,9 @@ private fun SwitchRow(
             role = Role.Switch,
             onValueChange = onCheckedChange
         )
-    )
+    ) {
+        Text(text)
+    }
 }
 
 @Composable
@@ -649,13 +647,6 @@ private fun <T> LazyListScope.checkList(
                     onCheckedChange = null
                 )
             },
-            headlineContent = {
-                Text(
-                    text = headline(item),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
             supportingContent = {
                 Text(
                     text = supporting(item),
@@ -677,7 +668,13 @@ private fun <T> LazyListScope.checkList(
                     )
                 }
             )
-        )
+        ) {
+            Text(
+                text = headline(item),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -718,13 +715,6 @@ private fun <T, C> LazyListScope.choiceList(
             it in options
         } ?: default
         ListItem(
-            headlineContent = {
-                Text(
-                    text = headline(item),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
             supportingContent = {
                 Text(
                     text = supporting(item),
@@ -746,7 +736,13 @@ private fun <T, C> LazyListScope.choiceList(
                     }
                 )
             }
-        )
+        ) {
+            Text(
+                text = headline(item),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
