@@ -66,7 +66,7 @@ object MainViewModel {
                 LibraryClient.scan()
             } else {
                 withContext(Dispatchers.Default) {
-                    refreshSongs()
+                    LibraryScan.run()
                 }
             }
             loadSongs()

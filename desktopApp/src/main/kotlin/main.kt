@@ -3,7 +3,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dr.ulysses.App
-import dr.ulysses.entities.refreshSongs
+import dr.ulysses.entities.LibraryScan
 import dr.ulysses.inject.initKoin
 import dr.ulysses.network.NetworkManager
 import kotlinx.coroutines.awaitCancellation
@@ -21,7 +21,7 @@ fun main() {
     if (GraphicsEnvironment.isHeadless()) {
         // No display, e.g. in a container: only the server, which clients connect to
         runBlocking {
-            refreshSongs()
+            LibraryScan.run()
             awaitCancellation()
         }
     }

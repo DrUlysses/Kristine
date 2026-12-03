@@ -5,9 +5,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dr.ulysses.network.NetworkManager
 import androidx.compose.material3.LoadingIndicator as ExpressiveLoadingIndicator
 
 /**
@@ -16,6 +19,7 @@ import androidx.compose.material3.LoadingIndicator as ExpressiveLoadingIndicator
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingIndicator() {
+    val serverBusy by NetworkManager.serverBusy.collectAsState()
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -28,7 +32,12 @@ fun LoadingIndicator() {
             modifier = Modifier.height(16.dp)
         )
         Text(
-            text = "Loading…",
+            // The server scans its library; the list comes once it's done
+            text = if (serverBusy) {
+                "Server busy…"
+            } else {
+                "Loading…"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
