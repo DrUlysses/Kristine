@@ -1,6 +1,6 @@
 [versions]
 # Main
-kristine = "1.10.3"
+kristine = "1.11.0"
 kotlin = "2.4.21"
 ktor = "3.6.1"
 koin = "4.2.2"
