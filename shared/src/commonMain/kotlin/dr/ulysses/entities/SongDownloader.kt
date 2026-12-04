@@ -44,11 +44,13 @@ internal fun downloadProgressOf(line: String): Pair<Int, String?>? {
 private val DOWNLOAD_PROGRESS = Regex("""\[download]\s+(\d+(?:\.\d+)?)%(?:.*?\bat\s+(\S+/s))?""")
 
 /**
- * A video of a YouTube link: its page, and its name, "Channel - Title".
+ * A video of a YouTube link: its page, its name, "Channel - Title", and the title of the playlist the link names,
+ * empty for a single video.
  */
 data class YouTubeVideo(
     val url: String,
     val name: String,
+    val playlist: String,
 )
 
 /**
@@ -305,6 +307,40 @@ object SongDownloader {
         }
     }
 
+    /**
+     * Puts [song] at the end of the playlist [name], made when there's none; a song it has already stays where it is.
+     */
+    private suspend fun addToPlaylist(
+        name: String,
+        song: Song,
+    ) {
+        val stored = PlaylistRepository.getAllPlaylists().find {
+            it.name == name
+        }
+        val songs = if (stored == null) {
+            emptyList()
+        } else {
+            PlaylistRepository.getPlaylistSongs(name)
+        }
+        if (
+            songs.any {
+                it.path == song.path
+            }
+        ) {
+            return
+        }
+        val target = stored ?: Playlist(
+            name = name
+        )
+        PlaylistRepository.save(
+            playlist = target.copy(
+                songs = songs + song
+            ),
+            oldName = stored?.name
+        )
+        MainViewModel.loadPlaylists()
+    }
+
     private suspend fun <T> retryOnce(block: suspend () -> T): Result<T> = runCatching {
         block()
     }.onFailure {
@@ -317,11 +353,20 @@ object SongDownloader {
 
     /**
      * Downloads the YouTube video, or every video of the playlist, at [link] as unsorted songs; their status is kept
-     * by the link.
+     * by the link. With [playlist], each song also joins the playlist of that name as it comes, the YouTube
+     * playlist's title when it's blank; a song the library has already joins it without a download.
      */
-    fun downloadLink(link: String) {
+    fun downloadLink(
+        link: String,
+        playlist: String? = null,
+    ) {
         if (isRemote) {
-            LibraryTasks.send(DownloadLinkCommand(link))
+            LibraryTasks.send(
+                DownloadLinkCommand(
+                    link = link,
+                    playlist = playlist
+                )
+            )
             return
         }
         val key = link.trim()
@@ -334,12 +379,38 @@ object SongDownloader {
         scope.launch {
             val result = runCatching {
                 val videos = youTubeVideos(key)
+                val playlistName = playlist?.ifBlank {
+                    videos.firstOrNull()?.let {
+                        it.playlist.ifBlank {
+                            it.name
+                        }
+                    }
+                }
+                val library = if (playlistName == null) {
+                    emptyList()
+                } else {
+                    SongRepository.getAllSongs()
+                }
                 // One by one: yt-dlp's own playlist downloads get refused by YouTube on Android
                 val downloaded = videos.count { video ->
                     val name = video.name.replace(
                         regex = UNSAFE_IN_FILE_NAME,
                         replacement = "_"
                     )
+                    // Downloaded before: its file still has the name, or its tags the "Channel - Title"
+                    val known = library.find {
+                        it.fileName == name || "${it.artist} - ${it.title}".equals(
+                            other = video.name,
+                            ignoreCase = true
+                        )
+                    }
+                    if (known != null && playlistName != null) {
+                        addToPlaylist(
+                            name = playlistName,
+                            song = known
+                        )
+                        return@count true
+                    }
                     // YouTube refuses a download now and then (403); the second try usually gets it
                     retryOnce {
                         tracked(
@@ -363,17 +434,22 @@ object SongDownloader {
                             }
                         }.onSuccess { path ->
                             // "Channel - Title" until the song is sorted
-                            SongRepository.upsert(
-                                Song(
-                                    path = path,
-                                    title = name.substringAfter(" - "),
-                                    artist = name.substringBefore(
-                                        delimiter = " - ",
-                                        missingDelimiterValue = ""
-                                    ),
-                                    duration = getDurationFromMetadata(path)
-                                )
+                            val song = Song(
+                                path = path,
+                                title = name.substringAfter(" - "),
+                                artist = name.substringBefore(
+                                    delimiter = " - ",
+                                    missingDelimiterValue = ""
+                                ),
+                                duration = getDurationFromMetadata(path)
                             )
+                            SongRepository.upsert(song)
+                            playlistName?.let {
+                                addToPlaylist(
+                                    name = it,
+                                    song = song
+                                )
+                            }
                         }.isSuccess
                 }
                 check(downloaded > 0) {

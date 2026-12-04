@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -308,13 +309,15 @@ fun Main() {
                                 ArtistView(
                                     artist = state.currentArtist,
                                     allSongs = state.allSongs,
-                                    onAlbumClick = ::openAlbum
+                                    onAlbumClick = ::openAlbum,
+                                    onRemoved = ::close
                                 )
                             }
                             entry<AlbumSongs> {
                                 AlbumView(
                                     album = state.currentAlbum,
-                                    allSongs = state.allSongs
+                                    allSongs = state.allSongs,
+                                    onRemoved = ::close
                                 )
                             }
                             entry<PlaylistSongs> {
@@ -377,6 +380,7 @@ fun Main() {
                                 ManagePlaylist(
                                     playlist = state.currentPlaylist,
                                     onPlaylistChanged = MainViewModel::setCurrentPlaylist,
+                                    onImported = ::close,
                                     onDelete = key.originalName?.let { name ->
                                         {
                                             scope.launch {
@@ -788,7 +792,30 @@ fun Main() {
                         )
                     }
 
-                else ->
+                else -> Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    val playable = state.allSongs.filter {
+                        it.state != Song.State.NotDownloaded
+                    }
+                    // The songs tab plays the whole library shuffled
+                    if (state.topBarText == null && pagerState.currentPage == 1 && playable.isNotEmpty()) {
+                        SmallFloatingActionButton(
+                            onClick = {
+                                Player.setShuffle(true)
+                                Player.startQueue(
+                                    songs = playable,
+                                    first = playable.random()
+                                )
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shuffle,
+                                contentDescription = "Shuffle all songs"
+                            )
+                        }
+                    }
                     FloatingActionButton(
                         onClick = {
                             open(
@@ -802,6 +829,7 @@ fun Main() {
                             contentDescription = searchTooltip
                         )
                     }
+                }
             }
         }
     )

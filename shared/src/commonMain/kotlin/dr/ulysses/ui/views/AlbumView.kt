@@ -47,11 +47,14 @@ private data class AlbumRow(
 
 /**
  * Its songs in the catalog's order, and the catalog's tracks the library lacks, each fetchable from a YouTube link.
+ *
+ * @param onRemoved After the album's songs left the library
  */
 @Composable
 fun AlbumView(
     album: AlbumRef,
     allSongs: List<Song>,
+    onRemoved: () -> Unit,
 ) {
     val inLibrary = remember(
         album,
@@ -182,7 +185,8 @@ fun AlbumView(
                         isRenaming = true
                     }.takeIf {
                         inLibrary.isNotEmpty()
-                    }
+                    },
+                    onRemoved = onRemoved
                 )
             }
             if (tracks == null) {
@@ -279,6 +283,7 @@ private fun AlbumHeader(
     playable: List<Song>,
     onMergeInto: (() -> Unit)?,
     onRename: (() -> Unit)?,
+    onRemoved: () -> Unit,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -357,6 +362,11 @@ private fun AlbumHeader(
                         )
                     }
                 }
+                RemoveSongsButton(
+                    songs = inLibrary,
+                    name = album.title,
+                    onRemoved = onRemoved
+                )
             }
         }
     }

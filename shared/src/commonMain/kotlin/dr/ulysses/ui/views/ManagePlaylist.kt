@@ -3,6 +3,7 @@ package dr.ulysses.ui.views
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.*
@@ -12,10 +13,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import dr.ulysses.api.internal.isRemote
 import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.Song
 import dr.ulysses.entities.SongRepository
+import dr.ulysses.entities.canDownloadSongs
 import dr.ulysses.ui.components.SongsList
+import dr.ulysses.ui.elements.canManageLibrary
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.launch
@@ -32,8 +36,27 @@ fun ManagePlaylist(
      * Deletes the stored playlist; null for a new one.
      */
     onDelete: (() -> Unit)? = null,
+    /**
+     * After a new playlist's import from YouTube started: the download makes the playlist, not this screen.
+     */
+    onImported: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    var isImportDialogOpen by remember {
+        mutableStateOf(false)
+    }
+    if (isImportDialogOpen) {
+        DownloadLinkDialog(
+            // The default name means none was typed: the YouTube playlist's is used
+            intoPlaylist = playlist.name.takeUnless {
+                it == Playlist().name
+            }.orEmpty(),
+            onDismiss = {
+                isImportDialogOpen = false
+            },
+            onStarted = onImported
+        )
+    }
     var isDeleteDialogOpen by remember {
         mutableStateOf(false)
     }
@@ -153,6 +176,23 @@ fun ManagePlaylist(
                         )
                         Text(
                             text = "Delete playlist",
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                } else if (canDownloadSongs || isRemote) {
+                    TextButton(
+                        onClick = {
+                            isImportDialogOpen = true
+                        },
+                        enabled = canManageLibrary(),
+                        modifier = Modifier.padding(start = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AddLink,
+                            contentDescription = null
+                        )
+                        Text(
+                            text = "Import from YouTube",
                             modifier = Modifier.padding(start = 8.dp)
                         )
                     }

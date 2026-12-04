@@ -12,27 +12,31 @@ import dr.ulysses.models.MainViewModel
 import kotlinx.coroutines.launch
 
 /**
- * A button offering to delete [song] with its file, or only to take it out of the library, each after a
- * confirmation; [onRemoved] follows when it's gone.
+ * A button offering to delete [songs] with their files, or only to take them out of the library, each after a
+ * confirmation; [onRemoved] follows when all of them are gone. [name] names them: a song's title, an album, an artist.
  */
 @Composable
-fun RemoveSongButton(
-    song: Song,
+fun RemoveSongsButton(
+    songs: List<Song>,
+    name: String,
     onRemoved: () -> Unit,
 ) {
-    if (!canManageLibrary()) {
+    if (!canManageLibrary() || songs.isEmpty()) {
         return
     }
     var isExpanded by remember {
         mutableStateOf(false)
     }
-    // Null while nothing waits for confirmation; else whether the file goes too
+    // Null while nothing waits for confirmation; else whether the files go too
     var confirming by remember {
         mutableStateOf<Boolean?>(null)
     }
     val scope = rememberCoroutineScope()
-    // A song whose file is gone has only its entry left
-    val hasFile = song.state != Song.State.NotDownloaded
+    // Songs whose files are gone have only their entries left
+    val hasFiles = songs.any {
+        it.state != Song.State.NotDownloaded
+    }
+    val isOne = songs.size == 1
     Box {
         IconButton(
             onClick = {
@@ -41,7 +45,7 @@ fun RemoveSongButton(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = "Delete or remove ${song.title}"
+                contentDescription = "Delete or remove $name"
             )
         }
         DropdownMenu(
@@ -50,10 +54,16 @@ fun RemoveSongButton(
                 isExpanded = false
             }
         ) {
-            if (hasFile) {
+            if (hasFiles) {
                 DropdownMenuItem(
                     text = {
-                        Text("Delete song")
+                        Text(
+                            if (isOne) {
+                                "Delete song"
+                            } else {
+                                "Delete songs"
+                            }
+                        )
                     },
                     leadingIcon = {
                         Icon(
@@ -84,14 +94,14 @@ fun RemoveSongButton(
             )
         }
     }
-    val deleteFile = confirming ?: return
+    val deleteFiles = confirming ?: return
     AlertDialog(
         onDismissRequest = {
             confirming = null
         },
         icon = {
             Icon(
-                imageVector = if (deleteFile) {
+                imageVector = if (deleteFiles) {
                     Icons.Outlined.Delete
                 } else {
                     Icons.Outlined.PlaylistRemove
@@ -101,20 +111,23 @@ fun RemoveSongButton(
         },
         title = {
             Text(
-                if (deleteFile) {
-                    "Delete song?"
+                if (deleteFiles) {
+                    "Delete $name?"
                 } else {
-                    "Remove from library?"
+                    "Remove $name from library?"
                 }
             )
         },
         text = {
             Text(
-                if (deleteFile) {
-                    "${song.title} and its file are deleted, and it leaves its playlists."
-                } else {
-                    "${song.title} leaves the library and its playlists. Its file stays, and refreshing the library " +
-                        "doesn't add it again."
+                when {
+                    isOne && deleteFiles -> "$name and its file are deleted, and it leaves its playlists."
+                    isOne -> "$name leaves the library and its playlists. Its file stays, and refreshing the " +
+                        "library doesn't add it again."
+                    deleteFiles -> "The ${songs.size} songs of $name and their files are deleted, and they leave " +
+                        "their playlists."
+                    else -> "The ${songs.size} songs of $name leave the library and their playlists. Their files " +
+                        "stay, and refreshing the library doesn't add them again."
                 }
             )
         },
@@ -123,19 +136,22 @@ fun RemoveSongButton(
                 onClick = {
                     confirming = null
                     scope.launch {
-                        val removed = SongRepository.remove(
-                            song = song,
-                            deleteFile = deleteFile
-                        )
+                        // One by one: a file that can't be deleted keeps only its own song
+                        val removed = songs.count {
+                            SongRepository.remove(
+                                song = it,
+                                deleteFile = deleteFiles
+                            )
+                        }
                         MainViewModel.loadSongs()
-                        if (removed) {
+                        if (removed == songs.size) {
                             onRemoved()
                         }
                     }
                 }
             ) {
                 Text(
-                    if (deleteFile) {
+                    if (deleteFiles) {
                         "Delete"
                     } else {
                         "Remove"

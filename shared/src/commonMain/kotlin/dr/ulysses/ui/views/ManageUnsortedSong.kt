@@ -27,7 +27,7 @@ import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
-import dr.ulysses.ui.elements.RemoveSongButton
+import dr.ulysses.ui.elements.RemoveSongsButton
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.currentCoroutineContext
@@ -338,8 +338,9 @@ private fun SongCard(
                                 contentDescription = "Choose another file"
                             )
                         }
-                        RemoveSongButton(
-                            song = song,
+                        RemoveSongsButton(
+                            songs = listOf(song),
+                            name = song.title,
                             onRemoved = onRemoved
                         )
                     }
