@@ -78,12 +78,16 @@ object MetadataSearch {
     // Half the words in common, e.g. "Some Title" and "Some Title (Live)"
     private const val MIN_TITLE_SIMILARITY = 0.5
 
+    // Seconds two releases of one recording may differ by; a live or extended version differs more
+    private const val MAX_SAME_LENGTH_GAP = 10
+
     private val noiseInBrackets = Regex(
         pattern = """\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|feat|ft\.|\bhd\b|\bhq\b|\d{3,4}p|edition|bonus|deluxe)[^)\]]*[)\]]""",
         option = RegexOption.IGNORE_CASE
     )
     private val numberOnly = Regex("""^\(\d+\)$""") // "(6)": no title at all; a bare number like "42" is one
     private val copyMarker = Regex("""\s*\(\d+\)$""") // "Song (1)" from duplicate downloads
+
     // "01 - Song", "01. Song", "05 Song"; not the number that starts a title like "12 Words"
     private val trackNumber = Regex("""^(?:\d{1,3}\s*[.\-_]+|0\d\s+)\s*""")
     private val featuring = Regex(
@@ -153,7 +157,7 @@ object MetadataSearch {
                 }
             }
         }
-        lookups.map { lookup ->
+        val ranked = lookups.map { lookup ->
             async {
                 runCatching {
                     lookup()
@@ -189,10 +193,44 @@ object MetadataSearch {
                 }
             }.sortedByDescending {
                 it.score
-            }.distinctBy {
-                normalize(it.title) to normalize(it.artist)
-            }.take(3)
-            .toList()
+            }.toList()
+        ranked.distinctBy {
+            normalize(it.title) to normalize(it.artist)
+        }.take(3)
+            .map {
+                withAlbum(
+                    candidate = it,
+                    others = ranked
+                )
+            }
+    }
+
+    /**
+     * [candidate] with the album of the same recording among [others] when it has none: AcoustID often knows a song
+     * without its album, which a catalog has.
+     */
+    private fun withAlbum(
+        candidate: MetadataCandidate,
+        others: List<MetadataCandidate>,
+    ): MetadataCandidate {
+        if (candidate.album != null) {
+            return candidate
+        }
+        val title = normalize(clean(candidate.title))
+        val mainArtist = tokens(candidate.artist.substringBefore(','))
+        val same = others.firstOrNull { other ->
+            val length = other.durationSeconds
+            val ownLength = candidate.durationSeconds
+            other.album != null &&
+                    normalize(clean(other.title)) == title &&
+                    tokens(other.artist).containsAll(mainArtist) &&
+                    // Not a live or extended version of the same title
+                    (length == null || ownLength == null || abs(length - ownLength) <= MAX_SAME_LENGTH_GAP)
+        } ?: return candidate
+        return candidate.copy(
+            album = same.album,
+            artworkUrl = candidate.artworkUrl ?: same.artworkUrl
+        )
     }
 
     /**

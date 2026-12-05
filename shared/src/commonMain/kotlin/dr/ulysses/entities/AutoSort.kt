@@ -255,16 +255,20 @@ object AutoSort {
     }
 
     /**
-     * Close enough to sort without a look: a high [MetadataCandidate.score], the same version (no live, acoustic or
-     * remix where the file has none, and the other way round), an artist that shares a word with the file's, a title
-     * that shares one too, and no credited artist the file doesn't name, unless the sound found the recording and its
-     * title is the file's.
+     * Close enough to sort without a look: a high [MetadataCandidate.score], an album, the same version (no live,
+     * acoustic or remix where the file has none, and the other way round), an artist that shares a word with the
+     * file's, a title that shares one too, and no credited artist the file doesn't name, unless the sound found the
+     * recording and its title is the file's.
      */
     private fun isConfident(
         song: Song,
         match: MetadataCandidate,
     ): Boolean {
         if (match.score < CONFIDENT_SCORE) {
+            return false
+        }
+        // Filed without an album, the song would sit loose in its artist's folder: a look finds it one
+        if (match.album == null && albumOf(song) == null) {
             return false
         }
         // The file's artist counts too: an uploader named after a version keyword marks that version
