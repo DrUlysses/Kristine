@@ -1,5 +1,6 @@
 package dr.ulysses.ui.elements
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -21,19 +22,27 @@ import dr.ulysses.entities.SongDownloader
 import dr.ulysses.entities.canDownloadSongs
 
 /**
- * For a song whose file is missing: downloads it, shows that it's downloading, and offers a retry after a failure.
+ * For a song whose file is missing: downloads it, shows that it's downloading, and offers a retry after a failure;
+ * or takes it out of the library.
  */
 @Composable
 fun SongDownloadButton(song: Song) {
     if (song.state == Song.State.NotDownloaded) {
-        DownloadButton(
-            key = song.path,
-            icon = Icons.Filled.Download,
-            description = "Download",
-            onClick = {
-                SongDownloader.download(song)
-            }
-        )
+        Row {
+            DownloadButton(
+                key = song.path,
+                icon = Icons.Filled.Download,
+                description = "Download",
+                onClick = {
+                    SongDownloader.download(song)
+                }
+            )
+            RemoveSongsButton(
+                songs = listOf(song),
+                name = song.title,
+                onRemoved = {}
+            )
+        }
     }
 }
 

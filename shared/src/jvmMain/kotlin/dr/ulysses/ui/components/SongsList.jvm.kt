@@ -22,8 +22,10 @@ import dr.ulysses.entities.SongRepository
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.ui.elements.SongDownloadButton
 import dr.ulysses.ui.elements.SongListEntry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
 import kotlin.io.path.Path
 import kotlin.math.roundToInt
@@ -86,11 +88,14 @@ actual fun SongsList(
                             // A NotDownloaded song has no file to read, and a server's song no file here
                             if (image == null && song.state != Song.State.NotDownloaded && !isRemote) {
                                 runCatching {
-                                    image = AudioFileIO
-                                        .read(Path(song.path.substringAfter("file:///")).toFile())
-                                        .tag
-                                        .firstArtwork
-                                        .binaryData
+                                    // Reading the file would block the UI thread
+                                    image = withContext(Dispatchers.IO) {
+                                        AudioFileIO
+                                            .read(Path(song.path.substringAfter("file:///")).toFile())
+                                            .tag
+                                            .firstArtwork
+                                            .binaryData
+                                    }
                                     if (image != null) {
                                         SongRepository.upsert(
                                             song.copy(

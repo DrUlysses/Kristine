@@ -27,7 +27,7 @@ import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
-import dr.ulysses.ui.elements.RemoveSongButton
+import dr.ulysses.ui.elements.RemoveSongsButton
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.currentCoroutineContext
@@ -48,6 +48,8 @@ fun ManageUnsortedSong(
     onRemoved: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    // The draft as it is now, for work that ends after the screen moved on or the fields changed
+    val latestSong by rememberUpdatedState(song)
     var searching by remember {
         mutableStateOf(false)
     }
@@ -135,11 +137,12 @@ fun ManageUnsortedSong(
         scope.launch {
             try {
                 val artwork = MetadataSearch.downloadArtwork(url)
+                // Saved and left meanwhile, the cover must not bring this song back over the next one
+                if (latestSong.path != song.path) {
+                    return@launch
+                }
                 onSongEdited(
-                    song.copy(
-                        title = match.title,
-                        artist = match.artist,
-                        album = match.album ?: song.album,
+                    latestSong.copy(
                         artwork = artwork
                     )
                 )
@@ -338,8 +341,9 @@ private fun SongCard(
                                 contentDescription = "Choose another file"
                             )
                         }
-                        RemoveSongButton(
-                            song = song,
+                        RemoveSongsButton(
+                            songs = listOf(song),
+                            name = song.title,
                             onRemoved = onRemoved
                         )
                     }

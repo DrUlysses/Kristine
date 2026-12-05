@@ -43,9 +43,16 @@ fun DownloadFromYouTubeChip() {
 
 /**
  * Takes a link to a YouTube video or playlist, whose songs then download in the background as unsorted songs.
+ *
+ * @param intoPlaylist The songs also go into this playlist, named after the YouTube playlist when it is blank; see
+ * [SongDownloader.downloadLink]
  */
 @Composable
-private fun DownloadLinkDialog(onDismiss: () -> Unit) {
+fun DownloadLinkDialog(
+    intoPlaylist: String? = null,
+    onDismiss: () -> Unit,
+    onStarted: () -> Unit = {},
+) {
     var link by remember {
         mutableStateOf("")
     }
@@ -66,7 +73,16 @@ private fun DownloadLinkDialog(onDismiss: () -> Unit) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("A video's song, or every song of a playlist, is added here unsorted. The menu shows the progress.")
+                Text(
+                    if (intoPlaylist == null) {
+                        "A video's song, or every song of a playlist, is added here unsorted. The menu shows the " +
+                            "progress."
+                    } else {
+                        "Every song of the playlist is added here unsorted, and to this playlist as it downloads; " +
+                            "unnamed, it takes the YouTube playlist's name. Songs here already join it without a " +
+                            "download."
+                    }
+                )
                 OutlinedTextField(
                     value = link,
                     onValueChange = {
@@ -99,8 +115,12 @@ private fun DownloadLinkDialog(onDismiss: () -> Unit) {
             TextButton(
                 enabled = isValid,
                 onClick = {
-                    SongDownloader.downloadLink(link)
+                    SongDownloader.downloadLink(
+                        link = link,
+                        playlist = intoPlaylist
+                    )
                     onDismiss()
+                    onStarted()
                 }
             ) {
                 Text("Download")

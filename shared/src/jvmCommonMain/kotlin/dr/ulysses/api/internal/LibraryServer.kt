@@ -233,7 +233,10 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
             title = command.title
         )
 
-        is DownloadLinkCommand -> SongDownloader.downloadLink(command.link)
+        is DownloadLinkCommand -> SongDownloader.downloadLink(
+            link = command.link,
+            playlist = command.playlist
+        )
 
         RemoveMissingSongsCommand -> launch {
             SongRepository.removeNonExistingSongs().collect {

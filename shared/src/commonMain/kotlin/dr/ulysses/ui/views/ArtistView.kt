@@ -11,6 +11,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,12 +27,15 @@ import kotlinx.coroutines.ensureActive
 
 /**
  * The artist's albums in the library, to play or open, then the albums of their discography the library lacks.
+ *
+ * @param onRemoved After the artist's songs left the library
  */
 @Composable
 fun ArtistView(
     artist: String,
     allSongs: List<Song>,
     onAlbumClick: (AlbumRef) -> Unit,
+    onRemoved: () -> Unit,
 ) {
     val bySong = remember(
         artist,
@@ -98,10 +102,19 @@ fun ArtistView(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (playable.isNotEmpty()) {
-                        PlayButton(
-                            text = "Play all",
-                            songs = playable
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (playable.isNotEmpty()) {
+                            PlayButton(
+                                text = "Play all",
+                                songs = playable
+                            )
+                        }
+                        RemoveSongsButton(
+                            songs = bySong,
+                            name = artist,
+                            onRemoved = onRemoved
                         )
                     }
                 }

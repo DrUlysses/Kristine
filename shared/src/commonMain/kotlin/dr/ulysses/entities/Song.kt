@@ -190,6 +190,15 @@ object SongRepository : KoinComponent {
         return true
     }
 
+    /**
+     * Keeps scans from adding the file at [path], e.g. the original of a song filed as a copy.
+     */
+    suspend fun ignorePath(path: String) {
+        sharedDatabase { db ->
+            db.removedPathQueries.insert(path)
+        }
+    }
+
     /** Points the entry at [oldPath] to the new file at [newPath], e.g. after downloading it. */
     suspend fun relink(
         oldPath: String,
