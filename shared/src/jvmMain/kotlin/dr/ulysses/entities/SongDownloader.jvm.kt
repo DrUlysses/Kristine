@@ -74,7 +74,7 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
 private suspend fun ytDlp(
     vararg arguments: String,
     onLine: (String) -> Unit = {},
-): Pair<Int, String> {
+): Pair<Int, String> = withContext(Dispatchers.IO) {
     val ytDlp = SettingsRepository.get(SettingKey.YtDlpPath)?.value?.takeIf {
         it.isNotBlank()
     } ?: "yt-dlp"
@@ -91,5 +91,5 @@ private suspend fun ytDlp(
             downloadProgressOf(it) == null
         }.joinToString("\n")
     }.trim()
-    return process.waitFor() to output
+    process.waitFor() to output
 }

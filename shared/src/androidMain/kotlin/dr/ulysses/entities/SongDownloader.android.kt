@@ -5,7 +5,7 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dr.ulysses.Logger
-import io.ktor.util.cio.readChannel
+import io.ktor.util.cio.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -30,17 +30,20 @@ private suspend fun ensureYtDlp(context: Context) = setup.withLock {
     if (isReady) {
         return@withLock
     }
-    YoutubeDL.getInstance().init(context)
-    FFmpeg.getInstance().init(context)
-    runCatching {
-        YoutubeDL.getInstance().updateYoutubeDL(
-            appContext = context,
-            updateChannel = YoutubeDL.UpdateChannel.STABLE
-        )
-    }.onFailure {
-        currentCoroutineContext().ensureActive()
-        Logger.w(it) {
-            "Updating yt-dlp failed; the bundled one stays"
+    // Unpacking and updating read and write files and download
+    withContext(Dispatchers.IO) {
+        YoutubeDL.getInstance().init(context)
+        FFmpeg.getInstance().init(context)
+        runCatching {
+            YoutubeDL.getInstance().updateYoutubeDL(
+                appContext = context,
+                updateChannel = YoutubeDL.UpdateChannel.STABLE
+            )
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.w(it) {
+                "Updating yt-dlp failed; the bundled one stays"
+            }
         }
     }
     isReady = true

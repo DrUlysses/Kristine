@@ -88,7 +88,7 @@ actual suspend fun writeSongFile(
 private suspend fun copyInstead(
     item: MediaItem,
     target: String,
-): Boolean {
+): Boolean = withContext(Dispatchers.IO) {
     val input = runCatching {
         context().contentResolver.openInputStream(item.uri)
     }.onFailure {
@@ -96,7 +96,7 @@ private suspend fun copyInstead(
         Logger.w(it) {
             "Couldn't read ${item.uri}"
         }
-    }.getOrNull() ?: return false
+    }.getOrNull() ?: return@withContext false
     // Never over another file, and no cut-off copy when it fails
     val copied = input.use {
         writeSongFile(
@@ -110,7 +110,7 @@ private suspend fun copyInstead(
     if (copied) {
         SongRepository.ignorePath(item.path)
     }
-    return copied
+    copied
 }
 
 /**
