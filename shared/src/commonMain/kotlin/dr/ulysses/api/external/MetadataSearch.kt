@@ -243,6 +243,24 @@ object MetadataSearch {
             )
         }
         val name = clean(fileName)
+        val sections = name.split(" - ").map {
+            it.trim()
+        }
+        // "Artist - Album - Title", or a channel's upload named "Channel - Artist - Title"
+        if (sections.size >= 3) {
+            add(
+                Guess(
+                    title = sections.last(),
+                    artist = sections[0]
+                )
+            )
+            add(
+                Guess(
+                    title = sections.last(),
+                    artist = sections[1]
+                )
+            )
+        }
         val parts = name.split(
             " - ",
             limit = 2
@@ -304,20 +322,26 @@ object MetadataSearch {
     ).trim()
 
     /**
-     * Lower case letters, digits and single spaces only, for comparing names written differently.
+     * Lower case letters, digits and single spaces only, for comparing names written differently. A name of symbols
+     * only, like "░ ▒ ▓ █", keeps its symbols: without them it would match nothing.
      */
     internal fun normalize(
         text: String?,
-    ) = text.orEmpty().lowercase().replace(
-        // Russian names are written with "ё" or plain "е"
-        oldChar = 'ё',
-        newChar = 'е'
-    ).filter {
-        it.isLetterOrDigit() || it == ' '
-    }.replace(
-        regex = Regex("\\s+"),
-        replacement = " "
-    ).trim()
+    ): String {
+        val hasWords = text.orEmpty().any {
+            it.isLetterOrDigit()
+        }
+        return text.orEmpty().lowercase().replace(
+            // Russian names are written with "ё" or plain "е"
+            oldChar = 'ё',
+            newChar = 'е'
+        ).filter {
+            it.isLetterOrDigit() || it.isWhitespace() || !hasWords
+        }.replace(
+            regex = Regex("\\s+"),
+            replacement = " "
+        ).trim()
+    }
 
     private fun tokens(
         text: String?,

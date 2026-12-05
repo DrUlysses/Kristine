@@ -6,12 +6,14 @@ import android.media.MediaScannerConnection
 import android.os.Environment
 import android.provider.MediaStore
 import dr.ulysses.Logger
+import io.ktor.utils.io.jvm.javaio.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.koin.java.KoinJavaComponent.inject
-import java.io.File
 
 @Suppress("DEPRECATION") // the public Music folder by path: the app reads and writes songs by path everywhere
 actual suspend fun musicFolder(): String? =
@@ -23,9 +25,13 @@ actual suspend fun moveSongFile(
 ): Boolean = withContext(Dispatchers.IO) {
     val source = localFilePath(from)
     val target = localFilePath(to)
-    // Another app's file only through MediaStore, which moves it when its folder and name change
+    // Another app's file only through MediaStore, which moves it when its folder and name change; a file in an app's
+    // own folder, like a sync app's, it refuses to move, so a copy is filed instead
     othersMediaItem(from)?.let { item ->
         return@withContext moveInMediaStore(
+            item = item,
+            target = target
+        ) || copyInstead(
             item = item,
             target = target
         )
@@ -76,6 +82,38 @@ actual suspend fun writeSongFile(
 }
 
 /**
+ * Copies [item] to [target], a file that doesn't exist yet, and keeps scans from adding the original again; false
+ * when it can't, leaving no partial file.
+ */
+private suspend fun copyInstead(
+    item: MediaItem,
+    target: String,
+): Boolean {
+    val input = runCatching {
+        context().contentResolver.openInputStream(item.uri)
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+        Logger.w(it) {
+            "Couldn't read ${item.uri}"
+        }
+    }.getOrNull() ?: return false
+    // Never over another file, and no cut-off copy when it fails
+    val copied = input.use {
+        writeSongFile(
+            file = target,
+            content = SongContent(
+                channel = it.toByteReadChannel(),
+                length = null
+            )
+        ) != null
+    }
+    if (copied) {
+        SongRepository.ignorePath(item.path)
+    }
+    return copied
+}
+
+/**
  * Moves [item] to [target] in the shared storage, e.g. Music/Artist/Album/Title.mp3; false when it can't.
  */
 private fun moveInMediaStore(
@@ -84,12 +122,12 @@ private fun moveInMediaStore(
 ): Boolean = runCatching {
     @Suppress("DEPRECATION") // the storage root by path, like the songs' paths
     val root = Environment.getExternalStorageDirectory().absolutePath
-    val file = File(target).absoluteFile
-    require(file.path.startsWith("$root/")) {
+    val file = Path(target)
+    require(target.startsWith("$root/")) {
         "$target is outside the shared storage"
     }
     val values = ContentValues().apply {
-        put(MediaStore.MediaColumns.RELATIVE_PATH, file.parent.orEmpty().removePrefix(root).trim('/') + "/")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, file.parent.toString().removePrefix(root).trim('/') + "/")
         put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
     }
     val updated = context().contentResolver.update(item.uri, values, null, null) > 0
@@ -99,13 +137,13 @@ private fun moveInMediaStore(
         context(),
         arrayOf(
             item.path,
-            file.path
+            target
         ),
         null,
         null
     )
     // MediaStore renames a taken name instead of failing, so the file must be where it was asked to go
-    updated && file.exists()
+    updated && SystemFileSystem.exists(file)
 }.onFailure {
     Logger.w(it) {
         "Couldn't move ${item.uri} to $target"

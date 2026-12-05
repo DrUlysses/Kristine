@@ -220,11 +220,6 @@ fun Main() {
                 navigateUp = ::close,
                 menuEntries = listOf(
                     SettingsDropdownEntry(
-                        text = addPlaylistText,
-                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                        onClick = ::addPlaylist
-                    ),
-                    SettingsDropdownEntry(
                         text = manageUnsortedText,
                         icon = Icons.Default.EditNote,
                         enabled = canManage,

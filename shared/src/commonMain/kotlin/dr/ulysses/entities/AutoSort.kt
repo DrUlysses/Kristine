@@ -134,10 +134,17 @@ object AutoSort {
                 launch {
                     limit.withPermit {
                         val match = runCatching {
-                            MetadataSearch.find(
+                            val found = MetadataSearch.find(
                                 song = song,
                                 library = library
-                            ).firstOrNull()
+                            )
+                            // The best match it can sort, e.g. the song after its instrumental
+                            found.firstOrNull {
+                                isConfident(
+                                    song = song,
+                                    match = it
+                                )
+                            } ?: found.firstOrNull()
                         }.onFailure {
                             currentCoroutineContext().ensureActive()
                             Logger.d(it) {
@@ -249,8 +256,9 @@ object AutoSort {
 
     /**
      * Close enough to sort without a look: a high [MetadataCandidate.score], the same version (no live, acoustic or
-     * remix where the file has none, and the other way round), an artist that shares a word with the file's, and no
-     * credited artist the file doesn't name.
+     * remix where the file has none, and the other way round), an artist that shares a word with the file's, a title
+     * that shares one too, and no credited artist the file doesn't name, unless the sound found the recording and its
+     * title is the file's.
      */
     private fun isConfident(
         song: Song,
@@ -261,7 +269,9 @@ object AutoSort {
         }
         // The file's artist counts too: an uploader named after a version keyword marks that version
         val ownVersions = versions(bracketed(song.fileName) + bracketed(song.title) + " " + song.artist)
-        if (ownVersions != versions(bracketed(match.title))) {
+        // Catalogs also write the version after a dash: "Title - Radio Edit"
+        val matchVersions = versions(bracketed(match.title) + " " + match.title.substringAfter(" - ", ""))
+        if (ownVersions != matchVersions) {
             return false
         }
         val ownArtist = words(song.artist)
@@ -273,23 +283,68 @@ object AutoSort {
             // Nothing to compare: the sound or the file name found it
             return true
         }
+        val credits = match.artist.split(ARTIST_SEPARATOR)
         // The title too: "Title (Artist remix)" by someone else is still the artist's
         val matchWords = words("${match.artist} ${match.title}")
+        val isUploadOfArtist = isUploadOf(
+            uploader = song.artist,
+            artist = credits.first()
+        )
         if (
+            !isUploadOfArtist &&
             ownArtist.none {
                 it.length > 1 && it in matchWords
             }
         ) {
             return false
         }
-        // Every credited artist named by the file: "Artist, Guest" is often a remix with the guest
         val ownWords = words("${song.fileName} ${song.title} ${song.artist} ${song.album.orEmpty()}")
-        return match.artist.split(ARTIST_SEPARATOR).all { credited ->
+        // AcoustID links one sound to several recordings, some wrongly: a title unlike the file's is another song
+        val matchTitle = words(match.title.replace(IN_BRACKETS, " "))
+        if (
+            matchTitle.none {
+                it in ownWords
+            }
+        ) {
+            return false
+        }
+        // The same sound and title by the file's artist first: guests the file leaves out, as uploads often do, are
+        // still this recording; someone else first is a cover
+        if (
+            match.soundMatch != null &&
+            ownWords.containsAll(matchTitle) &&
+            (
+                    isUploadOfArtist ||
+                            words(credits.first()).any {
+                                it.length > 1 && it in ownArtist
+                            }
+                    )
+        ) {
+            return true
+        }
+        // Every credited artist named by the file: "Artist, Guest" is often a remix with the guest
+        return credits.all { credited ->
             words(credited).any {
                 it.length > 1 && it in ownWords
             }
         }
     }
+
+    /**
+     * An uploader named after the artist, like "ArtistMusic" or "artistlive"; "$" reads "s", as in stylized names.
+     */
+    private fun isUploadOf(
+        uploader: String,
+        artist: String,
+    ): Boolean {
+        val squashed = squash(artist)
+        // Shorter names turn up inside unrelated ones
+        return squashed.length >= 4 && squashed in squash(uploader)
+    }
+
+    private fun squash(text: String) = text.lowercase()
+        .replace('$', 's')
+        .filter(Char::isLetterOrDigit)
 
     // Only words in brackets name a version: "Live" in a title is just a word
     private fun bracketed(text: String) = IN_BRACKETS.findAll(text).joinToString(" ") {
@@ -311,7 +366,7 @@ object AutoSort {
      */
     private fun words(text: String) = text.lowercase()
         .filter {
-            it != '.' && it != '\''
+            it != '.' && it != '\'' && it != '’'
         }.map {
             ACCENTS[it] ?: it.takeIf(Char::isLetterOrDigit) ?: ' '
         }.joinToString("")
