@@ -51,23 +51,6 @@ private suspend fun songsRoot(): Path? = runCatching {
     currentCoroutineContext().ensureActive()
 }.getOrNull()
 
-/** Folders a move left empty, up to [root] itself, which stays. */
-private fun removeEmptyFolders(
-    from: Path?,
-    root: Path,
-) {
-    var folder = from
-    while (
-        folder != null &&
-        folder != root &&
-        folder.toString().startsWith(root.toString()) &&
-        SystemFileSystem.list(folder).isEmpty()
-    ) {
-        SystemFileSystem.delete(folder)
-        folder = folder.parent
-    }
-}
-
 actual suspend fun writeSongFile(
     file: String,
     content: SongContent,

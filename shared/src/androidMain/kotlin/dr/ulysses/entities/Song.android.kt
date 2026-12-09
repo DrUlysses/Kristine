@@ -37,7 +37,8 @@ actual suspend fun refreshSongs(): List<Song> {
                 // Artwork is loaded on demand via SongRepository.getArtwork(), not during the scan
                 add(
                     Song(
-                        path = cursor.getStringOrNull(colLocation) ?: continue,
+                        // MediaStore keeps a moved file's old path until it rescans it
+                        path = cursor.getStringOrNull(colLocation)?.takeIf(::fileExists) ?: continue,
                         title = cursor.getStringOrNull(colTitle) ?: "Unknown",
                         album = cursor.getStringOrNull(colAlbum),
                         duration = cursor.getIntOrNull(colDuration)?.div(1000), // MediaStore gives milliseconds

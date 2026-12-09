@@ -53,3 +53,6 @@ internal actual fun editSongFile(
     file: File,
     edit: (File) -> Unit,
 ) = edit(file)
+
+// The scan stores the cover already
+actual suspend fun artworkFromFile(path: String): ByteArray? = null

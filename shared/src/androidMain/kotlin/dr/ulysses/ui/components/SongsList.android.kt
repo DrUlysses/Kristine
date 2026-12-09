@@ -1,6 +1,5 @@
 package dr.ulysses.ui.components
 
-import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -19,10 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import dr.ulysses.api.internal.isRemote
 import dr.ulysses.entities.Song
-import dr.ulysses.entities.SongRepository
-import dr.ulysses.entities.loadArtworkFromFile
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.ui.elements.SongDownloadButton
 import dr.ulysses.ui.elements.SongListEntry
@@ -82,22 +78,6 @@ actual fun SongsList(
                     if (image == null) {
                         LaunchedEffect(song.path) {
                             image = MainViewModel.artwork(song.path)
-                            // Not stored yet: read it from the file once and keep it (NotDownloaded and server songs have no file here)
-                            if (
-                                image == null &&
-                                song.state != Song.State.NotDownloaded &&
-                                !isRemote &&
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                            ) {
-                                image = loadArtworkFromFile(song.path)
-                                if (image != null) {
-                                    SongRepository.upsert(
-                                        song.copy(
-                                            artwork = image
-                                        )
-                                    )
-                                }
-                            }
                         }
                     }
                     SongListEntry(

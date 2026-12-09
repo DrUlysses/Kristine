@@ -34,6 +34,12 @@ SELECT * FROM song WHERE state != ?;
 selectArtworkByPath:
 SELECT artwork FROM song WHERE path = ?;
 
+selectNames:
+SELECT path, title, artist, duration FROM song WHERE state != 'NotDownloaded';
+
+updateArtwork:
+UPDATE song SET artwork = :artwork WHERE path = :path;
+
 getOrNull:
 SELECT * FROM song WHERE path = ? LIMIT 1;
 

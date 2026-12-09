@@ -12,10 +12,11 @@ fun albumOf(song: Song) = song.album?.trim()?.takeUnless {
 
 /**
  * The song's album without what tells its editions and releases apart, so they count as one album: "Album (Deluxe)",
- * "AlbumDeluxe", "Album (CD Single) CD2" and "Album [Disc 1]" are all "Album". Null when its tags don't name one.
+ * "AlbumDeluxe", "Album (CD Single) CD2", "Album [Disc 1]", "Artist - Album", "2018 - Album" and "Album (2018)" are all
+ * "Album". Null when its tags don't name one.
  */
 fun albumTitleOf(song: Song) = albumOf(song)?.let { album ->
-    album.replace(
+    withoutReleaseNotes(song)!!.replace(
         regex = EDITION_IN_BRACKETS,
         replacement = ""
     ).replace(
@@ -147,6 +148,24 @@ private val FEATURING = Regex(
     pattern = """,\s*|\s+(?:feat\.?|ft\.?|featuring)\s+""",
     option = RegexOption.IGNORE_CASE
 )
+
+/**
+ * The song's album without the artist or year that downloads put around it: "Artist - Album", "2018 - Album" and
+ * "Album (2018)" are "Album". Null when its tags don't name one.
+ */
+fun withoutReleaseNotes(song: Song) = albumOf(song)?.let { album ->
+    album.removePrefix(
+        prefix = "${artistOf(song)} - "
+    ).replace(
+        regex = RELEASE_YEAR,
+        replacement = ""
+    ).trim().ifEmpty {
+        album
+    }
+}
+
+// The year before the title, "2018 - Album", or after it, "Album (2018)"
+private val RELEASE_YEAR = Regex("""^\d{4}\s+-\s+|\s*\(\d{4}\)$""")
 
 private val EDITION_IN_BRACKETS = Regex(
     pattern = """\s*[(\[][^)\]]*\b(edition|deluxe|bonus|remaster\w*|cd|disc|vinyl|lp|single|promo|ep|version|special|limited|expanded|japanese)\b[^)\]]*[)\]]""",

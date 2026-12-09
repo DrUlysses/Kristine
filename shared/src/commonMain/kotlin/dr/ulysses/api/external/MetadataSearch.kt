@@ -253,6 +253,31 @@ object MetadataSearch {
         )
     }
 
+    /**
+     * The catalog's cover for a song whose file has none: a track with its title by its artist, from its own album
+     * when the catalog has that one; null when nothing matches.
+     */
+    suspend fun cover(song: Song): ByteArray? {
+        val title = clean(song.title)
+        val url = deezer("${song.artist} $title").filter {
+            it.artworkUrl != null &&
+                    similarity(
+                        a = it.artist,
+                        b = song.artist
+                    ) >= MIN_TITLE_SIMILARITY &&
+                    similarity(
+                        a = it.title,
+                        b = title
+                    ) >= MIN_TITLE_SIMILARITY
+        }.maxByOrNull {
+            similarity(
+                a = it.album,
+                b = song.album
+            )
+        }?.artworkUrl ?: return null
+        return downloadArtwork(url)
+    }
+
     suspend fun downloadArtwork(
         url: String,
     ): ByteArray = http.get(url).also {

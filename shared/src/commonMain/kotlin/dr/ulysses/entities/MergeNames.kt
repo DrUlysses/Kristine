@@ -73,7 +73,13 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
         .mapNotNull { songs ->
             // Offered without edition notes, counted together: "Album (Deluxe)" counts for "Album"
             val spellings = spellings(songs.mapNotNull(::albumTitleOf))
-            if (songs.mapNotNull(::albumOf).distinct().size < 2) {
+            // One spelling, but "Artist - Album" or "Album (2018)" still needs writing as "Album"
+            if (
+                songs.mapNotNull(::albumOf).distinct().size < 2 &&
+                songs.all {
+                    withoutReleaseNotes(it) == albumOf(it)
+                }
+            ) {
                 return@mapNotNull null
             }
             NameGroup(

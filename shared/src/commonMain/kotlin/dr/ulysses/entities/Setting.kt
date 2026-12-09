@@ -15,6 +15,7 @@ enum class SettingKey {
     YtDlpPath, // desktop: the yt-dlp program, when it isn't on the PATH
     RecentServers, // the servers connected to lately, as JSON; not shown in Settings
     AmplifyDelayMs, // how much later this device's speaker sounds than the server's, while amplifying
+    LastQueue, // the local queue, its current song and position, as JSON, restored when the app starts; not shown in Settings
 }
 
 @Serializable

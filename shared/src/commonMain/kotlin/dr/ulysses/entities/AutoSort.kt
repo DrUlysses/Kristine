@@ -102,8 +102,12 @@ object AutoSort {
             return
         }
         job = scope.launch {
+            val sorted = SongRepository.ownSortedSongs()
+            // Sorted songs without a real album too: they only get the album, and its cover
             val songs = SongRepository.getByNotState(Song.State.Sorted).filter {
                 it.state != Song.State.NotDownloaded
+            } + sorted.filter {
+                albumToKeep(it) == null
             }
             val known = localState.value.matches.filter { proposal ->
                 songs.any {
@@ -116,7 +120,10 @@ object AutoSort {
                 }
             }
             val library = MetadataSearch.candidates(
-                songs = SongRepository.ownSortedSongs(),
+                // A song without an album would find itself
+                songs = sorted.filter {
+                    albumToKeep(it) != null
+                },
                 source = "Library"
             ) + MetadataSearch.candidates(
                 songs = clientLibrary,
@@ -207,7 +214,9 @@ object AutoSort {
                 val match = proposal.match
                 // A song deleted since its lookup, e.g. as a duplicate, must not come back as an entry without a file
                 if (song.path in known) {
-                    val ownAlbum = albumOf(song)
+                    val ownAlbum = albumToKeep(song)
+                    // A sorted song only gets its album: its title and artist were chosen already
+                    val isSorted = song.state == Song.State.Sorted
                     val artwork = song.artwork.takeIf {
                         ownAlbum != null
                     } ?: match.artworkUrl?.let { url ->
@@ -221,10 +230,19 @@ object AutoSort {
                         MainViewModel.saveSong(
                             inLibrarySpelling(
                                 song = song.copy(
-                                    title = match.title,
-                                    artist = match.artist,
+                                    title = if (isSorted) {
+                                        song.title
+                                    } else {
+                                        match.title
+                                    },
+                                    artist = if (isSorted) {
+                                        song.artist
+                                    } else {
+                                        match.artist
+                                    },
                                     album = ownAlbum ?: match.album,
-                                    artwork = artwork ?: song.artwork
+                                    // The library's copy has no artwork; saving it without would erase the stored one
+                                    artwork = artwork ?: song.artwork ?: SongRepository.getArtwork(song.path)
                                 ),
                                 library = library
                             )
@@ -268,7 +286,14 @@ object AutoSort {
             return false
         }
         // Filed without an album, the song would sit loose in its artist's folder: a look finds it one
-        if (match.album == null && albumOf(song) == null) {
+        if (
+            albumToKeep(song) == null &&
+            albumToKeep(
+                song.copy(
+                    album = match.album
+                )
+            ) == null
+        ) {
             return false
         }
         // The file's artist counts too: an uploader named after a version keyword marks that version
@@ -332,6 +357,16 @@ object AutoSort {
                 it.length > 1 && it in ownWords
             }
         }
+    }
+
+    /**
+     * The song's album unless it's the "Music" folder an import wrote into the tag: sorting keeps it.
+     */
+    fun albumToKeep(song: Song) = albumOf(song)?.takeUnless {
+        it.equals(
+            other = "Music",
+            ignoreCase = true
+        )
     }
 
     /**

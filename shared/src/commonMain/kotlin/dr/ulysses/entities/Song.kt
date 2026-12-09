@@ -3,6 +3,7 @@ package dr.ulysses.entities
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import dr.ulysses.Logger
 import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.api.internal.*
 import dr.ulysses.database.Database
@@ -10,11 +11,14 @@ import dr.ulysses.database.SharedDatabase
 import dr.ulysses.database.SongQueries
 import dr.ulysses.entities.base.Searchable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.math.abs
 import dr.ulysses.database.Song as SongRow
 
 /**
@@ -73,6 +77,11 @@ data class Song(
 object SongRepository : KoinComponent {
     private val sharedDatabase: SharedDatabase by inject()
 
+    // How much the length of a lost entry and its copy under another title may differ
+    private const val MAX_COPY_GAP_SECONDS = 2
+
+    private val IN_BRACKETS = Regex("""[(\[][^)\]]*[)\]]""")
+
     /**
      * Brings the library in line with a scan without creating duplicates. A known song always keeps its
      * edits, artwork, state and playlists:
@@ -105,6 +114,22 @@ object SongRepository : KoinComponent {
                 }
             )
             val claimed = HashSet<String>()
+            // Entries with a file, by their own tags: also files the scan skips, like ones whose length the system
+            // can't read. Loaded at the first lost entry
+            var present: List<Song>? = null
+
+            suspend fun present() = present ?: songs.selectNames().awaitAsList().filter {
+                it.path in scannedPaths || fileExists(it.path)
+            }.map {
+                Song(
+                    path = it.path,
+                    title = it.title,
+                    artist = it.artist,
+                    duration = it.duration?.toInt()
+                )
+            }.also {
+                present = it
+            }
 
             suspend fun makesWay(path: String) = stored[path] == Song.State.Downloaded &&
                     db.playlistSongQueries.countBySong(path).awaitAsOne() == 0L
@@ -126,6 +151,21 @@ object SongRepository : KoinComponent {
                     it !in claimed && (it !in stored || makesWay(it))
                 }
                 if (target == null) {
+                    // Filed under another name (sorting renames), its present copy takes its place and its playlists
+                    val copy = songs.getOrNull(path).awaitAsOneOrNull()?.let {
+                        copyOf(
+                            lost = it.toSong(),
+                            present = present()
+                        )
+                    }
+                    if (copy != null) {
+                        db.playlistSongQueries.moveSong(
+                            newPath = copy.path,
+                            oldPath = path
+                        )
+                        songs.deleteByPath(path)
+                        continue
+                    }
                     if (state != Song.State.NotDownloaded) {
                         songs.updateState(
                             state = Song.State.NotDownloaded.name,
@@ -149,8 +189,39 @@ object SongRepository : KoinComponent {
                     )
                 }
             }
+            // Where names ignore case (Android, Windows, macOS), paths differing only in case are one file: MediaStore
+            // keeps a renamed file's old spelling, so the entry a scan made under it goes and isn't made again
+            // shortcut: on Linux, two real files differing only in case count as one; check the files if that matters
+            val current = songs.selectPathStates().awaitAsList().associate {
+                it.path to Song.State.fromString(it.state)
+            }
+            current.keys.groupBy {
+                it.lowercase()
+            }.values.filter {
+                it.size > 1
+            }.forEach { paths ->
+                val scanMade = paths.filter {
+                    current[it] == Song.State.Downloaded &&
+                            db.playlistSongQueries.countBySong(it).awaitAsOne() == 0L
+                }
+                // One entry always stays
+                scanMade.take(
+                    if (scanMade.size == paths.size) {
+                        paths.size - 1
+                    } else {
+                        scanMade.size
+                    }
+                ).forEach {
+                    songs.deleteByPath(it)
+                }
+            }
+            val known = current.keys.mapTo(HashSet()) {
+                it.lowercase()
+            }
             // Known and remapped paths are skipped by the OR IGNORE
-            scanned.forEach {
+            scanned.filter {
+                it.path in current || it.path.lowercase() !in known
+            }.forEach {
                 songs.insertOrIgnore(it)
             }
         }
@@ -226,10 +297,14 @@ object SongRepository : KoinComponent {
         oldPath: String,
         newPath: String,
     ) = sharedDatabase { db ->
-        db.songQueries.updatePath(
-            newPath = newPath,
-            oldPath = oldPath
-        )
+        db.songQueries.transaction {
+            // A scan may have found the moved file first: the song's own entry, with its edits and playlists, wins
+            db.songQueries.deleteByPath(newPath)
+            db.songQueries.updatePath(
+                newPath = newPath,
+                oldPath = oldPath
+            )
+        }
     }
 
     /** Removes the entry at [oldPath], a copy of the song at [keepPath], which takes its place in playlists. */
@@ -244,6 +319,53 @@ object SongRepository : KoinComponent {
             )
             db.songQueries.deleteByPath(oldPath)
         }
+    }
+
+    /**
+     * The present song a lost entry stands for: by the same artist, with every word of its title, or of about its
+     * length with a title word in common ("Song (feat. Guest)", "Part 3: Song"); the closest length wins.
+     */
+    private fun copyOf(
+        lost: Song,
+        present: List<Song>,
+    ): Song? {
+        val words = titleWords(lost.title)
+        if (words.isEmpty()) {
+            return null
+        }
+        val artist = nameKey(artistOf(lost))
+
+        fun gap(song: Song) = if (song.duration != null && lost.duration != null) {
+            abs(song.duration - lost.duration)
+        } else {
+            null
+        }
+
+        return present.filter { song ->
+            val other = titleWords(song.title)
+            nameKey(artistOf(song)) == artist &&
+                    (
+                            other.containsAll(words) ||
+                                    (
+                                            (gap(song) ?: Int.MAX_VALUE) <= MAX_COPY_GAP_SECONDS &&
+                                                    words.any {
+                                                        it.length > 2 && it in other
+                                                    }
+                                            )
+                            )
+        }.minByOrNull {
+            gap(it) ?: Int.MAX_VALUE
+        }
+    }
+
+    // Brackets hold versions and guests, which a copy may name differently
+    private fun titleWords(title: String) = MetadataSearch.normalize(
+        MetadataSearch.clean(title).replace(
+            regex = IN_BRACKETS,
+            replacement = " "
+        )
+    ).split(' ').filterTo(HashSet()) {
+        it.isNotEmpty()
     }
 
     private fun fileName(path: String) = path.substringAfterLast('/')
@@ -455,8 +577,33 @@ object SongRepository : KoinComponent {
         }
     }
 
-    suspend fun getArtwork(path: String): ByteArray? = sharedDatabase { db ->
-        db.songQueries.selectArtworkByPath(path).awaitAsOneOrNull()?.artwork
+    /**
+     * The song's stored cover, else the one in its file (Android's scan doesn't read covers), else the catalog's;
+     * a cover found is stored for next time.
+     */
+    suspend fun getArtwork(path: String): ByteArray? {
+        val row = sharedDatabase { db ->
+            db.songQueries.getOrNull(path).awaitAsOneOrNull()
+        } ?: return null
+        row.artwork?.let {
+            return it
+        }
+        // shortcut: a song no catalog knows is looked up again each session; store a "none" mark if that gets slow
+        val found = artworkFromFile(path) ?: runCatching {
+            MetadataSearch.cover(row.toSong())
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.d(it) {
+                "No catalog cover for $path"
+            }
+        }.getOrNull() ?: return null
+        sharedDatabase { db ->
+            db.songQueries.updateArtwork(
+                artwork = found,
+                path = path
+            )
+        }
+        return found
     }
 
     suspend fun search(query: String): List<Song> {
@@ -572,6 +719,11 @@ object LibraryScan {
  */
 expect suspend fun refreshSongs(): List<Song>
 expect fun fileExists(path: String): Boolean
+
+/**
+ * The cover embedded in the file at [path], for platforms whose scan doesn't store it; null without one.
+ */
+expect suspend fun artworkFromFile(path: String): ByteArray?
 
 /** Duration in seconds read from the file's metadata, or null if it can't be read. */
 expect fun getDurationFromMetadata(path: String): Int?

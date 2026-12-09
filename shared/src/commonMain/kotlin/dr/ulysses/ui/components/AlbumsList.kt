@@ -70,7 +70,7 @@ fun AlbumsList(
                         Cover(
                             key = inAlbum.first().path
                         ) {
-                            MainViewModel.artwork(inAlbum.first().path)
+                            MainViewModel.artwork(inAlbum)
                         }
                     },
                     supportingContent = {

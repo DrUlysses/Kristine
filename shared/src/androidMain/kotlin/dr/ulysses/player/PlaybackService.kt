@@ -17,8 +17,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import dr.ulysses.Logger
 import dr.ulysses.player.PlayerObject.onCurrentPlayingChangedOnDevice
 import dr.ulysses.player.PlayerObject.onIsPlayingChangedOnDevice
+import kotlinx.coroutines.*
 import kristine.shared.generated.resources.Res
 import kristine.shared.generated.resources.play
 import androidx.media3.common.Player as MediaPlayer
@@ -28,6 +30,9 @@ import androidx.media3.ui.R as MediaUiR
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
+
+    // The player must be called on the main thread
+    private val scope = MainScope()
     private val callback by lazy {
         MediaLibrarySessionCallback(this)
     }
@@ -79,6 +84,25 @@ class PlaybackService : MediaLibraryService() {
         mediaSession = MediaLibrarySession.Builder(this, ServerMirroringPlayer(exo), callback).build()
 
         setListener(MediaSessionServiceListener())
+        // After a restart (an update, the system's cleanup) the session shows the last queue, paused, not an empty player
+        scope.launch {
+            val positionMs = runCatching {
+                Player.restoreQueue()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Restoring the queue failed"
+                }
+            }.getOrNull() ?: return@launch
+            exo.setMediaItems(
+                Player.state.currentPlaylist.songs.map {
+                    it.toMediaItem()
+                },
+                Player.state.currentTrackNum,
+                positionMs
+            )
+            exo.prepare()
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -98,6 +122,7 @@ class PlaybackService : MediaLibraryService() {
 
     @UnstableApi
     override fun onDestroy() {
+        scope.cancel()
         PlayerObject.player = null
         Player.onStateChanged = {}
         mediaSession?.run {
