@@ -396,6 +396,8 @@ private fun CurrentServerCard(
     onSync: () -> Unit,
 ) {
     val sync by Sync.state.collectAsState()
+    // The web app can't store songs: choosing "This device" there would silence the server and play nothing
+    val canPlayHere = type.canPlayHere && canPlayServerSongsHere
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -441,12 +443,14 @@ private fun CurrentServerCard(
                 )
             )
             Text(
-                text = if (type.canPlayHere) {
+                text = if (canPlayHere) {
                     when (playOn) {
                         PlayOn.Server -> "Only control the server"
                         PlayOn.Here -> "The server goes silent; its songs play here"
                         PlayOn.Amplify -> "Its songs play on the server and here at once"
                     }
+                } else if (!canPlayServerSongsHere) {
+                    "The browser only controls the server: songs play on its speakers"
                 } else {
                     "This server only plays on its own speakers"
                 },
@@ -461,12 +465,12 @@ private fun CurrentServerCard(
             ) {
                 PlayOn.entries.forEachIndexed { index, entry ->
                     SegmentedButton(
-                        selected = entry == if (type.canPlayHere) {
+                        selected = entry == if (canPlayHere) {
                             playOn
                         } else {
                             PlayOn.Server
                         },
-                        enabled = type.canPlayHere,
+                        enabled = canPlayHere,
                         onClick = {
                             NetworkManager.setPlayOn(entry)
                         },
