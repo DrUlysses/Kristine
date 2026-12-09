@@ -9,9 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Playlist
@@ -60,11 +58,13 @@ fun PlaylistsList(
                 items(
                     items = playlists
                 ) { playlist ->
-                    val image: ByteArray? = remember {
-                        playlist.artwork
+                    var image: ByteArray? by remember(playlist.name) {
+                        mutableStateOf(playlist.artwork)
                     }
-                    image ?: LaunchedEffect(image) {
-                        PlaylistRepository.getArtwork(playlist.name)
+                    if (image == null) {
+                        LaunchedEffect(playlist.name) {
+                            image = PlaylistRepository.getArtwork(playlist.name)
+                        }
                     }
                     PlaylistListEntry(
                         image = image,

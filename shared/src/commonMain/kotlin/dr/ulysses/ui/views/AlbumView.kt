@@ -341,14 +341,15 @@ private fun AlbumHeader(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
             ) {
-                if (playable.isNotEmpty()) {
-                    PlayButton(
-                        text = "Play",
-                        songs = playable
-                    )
-                }
+                // Play on the right, Delete on the left: apart, against unwanted taps
+                RemoveSongsButton(
+                    songs = inLibrary,
+                    name = album.title,
+                    onRemoved = onRemoved
+                )
+                Spacer(Modifier.weight(1f))
                 if (onMergeInto != null) {
                     IconButton(
                         onClick = onMergeInto,
@@ -360,11 +361,12 @@ private fun AlbumHeader(
                         )
                     }
                 }
-                RemoveSongsButton(
-                    songs = inLibrary,
-                    name = album.title,
-                    onRemoved = onRemoved
-                )
+                if (playable.isNotEmpty()) {
+                    PlayButton(
+                        text = "Play",
+                        songs = playable
+                    )
+                }
             }
         }
     }

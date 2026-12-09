@@ -370,14 +370,17 @@ object SongRepository : KoinComponent {
 
     private fun fileName(path: String) = path.substringAfterLast('/')
 
-    // Equal across apostrophe styles and notes like "(Remastered)"; a title that is only noise or a number is kept
+    // Equal across apostrophe styles and notes like "(Remastered)"; a title that is only noise or a number is kept, and
+    // one of symbols only, like "░ ▒ ▓ █", as it is: its empty key would match every other such title
     private fun titleAndArtist(song: Song) = nameKey(MetadataSearch.clean(song.title)).ifEmpty {
-        nameKey(song.title)
+        nameKey(song.title).ifEmpty {
+            song.title
+        }
     } to nameKey(song.artist)
 
     /**
-     * This library's copy of a song from another device: the same path, else the same file name in the most
-     * similar folders (as in [syncWithScan]), else the only song with the same title and artist.
+     * This library's copy of a song from another device: the same path, else the same file name by the same artist in
+     * the most similar folders (as in [syncWithScan]), else the only song with the same title and artist.
      */
     suspend fun findMatch(song: Song): Song? = findMatches(listOf(song)).single()
 
@@ -399,7 +402,12 @@ object SongRepository : KoinComponent {
             titleAndArtist(it)
         }
         return songs.map { song ->
-            byPath[song.path] ?: byFileName[fileName(song.path)]?.let { sameName ->
+            // A common file name like "Intro.mp3" alone isn't the same song: another artist's isn't a copy
+            byPath[song.path] ?: byFileName[fileName(song.path)]?.filter {
+                nameKey(it.artist) == nameKey(song.artist)
+            }?.ifEmpty {
+                null
+            }?.let { sameName ->
                 closestPath(
                     path = song.path,
                     candidates = sameName.map {
