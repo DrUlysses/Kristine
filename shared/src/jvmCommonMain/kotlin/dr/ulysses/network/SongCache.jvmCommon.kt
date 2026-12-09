@@ -10,6 +10,8 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 
+internal actual val canPlayServerSongsHere = true
+
 internal actual class SongCache {
     private val directory = Path(
         SystemTemporaryDirectory,

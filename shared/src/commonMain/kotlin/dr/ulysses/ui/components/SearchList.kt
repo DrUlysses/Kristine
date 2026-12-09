@@ -43,8 +43,9 @@ fun SearchList(
                     items = entries
                 ) { entry ->
                     when (entry) {
+                        // Keyed: a row is reused for another result as the search changes, and kept the previous one's cover
                         is Song -> {
-                            var image: ByteArray? by remember {
+                            var image: ByteArray? by remember(entry.path) {
                                 mutableStateOf(entry.artwork)
                             }
                             if (image == null) {
@@ -67,7 +68,7 @@ fun SearchList(
                         }
 
                         is Playlist -> {
-                            var image: ByteArray? by remember {
+                            var image: ByteArray? by remember(entry.name) {
                                 mutableStateOf(entry.artwork)
                             }
                             if (image == null) {

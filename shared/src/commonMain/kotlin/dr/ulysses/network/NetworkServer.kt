@@ -27,6 +27,9 @@ expect class NetworkServer() {
 /** Emits (address, port) for every server announcement heard on the LAN. */
 internal expect fun serverAnnouncements(): Flow<Pair<String, Int>>
 
+/** Whether this platform can store a server's songs to play them here; the web app can't, it only remote-controls. */
+internal expect val canPlayServerSongsHere: Boolean
+
 /** Server songs downloaded to play here, kept by their server path. */
 internal expect class SongCache() {
     /**

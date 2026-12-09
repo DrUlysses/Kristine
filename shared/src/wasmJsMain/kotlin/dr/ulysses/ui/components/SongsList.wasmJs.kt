@@ -72,7 +72,7 @@ actual fun SongsList(
                     items = rememberedSongs
                 ) { index, song ->
                     val isDragging = draggedIndex == index
-                    var image: ByteArray? by remember {
+                    var image: ByteArray? by remember(song.path) {
                         mutableStateOf(song.artwork)
                     }
                     if (image == null) {

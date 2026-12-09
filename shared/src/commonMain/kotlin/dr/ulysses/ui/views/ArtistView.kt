@@ -103,19 +103,22 @@ fun ArtistView(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
+                        // Play all on the right, Delete on the left: apart, against unwanted taps
+                        RemoveSongsButton(
+                            songs = bySong,
+                            name = artist,
+                            onRemoved = onRemoved
+                        )
+                        Spacer(Modifier.weight(1f))
                         if (playable.isNotEmpty()) {
                             PlayButton(
                                 text = "Play all",
                                 songs = playable
                             )
                         }
-                        RemoveSongsButton(
-                            songs = bySong,
-                            name = artist,
-                            onRemoved = onRemoved
-                        )
                     }
                 }
             }

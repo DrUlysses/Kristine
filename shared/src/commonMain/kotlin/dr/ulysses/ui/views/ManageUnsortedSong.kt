@@ -313,6 +313,21 @@ private fun SongCard(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Play on the right, Delete on the left: apart, against unwanted taps
+                        RemoveSongsButton(
+                            songs = listOf(song),
+                            name = song.title,
+                            onRemoved = onRemoved
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(
+                            onClick = onPickFile
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FolderOpen,
+                                contentDescription = "Choose another file"
+                            )
+                        }
                         // Mirrors the player: pauses/resumes this song when it is the current one
                         val isCurrent = Player.state.currentSong?.path == song.path
                         FilledTonalIconButton(
@@ -333,19 +348,6 @@ private fun SongCard(
                                 contentDescription = "Play or pause"
                             )
                         }
-                        IconButton(
-                            onClick = onPickFile
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FolderOpen,
-                                contentDescription = "Choose another file"
-                            )
-                        }
-                        RemoveSongsButton(
-                            songs = listOf(song),
-                            name = song.title,
-                            onRemoved = onRemoved
-                        )
                     }
                 }
             }

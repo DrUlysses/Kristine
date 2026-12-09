@@ -132,6 +132,20 @@ actual class NetworkServer {
                 }
             )
             routing {
+                // The web app's JSON calls are cross-origin: the browser asks first, and refuses them on no answer
+                options("{...}") {
+                    call.response.header(
+                        name = HttpHeaders.AccessControlAllowMethods,
+                        value = "GET, POST"
+                    )
+                    call.request.header(HttpHeaders.AccessControlRequestHeaders)?.let {
+                        call.response.header(
+                            name = HttpHeaders.AccessControlAllowHeaders,
+                            value = it
+                        )
+                    }
+                    call.respond(HttpStatusCode.NoContent)
+                }
                 libraryApi()
                 webSocket("/player") {
                     sessions.update {
