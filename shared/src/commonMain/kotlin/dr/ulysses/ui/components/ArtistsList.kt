@@ -66,7 +66,7 @@ fun ArtistsList(
                         Cover(
                             key = bySong.first().path
                         ) {
-                            MainViewModel.artwork(bySong.first().path)
+                            MainViewModel.artwork(bySong)
                         }
                     },
                     supportingContent = {

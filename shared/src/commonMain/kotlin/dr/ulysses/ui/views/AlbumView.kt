@@ -297,9 +297,7 @@ private fun AlbumHeader(
                 key = album,
                 size = 112.dp
             ) {
-                inLibrary.firstOrNull()?.let {
-                    MainViewModel.artwork(it.path)
-                } ?: catalog?.let {
+                MainViewModel.artwork(inLibrary) ?: catalog?.let {
                     Catalog.cover(it)
                 }
             }

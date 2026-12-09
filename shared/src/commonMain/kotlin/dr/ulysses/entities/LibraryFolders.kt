@@ -2,7 +2,7 @@ package dr.ulysses.entities
 
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
-import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -117,10 +117,11 @@ suspend fun planOrganize(): OrganizePlan? {
     }.filterValues {
         it.size > 1
     }.keys
-    // A disk check per song: kept off the UI thread
+    // A disk check per song: kept off the UI thread. A target differing only in case is usually the song's own file
+    // where names ignore case (Android, Windows, macOS); [organize] renames it in two steps
     val (taken, free) = withContext(Dispatchers.Default) {
         moves.partition {
-            it.target in sameTarget || fileExists(it.target)
+            it.target in sameTarget || (!isCaseOnly(it) && fileExists(it.target))
         }
     }
     return OrganizePlan(
@@ -131,14 +132,7 @@ suspend fun planOrganize(): OrganizePlan? {
             delete = false
         ),
         moves = free,
-        // Where names ignore letter case (Android, Windows, macOS), a target differing only in case is the song's own
-        // file: it's in place, and renaming it would leave the folder as it is but the entry pointing elsewhere
-        skipped = taken.filterNot {
-            it.target.equals(
-                other = it.song.path,
-                ignoreCase = true
-            )
-        }.map { move ->
+        skipped = taken.map { move ->
             move.song to if (move.target in sameTarget) {
                 "another sorted song has the same artist, album and title"
             } else {
@@ -164,8 +158,36 @@ suspend fun organize(moves: List<Move>): List<Move> {
     allowChanges(moves.map {
         it.song.path
     })
-    val failed = moves.filterNot {
+    val (caseOnly, others) = moves.partition(::isCaseOnly)
+    val failed = others.filterNot {
         moveHere(it)
+    }.toMutableList()
+    // Where names ignore case, a file keeps its folder's old spelling when moved into it: each goes to a temporary
+    // name in the music folder first, so its emptied folder can go and be made again in the new spelling
+    // shortcut: a folder that keeps other files (covers, songs of another album) keeps its spelling
+    val parked = caseOnly.mapIndexedNotNull { index, move ->
+        val temporary = root?.let {
+            parkingPath(
+                move = move,
+                root = it,
+                index = index
+            )
+        }
+        if (
+            temporary != null &&
+            !fileExists(temporary) &&
+            moveHere(
+                Move(
+                    song = move.song,
+                    target = temporary
+                )
+            )
+        ) {
+            move to temporary
+        } else {
+            failed += move
+            null
+        }
     }
     root?.let {
         emptyFolders(
@@ -173,7 +195,57 @@ suspend fun organize(moves: List<Move>): List<Move> {
             delete = true
         )
     }
+    parked.forEach { (move, temporary) ->
+        val song = move.song.copy(
+            path = temporary
+        )
+        // Where names keep case, a file there is another song's: this one goes back
+        val isPlaced = !fileExists(move.target) && moveHere(
+            Move(
+                song = song,
+                target = move.target
+            )
+        )
+        if (!isPlaced) {
+            moveHere(
+                Move(
+                    song = song,
+                    target = move.song.path
+                )
+            )
+            failed += move
+        }
+    }
+    if (parked.isNotEmpty() && root != null) {
+        emptyFolders(
+            root = root,
+            delete = true
+        )
+    }
     return failed
+}
+
+// Only the letter case differs: the same file where names ignore case
+private fun isCaseOnly(move: Move) = move.target != move.song.path && move.target.equals(
+    other = move.song.path,
+    ignoreCase = true
+)
+
+/**
+ * A free name in the music folder for [move]'s file between the two steps of a case-only rename, written like the
+ * target, e.g. ".../Music/Kristine renaming 3.mp3".
+ */
+private fun parkingPath(
+    move: Move,
+    root: String,
+    index: Int,
+): String {
+    val rootInTarget = root.trimEnd('/')
+    val extension = move.target.substringAfterLast(
+        delimiter = '.',
+        missingDelimiterValue = ""
+    )
+    return move.target.substringBefore(rootInTarget) + "$rootInTarget/Kristine renaming $index.$extension"
 }
 
 /**

@@ -3,13 +3,16 @@ package dr.ulysses.player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dr.ulysses.entities.Playlist
-import dr.ulysses.entities.Song
+import dr.ulysses.Logger
+import dr.ulysses.entities.*
 import dr.ulysses.network.*
 import dr.ulysses.ui.views.getCurrentPosition
 import dr.ulysses.ui.views.getCurrentPositionMs
 import dr.ulysses.ui.views.getVolume
 import dr.ulysses.ui.views.setVolume
+import kotlinx.coroutines.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.time.TimeSource
@@ -36,7 +39,20 @@ data class PlayerState(
     val repeatMode: RepeatMode = RepeatMode.All,
 )
 
+/**
+ * The local queue as saved for the next start: song paths, the current song's index and its position.
+ */
+@Serializable
+private data class LastQueue(
+    val paths: List<String>,
+    val index: Int,
+    val positionMs: Long,
+)
+
 object Player {
+    // One write at a time, so an older queue never overwrites a newer one
+    private val saving = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
     private var snapshotState by mutableStateOf(PlayerState())
 
     var state: PlayerState
@@ -657,6 +673,72 @@ object Player {
     // A missing file must never reach the device player: VLC errors on it and the skip chain can crash it
     private fun Song.isPlayable() = state != Song.State.NotDownloaded
 
+    /**
+     * Loads the queue the last run saved, paused, unless a queue is set already, and returns the position to start
+     * at in milliseconds; null when there is nothing to load. The caller hands the queue to the device.
+     */
+    suspend fun restoreQueue(): Long? {
+        val saved = SettingsRepository.get(SettingKey.LastQueue)?.value?.let {
+            runCatching {
+                Json.decodeFromString<LastQueue>(it)
+            }.getOrNull()
+        } ?: return null
+        val byPath = SongRepository.ownSongs().associateBy {
+            it.path
+        }
+        // Songs deleted since drop out; the queue goes on without them
+        val songs = saved.paths.mapNotNull {
+            byPath[it]
+        }.filter {
+            it.isPlayable()
+        }
+        val index = songs.indexOfFirst {
+            it.path == saved.paths.getOrNull(saved.index)
+        }
+        // Checked after loading: something may have started playing meanwhile
+        if (
+            index == -1 ||
+            remote ||
+            state.currentPlaylist.songs.isNotEmpty()
+        ) {
+            return null
+        }
+        // Not through setState: saving now would store position 0 before the device seeks
+        state = state.copy(
+            currentPlaylist = state.currentPlaylist.copy(
+                songs = songs
+            ),
+            currentTrackNum = index,
+            currentSong = songs[index]
+        )
+        return saved.positionMs
+    }
+
+    private fun saveQueue() {
+        val queue = LastQueue(
+            paths = state.currentPlaylist.songs.map {
+                it.path
+            },
+            index = state.currentTrackNum,
+            positionMs = getCurrentPositionMs()
+        )
+        saving.launch {
+            runCatching {
+                SettingsRepository.upsert(
+                    Setting(
+                        key = SettingKey.LastQueue,
+                        value = Json.encodeToString(queue)
+                    )
+                )
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Saving the queue failed"
+                }
+            }
+        }
+    }
+
     private fun PlayerState.window(): QueueWindowUpdate {
         val songs = currentPlaylist.songs
 
@@ -682,6 +764,14 @@ object Player {
         // Only the device that really plays reports to its clients
         if (remote) {
             return
+        }
+        // A pause keeps the position for the next start
+        if (
+            state.currentPlaylist.songs !== old.currentPlaylist.songs ||
+            state.currentTrackNum != old.currentTrackNum ||
+            (old.isPlaying && !state.isPlaying)
+        ) {
+            saveQueue()
         }
         val window = state.window()
         if (window != old.window()) {

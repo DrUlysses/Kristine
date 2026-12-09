@@ -15,7 +15,7 @@ import org.koin.java.KoinJavaComponent.inject
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** Artwork isn't stored during the scan on Android, so lists load it from the file when shown. */
+/** Artwork isn't stored during the scan on Android: [SongRepository.getArtwork] reads it from the file when first shown. */
 @RequiresApi(Build.VERSION_CODES.Q)
 suspend fun loadArtworkFromFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
     val context: Context by inject(Context::class.java)
@@ -43,4 +43,10 @@ suspend fun loadArtworkFromFile(path: String): ByteArray? = withContext(Dispatch
         }
         null
     }
+}
+
+actual suspend fun artworkFromFile(path: String): ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    loadArtworkFromFile(path)
+} else {
+    null
 }

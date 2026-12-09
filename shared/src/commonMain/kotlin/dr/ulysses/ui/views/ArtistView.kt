@@ -267,7 +267,7 @@ private fun LibraryAlbumRow(
             Cover(
                 key = inLibrary.first().path
             ) {
-                MainViewModel.artwork(inLibrary.first().path)
+                MainViewModel.artwork(inLibrary)
             }
         },
         supportingContent = {

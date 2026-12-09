@@ -28,13 +28,19 @@ actual suspend fun moveSongFile(
     // Another app's file only through MediaStore, which moves it when its folder and name change; a file in an app's
     // own folder, like a sync app's, it refuses to move, so a copy is filed instead
     othersMediaItem(from)?.let { item ->
-        return@withContext moveInMediaStore(
-            item = item,
-            target = target
-        ) || copyInstead(
-            item = item,
-            target = target
-        )
+        return@withContext (
+                moveInMediaStore(
+                    item = item,
+                    target = target
+                ).also {
+                    if (it) {
+                        removeEmptyFoldersOf(source)
+                    }
+                } || copyInstead(
+                    item = item,
+                    target = target
+                )
+                )
     }
     val moved = runCatching {
         Path(target).parent?.let(SystemFileSystem::createDirectories)
@@ -55,8 +61,25 @@ actual suspend fun moveSongFile(
             null,
             null
         )
+        removeEmptyFoldersOf(source)
     }
     moved
+}
+
+// Tidying up must not turn a done move into a failed one: the entry has to follow the file
+private suspend fun removeEmptyFoldersOf(source: String) {
+    val root = musicFolder() ?: return
+    val _ = runCatching {
+        removeEmptyFolders(
+            from = Path(source).parent,
+            root = Path(root)
+        )
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+        Logger.w(it) {
+            "Couldn't remove the emptied folders of $source"
+        }
+    }
 }
 
 actual suspend fun writeSongFile(

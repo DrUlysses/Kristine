@@ -101,16 +101,20 @@ fun SongPlayButton(
 
 // By path: Song.equals compares tags, which copies share. Read in composition, so the button follows the player
 private fun isPlayingFrom(songs: List<Song>) =
-    Player.state.isPlaying && songs.any {
-        it.path == Player.state.currentSong?.path
-    }
+    Player.state.isPlaying && isQueued(songs)
+
+/**
+ * Whether the queue is [songs], in any order: an album's songs playing don't make the artist's "Play all" a pause.
+ */
+// shortcut: as a remote control the queue may be only the server's window, so a long list reads as not queued
+private fun isQueued(songs: List<Song>) = Player.state.currentPlaylist.songs.mapTo(HashSet()) {
+    it.path
+} == songs.mapTo(HashSet()) {
+    it.path
+}
 
 private fun playOrPause(songs: List<Song>) {
-    if (
-        songs.any {
-            it.path == Player.state.currentSong?.path
-        }
-    ) {
+    if (isQueued(songs)) {
         Player.onPlayOrPauseCommand()
     } else {
         Player.startQueue(

@@ -94,6 +94,13 @@ object MainViewModel {
         SongRepository.getArtwork(path)
     }
 
+    /**
+     * The cover of an album or artist: the first of [songs] that has one, as often only some files carry it.
+     */
+    suspend fun artwork(songs: List<Song>): ByteArray? = songs.firstNotNullOfOrNull {
+        artwork(it.path)
+    }
+
     suspend fun playlistSongs(name: String): List<Song> = PlaylistRepository.getPlaylistSongs(name)
 
     /**

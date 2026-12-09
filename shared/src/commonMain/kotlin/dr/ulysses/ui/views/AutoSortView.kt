@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.AutoSort
-import dr.ulysses.entities.albumOf
 import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.songs
 
@@ -52,7 +51,7 @@ fun AutoSortView() {
         ) {
             if (state.isRunning) {
                 Text(
-                    text = "Looking up ${state.checked} of ${state.total} unsorted songs",
+                    text = "Looking up ${state.checked} of ${state.total} songs",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -121,7 +120,7 @@ fun AutoSortView() {
                             Text(
                                 text = listOfNotNull(
                                     match.artist,
-                                    albumOf(proposal.song) ?: match.album,
+                                    AutoSort.albumToKeep(proposal.song) ?: match.album,
                                     if (match.soundMatch != null) {
                                         "same sound"
                                     } else {

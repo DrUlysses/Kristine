@@ -357,7 +357,7 @@ private val FILE_KEYS = setOf(SettingKey.YtDlpPath)
 private const val MAX_AMPLIFY_DELAY_MS = 500f
 
 // Kept by the app itself, not edited here
-private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers
+private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers - SettingKey.LastQueue
 
 // Which server to connect to, and how this device's speaker lags, are this device's own
 private val SERVER_KEYS = DEVICE_KEYS - SettingKey.DefaultServerAddress - SettingKey.AmplifyDelayMs
@@ -369,6 +369,7 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.AcoustIdApiKey -> "AcoustID key"
     SettingKey.YtDlpPath -> "yt-dlp program"
     SettingKey.RecentServers -> "Recent servers"
+    SettingKey.LastQueue -> "Last queue"
     SettingKey.AmplifyDelayMs -> "Amplify delay"
 }
 
@@ -380,7 +381,9 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.YtDlpPath -> "Downloads missing songs. Empty uses yt-dlp from the PATH."
     SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
     // Never listed
-    SettingKey.RecentServers -> ""
+    SettingKey.RecentServers,
+    SettingKey.LastQueue,
+        -> ""
 }
 
 private fun isSecret(key: SettingKey) = key == SettingKey.AcoustIdApiKey
