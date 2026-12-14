@@ -16,6 +16,8 @@ enum class SettingKey {
     RecentServers, // the servers connected to lately, as JSON; not shown in Settings
     AmplifyDelayMs, // how much later this device's speaker sounds than the server's, while amplifying
     LastQueue, // the local queue, its current song and position, as JSON, restored when the app starts; not shown in Settings
+    AiServer, // a local model server (OpenAI chat API) for tags, playlists and sorting; empty is off
+    AiModel, // which of the AI server's models to use; empty uses its first
 }
 
 @Serializable

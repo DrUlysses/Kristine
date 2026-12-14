@@ -9,6 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Whether the library functions work on the connected server's library instead of this device's.
@@ -177,6 +178,46 @@ internal object LibraryClient {
         body = setting,
         fallback = Unit
     )
+
+    suspend fun tagsOf(path: String): List<SongTag> = call(
+        route = LibraryRoutes.TAGS_OF,
+        body = path,
+        fallback = emptyList()
+    )
+
+    suspend fun allTags(): Map<String, List<SongTag>> = call(
+        route = LibraryRoutes.TAGS_ALL,
+        body = Unit,
+        fallback = emptyMap()
+    )
+
+    suspend fun editTag(edit: TagEdit): Unit = call(
+        route = LibraryRoutes.TAG_EDIT,
+        body = edit,
+        fallback = Unit
+    )
+
+    /**
+     * The server's model's answer; null when the server has none or can't reach it.
+     */
+    suspend fun ask(request: AskRequest): String? = try {
+        withContext(Dispatchers.Default) {
+            Json.decodeFromString<String?>(
+                NetworkManager.callLibrary(
+                    route = LibraryRoutes.AI_ASK,
+                    body = Json.encodeToString(request),
+                    // A long answer from a 9B model takes minutes
+                    timeout = 5.minutes
+                )
+            )
+        }
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        Logger.w(e) {
+            "The server's AI couldn't answer"
+        }
+        null
+    }
 
     /**
      * [fallback] when the call fails, e.g. because the connection dropped: nothing found, nothing done.

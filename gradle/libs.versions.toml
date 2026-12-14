@@ -1,6 +1,6 @@
 [versions]
 # Main
-kristine = "1.13.2"
+kristine = "1.14.0"
 kotlin = "2.5.0"
 ktor = "3.6.2"
 koin = "4.2.2"
@@ -60,6 +60,7 @@ compose-plugin = "1.13.0"
 compose-material3 = "1.13.0"
 # pinned upstream: no further releases (migrate to Material Symbols eventually)
 compose-material-icons = "1.7.3"
+reorderable = "3.1.0"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-plugin" }
@@ -70,6 +71,7 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
 compose-material3-adaptive-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "compose-material3" }
 compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "compose-material-icons" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }

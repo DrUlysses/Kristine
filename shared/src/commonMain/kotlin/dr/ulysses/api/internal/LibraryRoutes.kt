@@ -35,6 +35,12 @@ internal object LibraryRoutes {
     const val SETTINGS = "/api/settings"
     const val SETTING_SAVE = "/api/settings/save"
 
+    const val TAGS_OF = "/api/tags/of"
+    const val TAGS_ALL = "/api/tags/all"
+    const val TAG_EDIT = "/api/tags/edit"
+
+    const val AI_ASK = "/api/ai/ask"
+
     /**
      * The WebSocket for long tasks: [TaskCommand]s in, [TaskUpdate]s out.
      */
@@ -72,4 +78,24 @@ internal data class RemoveRequest(
 internal data class ResolveRequest(
     val group: DuplicateGroup,
     val keep: List<Int>,
+)
+
+/**
+ * The user adds [word] to the song at [path], or removes it when not [add].
+ */
+@Serializable
+data class TagEdit(
+    val path: String,
+    val word: String,
+    val add: Boolean,
+)
+
+/**
+ * A question for the server's AI model, from a client without one of its own.
+ */
+@Serializable
+internal data class AskRequest(
+    val system: String,
+    val prompt: String,
+    val asJson: Boolean,
 )

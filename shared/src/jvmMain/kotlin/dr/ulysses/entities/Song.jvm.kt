@@ -54,5 +54,9 @@ internal actual fun editSongFile(
     edit: (File) -> Unit,
 ) = edit(file)
 
-// The scan stores the cover already
-actual suspend fun artworkFromFile(path: String): ByteArray? = null
+// The scan stores the cover; this finds it for songs whose entry has none, e.g. ones scanned before it did
+actual suspend fun artworkFromFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    runCatching {
+        AudioFileIO.read(File(localFilePath(path))).tag?.firstArtwork?.binaryData
+    }.getOrNull()
+}

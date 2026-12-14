@@ -68,6 +68,9 @@ internal data object RemoveMissingSongsCommand : TaskCommand
 internal data object UpdateDurationsCommand : TaskCommand
 
 @Serializable
+internal data object TagSongsCommand : TaskCommand
+
+@Serializable
 internal sealed interface TaskUpdate
 
 /**
@@ -78,6 +81,9 @@ internal data class AutoSortUpdate(val state: AutoSort.State) : TaskUpdate
 
 @Serializable
 internal data class MergeUpdate(val progress: Pair<Int, Int>?) : TaskUpdate
+
+@Serializable
+internal data class TagsUpdate(val state: Tagger.State) : TaskUpdate
 
 @Serializable
 internal data class DownloadsUpdate(val status: Map<String, SongDownloader.Status>) : TaskUpdate
@@ -104,6 +110,7 @@ internal object LibraryTasks {
 
     val autoSort = MutableStateFlow(AutoSort.State())
     val merging = MutableStateFlow<Pair<Int, Int>?>(null)
+    val tagging = MutableStateFlow(Tagger.State())
     val downloads = MutableStateFlow(emptyMap<String, SongDownloader.Status>())
 
     // Answers to this client's own requests
@@ -121,6 +128,10 @@ internal object LibraryTasks {
                 val doneMerging = merging.value != null && update.progress == null
                 merging.value = update.progress
                 reloadIf(doneMerging)
+            }
+
+            is TagsUpdate -> {
+                tagging.value = update.state
             }
 
             is DownloadsUpdate -> {

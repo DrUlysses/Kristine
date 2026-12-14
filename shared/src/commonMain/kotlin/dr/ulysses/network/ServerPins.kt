@@ -22,8 +22,4 @@ object ServerPins : KoinComponent {
             fingerprint = fingerprint
         )
     }
-
-    suspend fun forget(address: String) = sharedDatabase { db ->
-        db.serverPinQueries.deleteByAddress(address)
-    }
 }

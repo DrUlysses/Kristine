@@ -28,6 +28,7 @@ import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
 import dr.ulysses.ui.elements.RemoveSongsButton
+import dr.ulysses.ui.elements.SongTags
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.currentCoroutineContext
@@ -402,6 +403,9 @@ private fun SongCard(
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+            )
+            SongTags(
+                path = song.path
             )
         }
     }

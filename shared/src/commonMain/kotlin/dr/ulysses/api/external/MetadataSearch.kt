@@ -90,6 +90,7 @@ object MetadataSearch {
 
     // "01 - Song", "01. Song", "05 Song"; not the number that starts a title like "12 Words"
     private val trackNumber = Regex("""^(?:\d{1,3}\s*[.\-_]+|0\d\s+)\s*""")
+    private val whitespace = Regex("""\s+""")
     private val featuring = Regex(
         pattern = """\s+(feat\.?|ft\.?|featuring)\s.*$""",
         option = RegexOption.IGNORE_CASE
@@ -380,7 +381,7 @@ object MetadataSearch {
         regex = featuring,
         replacement = ""
     ).replace(
-        regex = Regex("\\s+"),
+        regex = whitespace,
         replacement = " "
     ).trim()
 
@@ -401,7 +402,7 @@ object MetadataSearch {
         ).filter {
             it.isLetterOrDigit() || it.isWhitespace() || !hasWords
         }.replace(
-            regex = Regex("\\s+"),
+            regex = whitespace,
             replacement = " "
         ).trim()
     }

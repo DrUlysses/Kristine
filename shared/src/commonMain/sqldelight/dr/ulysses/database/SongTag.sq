@@ -1,0 +1,37 @@
+-- Words describing a song (genre, mood, character) for building playlists. The user's own rows, added or removed,
+-- win over the AI's: a removed word stays as a row so tagging again doesn't bring it back.
+CREATE TABLE IF NOT EXISTS song_tag(
+    song_path TEXT NOT NULL,
+    word TEXT NOT NULL,
+    -- ai or user
+    source TEXT NOT NULL,
+    removed INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(song_path, word),
+    FOREIGN KEY(song_path) REFERENCES song(path) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+selectBySong:
+SELECT word, source, removed FROM song_tag WHERE song_path = ? ORDER BY rowid;
+
+selectAll:
+SELECT song_path, word, source, removed FROM song_tag ORDER BY rowid;
+
+-- A word the user added or removed already is theirs
+insertAi:
+INSERT OR IGNORE INTO song_tag(song_path, word, source, removed) VALUES(?, ?, 'ai', 0);
+
+upsertUser:
+INSERT OR REPLACE INTO song_tag(song_path, word, source, removed) VALUES(?, ?, 'user', ?);
+
+-- OR IGNORE: words the kept song has already stay as they are; the rest go with the removed entry
+moveSong:
+UPDATE OR IGNORE song_tag SET song_path = :newPath WHERE song_path = :oldPath;
+
+-- Not tagged by the AI yet; a song whose words the user removed counts as tagged, so they aren't replaced
+untaggedSorted:
+SELECT path, title, artist, album FROM song WHERE state = 'Sorted' AND path NOT IN (
+    SELECT song_path FROM song_tag WHERE source = 'ai' OR removed = 1
+);
+
+wordCounts:
+SELECT word, COUNT(*) AS uses FROM song_tag WHERE removed = 0 GROUP BY word ORDER BY uses DESC LIMIT ?;

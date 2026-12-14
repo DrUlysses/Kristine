@@ -8,6 +8,7 @@ import dr.ulysses.api.internal.TaskUpdate
 import dr.ulysses.entities.Song
 import dr.ulysses.entities.SongContent
 import io.ktor.client.*
+import io.ktor.client.plugins.*
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -19,6 +20,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class NetworkClient {
@@ -128,6 +130,8 @@ class NetworkClient {
                 install(WebSockets) {
                     contentConverter = KotlinxWebsocketSerializationConverter(Json)
                 }
+                // No limits of its own; a call that waits for the AI model sets longer ones
+                install(HttpTimeout)
             }
             connectionClient = client
             serverUrl = "https://$address:$port"
@@ -256,6 +260,7 @@ class NetworkClient {
     internal suspend fun callLibrary(
         route: String,
         body: String,
+        timeout: Duration? = null,
     ): String {
         val client = checkNotNull(connectionClient) {
             "Not connected"
@@ -263,6 +268,12 @@ class NetworkClient {
         val response = client.post("$serverUrl$route") {
             contentType(ContentType.Application.Json)
             setBody(body)
+            if (timeout != null) {
+                timeout {
+                    requestTimeoutMillis = timeout.inWholeMilliseconds
+                    socketTimeoutMillis = timeout.inWholeMilliseconds
+                }
+            }
         }
         if (response.status == HttpStatusCode.ServiceUnavailable) {
             throw ServerBusyException()

@@ -1,10 +1,7 @@
 package dr.ulysses.entities
 
 import dr.ulysses.Logger
-import dr.ulysses.api.internal.LibraryClient
-import dr.ulysses.api.internal.LibraryRoutes
-import dr.ulysses.api.internal.PlaylistSaveRequest
-import dr.ulysses.api.internal.SaveRequest
+import dr.ulysses.api.internal.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.ui.elements.count
@@ -155,6 +152,10 @@ object Sync {
          */
         val different: List<Match> = emptyList(),
         /**
+         * A proposed choice for songs of [different], by their path here.
+         */
+        val suggestions: Map<String, SortSuggestion> = emptyMap(),
+        /**
          * Missing on one side, or with different songs.
          */
         val playlists: List<PlaylistPair> = emptyList(),
@@ -227,6 +228,47 @@ object Sync {
         }
         job = scope.launch {
             compareNow()
+        }
+    }
+
+    /**
+     * Proposes a choice for each song sorted differently, settled for both libraries (see [SortSuggestions]).
+     */
+    fun suggest() {
+        if (!begin("Suggesting choices")) {
+            return
+        }
+        job = scope.launch {
+            runCatching {
+                val own = SongRepository.ownSongs()
+                val server = LibraryClient.request<Unit, List<Song>>(
+                    route = LibraryRoutes.SONGS,
+                    body = Unit
+                )
+                val suggestions = SortSuggestions.suggest(
+                    different = state.value.different,
+                    library = (own + server).filter {
+                        it.state == Song.State.Sorted
+                    }
+                )
+                state.update {
+                    it.copy(
+                        step = null,
+                        suggestions = suggestions
+                    )
+                }
+            }.onFailure { error ->
+                currentCoroutineContext().ensureActive()
+                Logger.e(error) {
+                    "Suggesting choices failed"
+                }
+                state.update {
+                    it.copy(
+                        step = null,
+                        result = "Couldn't suggest: ${error.message}"
+                    )
+                }
+            }
         }
     }
 
@@ -335,6 +377,7 @@ object Sync {
                     playlists = playlists,
                     direction = direction
                 )
+                syncTags(direction)
                 summary(
                     sortedHere = sortedHere,
                     sortedThere = sortedThere,
@@ -487,6 +530,7 @@ object Sync {
                     missingHere = missingHere,
                     missingThere = missingThere,
                     different = different,
+                    suggestions = emptyMap(),
                     playlists = playlists,
                     isCompared = true
                 )
@@ -867,6 +911,85 @@ object Sync {
      * Applies each pair's strategy on the sides [direction] changes, with both libraries read anew so the songs
      * copied just now count; returns how many songs were left out as the receiving side doesn't have them.
      */
+    /**
+     * For each song sorted on both sides, the user's own tag edits go to the side [direction] changes, and a side
+     * without tags here takes the server's. The server tags its own songs, so the AI's words aren't sent there.
+     */
+    private suspend fun syncTags(direction: Direction) {
+        progress(
+            step = "Syncing tags",
+            total = 0
+        )
+        val ownSorted = SongRepository.ownSongs().filter {
+            it.state == Song.State.Sorted
+        }
+        val serverSorted = LibraryClient.request<Unit, List<Song>>(
+            route = LibraryRoutes.SONGS,
+            body = Unit
+        ).filter {
+            it.state == Song.State.Sorted
+        }
+        val ownTags = TagRepository.ownAll()
+        val serverTags = LibraryClient.request<Unit, Map<String, List<SongTag>>>(
+            route = LibraryRoutes.TAGS_ALL,
+            body = Unit
+        )
+        val pairs = ownSorted.zip(
+            SongRepository.findMatches(
+                songs = ownSorted,
+                library = serverSorted
+            )
+        )
+        pairs.forEach { (own, server) ->
+            server ?: return@forEach
+            check(NetworkManager.isConnected.value) {
+                "The connection to the server ended"
+            }
+            val here = ownTags[own.path].orEmpty()
+            val there = serverTags[server.path].orEmpty()
+            if (direction.pulls) {
+                there.filter { tag ->
+                    tag.isUser && here.none {
+                        it.isUser && it.word == tag.word
+                    }
+                }.forEach {
+                    TagRepository.ownEdit(
+                        TagEdit(
+                            path = own.path,
+                            word = it.word,
+                            add = !it.isRemoved
+                        )
+                    )
+                }
+                if (here.isEmpty()) {
+                    TagRepository.addAi(
+                        path = own.path,
+                        words = there.filter {
+                            !it.isUser
+                        }.map {
+                            it.word
+                        }
+                    )
+                }
+            }
+            if (direction.pushes) {
+                here.filter { tag ->
+                    tag.isUser && there.none {
+                        it.isUser && it.word == tag.word
+                    }
+                }.forEach {
+                    LibraryClient.editTag(
+                        TagEdit(
+                            path = server.path,
+                            word = it.word,
+                            add = !it.isRemoved
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     private suspend fun syncPlaylists(
         playlists: List<Pair<PlaylistPair, PlaylistStrategy>>,
         direction: Direction,

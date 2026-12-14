@@ -400,43 +400,43 @@ actual class NetworkServer {
             }
         }
     }
+}
 
-    /** This device's LAN addresses, the one other devices most likely reach first. */
-    // shortcut: Ktor has no API to list network interfaces, so this one call stays on java.net
-    private suspend fun localIpv4Addresses(): List<String> = withContext(Dispatchers.IO) {
-        val addresses = NetworkInterface.getNetworkInterfaces().asSequence()
-            .filter {
-                it.isUp && !VIRTUAL_INTERFACE.containsMatchIn(it.name)
-            }.flatMap {
-                it.inetAddresses.asSequence()
-            }.filter {
-                !it.isLoopbackAddress && it.address.size == 4
-            }.map {
-                it.address.toIpv4()
-            }.toList()
-        val routed = defaultRouteAddress()
-        addresses.sortedByDescending {
-            it == routed
-        }
+/** This device's LAN addresses, the one other devices most likely reach first. */
+// shortcut: Ktor has no API to list network interfaces, so this one call stays on java.net
+internal actual suspend fun localIpv4Addresses(): List<String> = withContext(Dispatchers.IO) {
+    val addresses = NetworkInterface.getNetworkInterfaces().asSequence()
+        .filter {
+            it.isUp && !VIRTUAL_INTERFACE.containsMatchIn(it.name)
+        }.flatMap {
+            it.inetAddresses.asSequence()
+        }.filter {
+            !it.isLoopbackAddress && it.address.size == 4
+        }.map {
+            it.address.toIpv4()
+        }.toList()
+    val routed = defaultRouteAddress()
+    addresses.sortedByDescending {
+        it == routed
     }
+}
 
-    /** The address the default route leaves from; connecting a UDP socket picks the route without sending anything. */
-    private suspend fun defaultRouteAddress(): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            SelectorManager(Dispatchers.IO).use { selector ->
-                aSocket(selector).udp().connect(
-                    remoteAddress = InetSocketAddress(
-                        hostname = "192.0.2.1", // TEST-NET-1: never answered, only routed
-                        port = 9
-                    )
-                ).use {
-                    (it.localAddress as InetSocketAddress).resolveAddress()?.toIpv4()
-                }
+/** The address the default route leaves from; connecting a UDP socket picks the route without sending anything. */
+private suspend fun defaultRouteAddress(): String? = withContext(Dispatchers.IO) {
+    runCatching {
+        SelectorManager(Dispatchers.IO).use { selector ->
+            aSocket(selector).udp().connect(
+                remoteAddress = InetSocketAddress(
+                    hostname = "192.0.2.1", // TEST-NET-1: never answered, only routed
+                    port = 9
+                )
+            ).use {
+                (it.localAddress as InetSocketAddress).resolveAddress()?.toIpv4()
             }
-        }.onFailure {
-            currentCoroutineContext().ensureActive()
-        }.getOrNull()
-    }
+        }
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrNull()
 }
 
 // Docker, VM and container bridges only reach this machine's own containers and VMs
