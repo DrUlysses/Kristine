@@ -319,21 +319,6 @@ object Player {
         }
     }
 
-    fun onPlayCommand() {
-        if (remote) {
-            NetworkManager.send(ResumeCommand)
-            return
-        }
-        state.currentPlaylist.songs.getOrNull(state.currentTrackNum)?.let {
-            setState {
-                copy(
-                    currentSong = it
-                )
-            }
-            resumeCurrentSongOnDevice()
-        }
-    }
-
     fun onPauseCommand() = if (remote) {
         NetworkManager.send(PauseCommand)
     } else {
@@ -427,17 +412,6 @@ object Player {
             return NetworkManager.send(RepeatCommand(mode))
         }
         setRepeatOnDevice(mode)
-    }
-
-    fun onStopCommand() {
-        setState {
-            copy(
-                currentSong = null
-            )
-        }
-        if (!remote) {
-            stopCurrentSongOnDevice()
-        }
     }
 
     /**

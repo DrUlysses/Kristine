@@ -19,20 +19,11 @@ SELECT path, title, artist, album, duration, state FROM song;
 selectPathStates:
 SELECT path, state FROM song;
 
-selectAllArtists:
-SELECT DISTINCT artist FROM song;
-
-selectAllAlbums:
-SELECT DISTINCT album FROM song;
-
 selectByPath:
 SELECT * FROM song WHERE path = ?;
 
 selectByNotState:
 SELECT * FROM song WHERE state != ?;
-
-selectArtworkByPath:
-SELECT artwork FROM song WHERE path = ?;
 
 selectNames:
 SELECT path, title, artist, duration FROM song WHERE state != 'NotDownloaded';

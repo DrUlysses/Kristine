@@ -9,6 +9,3 @@ SELECT fingerprint FROM server_pin WHERE address = ?;
 
 upsert:
 INSERT OR REPLACE INTO server_pin(address, fingerprint) VALUES(?, ?);
-
-deleteByAddress:
-DELETE FROM server_pin WHERE address = ?;

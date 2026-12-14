@@ -593,16 +593,6 @@ object SongRepository : KoinComponent {
         }
     }
 
-    suspend fun getAllArtists(): List<String> = sharedDatabase {
-        it.songQueries.selectAllArtists().awaitAsList()
-    }
-
-    suspend fun getAllAlbums(): List<String> = sharedDatabase { db ->
-        db.songQueries.selectAllAlbums().awaitAsList().mapNotNull {
-            it.album
-        }
-    }
-
     /**
      * The song's stored cover, else the one in its file (Android's scan doesn't read covers), else the catalog's;
      * a cover found is stored for next time.
