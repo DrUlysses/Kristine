@@ -4,19 +4,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MergeType
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.automirrored.outlined.MergeType
+import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Song
+import dr.ulysses.entities.Tagger
+import dr.ulysses.network.NetworkManager
 import dr.ulysses.ui.views.AUTO_SORT
 import dr.ulysses.ui.views.DownloadFromYouTubeChip
 import dr.ulysses.ui.views.MERGE_NAMES
@@ -64,6 +64,7 @@ fun ManageUnsortedList(
                 onClick = onMergeNamesClick
             )
             OrganizeFoldersChip()
+            TagSongsChip()
             DownloadFromYouTubeChip()
         }
         // A song without its file can't be played or tagged: it waits for its file in a tab of its own
@@ -137,6 +138,39 @@ fun ToolChip(
         leadingIcon = {
             Icon(
                 imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(AssistChipDefaults.IconSize)
+            )
+        }
+    )
+}
+
+/**
+ * Starts tagging the library's untagged sorted songs and shows its progress; grayed out without an AI server.
+ */
+@Composable
+private fun TagSongsChip() {
+    val state by Tagger.state.collectAsState()
+    val isConnected by NetworkManager.isConnected.collectAsState()
+    val hasAiServer by produceState(
+        initialValue = false,
+        key1 = isConnected
+    ) {
+        value = Tagger.hasAiServer()
+    }
+    AssistChip(
+        enabled = hasAiServer && state.step == null,
+        onClick = Tagger::start,
+        label = {
+            Text(
+                state.step?.let {
+                    "$it · ${state.done} of ${state.total}"
+                } ?: "Tag songs"
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Sell,
                 contentDescription = null,
                 modifier = Modifier.size(AssistChipDefaults.IconSize)
             )

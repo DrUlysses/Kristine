@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -379,6 +380,7 @@ object NetworkManager {
     internal suspend fun callLibrary(
         route: String,
         body: String,
+        timeout: Duration? = null,
     ): String {
         if (isMpd) {
             return mpd.answer(
@@ -392,7 +394,8 @@ object NetworkManager {
                 try {
                     return client.callLibrary(
                         route = route,
-                        body = body
+                        body = body,
+                        timeout = timeout
                     )
                 } catch (_: ServerBusyException) {
                     serverBusy.value = true

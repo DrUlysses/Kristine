@@ -30,7 +30,7 @@ import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A song file as MediaStore knows it, at its absolute [path]: [owner] is the app that created it.
+ * A song or playlist file as MediaStore knows it, at its absolute [path]: [owner] is the app that created it.
  */
 internal class MediaItem(
     val uri: Uri,
@@ -124,7 +124,8 @@ actual suspend fun allowChanges(paths: List<String>) {
  * The MediaStore items of [paths], by their absolute path; files MediaStore doesn't know are left out.
  */
 internal fun mediaItems(paths: List<String>): Map<String, MediaItem> {
-    val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    // Files, not Audio.Media: that one leaves out playlist files, which Organize imports and deletes
+    val collection = MediaStore.Files.getContentUri("external")
     val files = paths.map {
         File(localFilePath(it)).absolutePath
     }

@@ -1,6 +1,7 @@
 package dr.ulysses.api.internal
 
 import dr.ulysses.Logger
+import dr.ulysses.api.external.LanguageModel
 import dr.ulysses.api.external.audioFingerprint
 import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
@@ -138,6 +139,23 @@ internal fun Route.libraryApi() {
         SettingsRepository.upsert(setting)
         Unit
     }
+    serve(LibraryRoutes.TAGS_OF) { path: String ->
+        TagRepository.ownOf(path)
+    }
+    serve(LibraryRoutes.TAGS_ALL) { _: Unit ->
+        TagRepository.ownAll()
+    }
+    serve(LibraryRoutes.TAG_EDIT) { edit: TagEdit ->
+        TagRepository.ownEdit(edit)
+        Unit
+    }
+    serve(LibraryRoutes.AI_ASK) { request: AskRequest ->
+        LanguageModel.ask(
+            system = request.system,
+            prompt = request.prompt,
+            asJson = request.asJson
+        )
+    }
 
     webSocket(LibraryRoutes.TASKS_ROUTE) {
         // Every client sees the state of the long tasks, whoever started them
@@ -164,6 +182,11 @@ internal fun Route.libraryApi() {
         launch {
             NameMerger.progress.collect {
                 send(MergeUpdate(it))
+            }
+        }
+        launch {
+            Tagger.state.collect {
+                send(TagsUpdate(it))
             }
         }
         launch {
@@ -210,6 +233,8 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
             }
             send(DuplicatesFound(groups))
         }
+
+        is TagSongsCommand -> Tagger.start()
 
         is MergeNamesCommand -> NameMerger.merge(
             ids = command.ids,

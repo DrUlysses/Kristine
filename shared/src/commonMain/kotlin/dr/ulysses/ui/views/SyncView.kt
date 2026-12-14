@@ -15,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dr.ulysses.entities.Song
-import dr.ulysses.entities.Sync
-import dr.ulysses.entities.albumOf
-import dr.ulysses.entities.artistOf
+import dr.ulysses.entities.*
 import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.songs
 
@@ -46,6 +43,21 @@ fun SyncView() {
     }
     var choices by remember(state.different) {
         mutableStateOf(emptyMap<String, Sync.Choice>())
+    }
+    // Suggestions fill the choices; each can still be changed
+    // Again on a new direction, which may allow what the last one left out
+    LaunchedEffect(
+        key1 = state.suggestions,
+        key2 = state.direction
+    ) {
+        choices = choices + state.suggestions.mapValues {
+            it.value.choice
+        }.filterValues {
+            state.direction.allows(
+                pulls = it.pulls,
+                pushes = it.pushes
+            )
+        }
     }
     var strategies by remember(state.playlists) {
         mutableStateOf(emptyMap<String, Sync.PlaylistStrategy>())
@@ -242,6 +254,13 @@ fun SyncView() {
                     },
                     chosen = choices,
                     enabled = isIdle,
+                    reasons = state.suggestions.mapValues { (_, suggestion) ->
+                        suggestionText(
+                            suggestion = suggestion,
+                            direction = direction
+                        )
+                    },
+                    onSuggest = Sync::suggest,
                     onChoose = { paths, choice ->
                         choices = choices + paths.associateWith {
                             choice
@@ -405,6 +424,8 @@ private fun LazyListScope.differentList(
     options: List<Sync.Choice>,
     chosen: Map<String, Sync.Choice>,
     enabled: Boolean,
+    reasons: Map<String, String>,
+    onSuggest: () -> Unit,
     onChoose: (List<String>, Sync.Choice) -> Unit,
 ) {
     if (changes.isEmpty()) {
@@ -452,6 +473,15 @@ private fun LazyListScope.differentList(
                         Text(option.label)
                     }
                 }
+                Spacer(
+                    modifier = Modifier.weight(1f)
+                )
+                FilledTonalButton(
+                    enabled = enabled,
+                    onClick = onSuggest
+                ) {
+                    Text("Suggest")
+                }
             }
         }
     }
@@ -482,6 +512,8 @@ private fun LazyListScope.differentList(
                 } ?: Sync.Choice.Leave
             }.distinct()
             val song = change.songs.first().own
+            // Songs of a row share their tags, so the first one's reason is the row's
+            val reason = reasons[change.paths.first()]
             ListItem(
                 overlineContent = if (section == Change.Section.Title) {
                     {
@@ -494,11 +526,16 @@ private fun LazyListScope.differentList(
                 } else {
                     null
                 },
-                supportingContent = if (section == Change.Section.Title) {
-                    null
-                } else {
+                supportingContent = listOfNotNull(
+                    songs(change.songs.size).takeIf {
+                        section != Change.Section.Title
+                    },
+                    reason
+                ).takeIf {
+                    it.isNotEmpty()
+                }?.let { lines ->
                     {
-                        Text(songs(change.songs.size))
+                        Text(lines.joinToString(" · "))
                     }
                 },
                 trailingContent = {
@@ -792,4 +829,30 @@ private fun <C> ChoiceMenu(
             }
         }
     }
+}
+
+/**
+ * "Suggests Mine: reason", with the directions that can apply it when the chosen one can't, so a suggestion this
+ * direction leaves out isn't mistaken for "Leave".
+ */
+private fun suggestionText(
+    suggestion: SortSuggestion,
+    direction: Sync.Direction,
+): String {
+    val choice = suggestion.choice
+    val needs = Sync.Direction.entries.filter {
+        it.allows(
+            pulls = choice.pulls,
+            pushes = choice.pushes
+        )
+    }.takeUnless {
+        direction in it
+    }?.joinToString(
+        separator = " or ",
+        prefix = " (needs ",
+        postfix = ")"
+    ) {
+        it.label
+    }.orEmpty()
+    return "Suggests ${choice.label}$needs: ${suggestion.reason}"
 }

@@ -44,3 +44,6 @@ internal expect class SongCache() {
     /** Deletes every cached song except [serverPaths]. */
     suspend fun retain(serverPaths: Set<String>)
 }
+
+/** This device's IPv4 LAN addresses, the one the default route leaves from first; none in the browser. */
+internal expect suspend fun localIpv4Addresses(): List<String>

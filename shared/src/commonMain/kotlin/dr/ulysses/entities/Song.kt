@@ -134,8 +134,18 @@ object SongRepository : KoinComponent {
             suspend fun makesWay(path: String) = stored[path] == Song.State.Downloaded &&
                     db.playlistSongQueries.countBySong(path).awaitAsOne() == 0L
 
+            val scannedByLowercase = scannedPaths.associateBy {
+                it.lowercase()
+            }
             for ((path, state) in stored) {
-                if (path in scannedPaths || fileExists(path)) {
+                // Where names ignore case, MediaStore may know the file only in another spelling (after a case-only
+                // move) and denies the app this one: the entry takes the scan's spelling
+                val respelled = scannedByLowercase[path.lowercase()]?.takeIf {
+                    path !in scannedPaths &&
+                            it !in claimed &&
+                            (it !in stored || makesWay(it))
+                }
+                if (respelled == null && (path in scannedPaths || fileExists(path))) {
                     if (state == Song.State.NotDownloaded) {
                         songs.updateState(
                             state = Song.State.Downloaded.name,
@@ -144,7 +154,7 @@ object SongRepository : KoinComponent {
                     }
                     continue
                 }
-                val target = closestPath(
+                val target = respelled ?: closestPath(
                     path = path,
                     candidates = scannedByName[fileName(path)].orEmpty()
                 )?.takeIf {
@@ -160,6 +170,10 @@ object SongRepository : KoinComponent {
                     }
                     if (copy != null) {
                         db.playlistSongQueries.moveSong(
+                            newPath = copy.path,
+                            oldPath = path
+                        )
+                        db.songTagQueries.moveSong(
                             newPath = copy.path,
                             oldPath = path
                         )
@@ -314,6 +328,10 @@ object SongRepository : KoinComponent {
     ) = sharedDatabase { db ->
         db.songQueries.transaction {
             db.playlistSongQueries.moveSong(
+                newPath = keepPath,
+                oldPath = oldPath
+            )
+            db.songTagQueries.moveSong(
                 newPath = keepPath,
                 oldPath = oldPath
             )
@@ -713,7 +731,12 @@ object LibraryScan {
             it + 1
         }
         return try {
-            refreshSongs()
+            refreshSongs().also {
+                // New sorted songs get their words in the background; a client's scan leaves the server's alone
+                if (!isRemote) {
+                    Tagger.start()
+                }
+            }
         } finally {
             running.update {
                 it - 1

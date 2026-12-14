@@ -5,10 +5,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -27,11 +35,39 @@ import kristine.shared.generated.resources.Res
 import kristine.shared.generated.resources.icon
 import org.jetbrains.compose.resources.painterResource
 
+/**
+ * Why [name] can't be saved: blank, or taken by another of [playlists] than the one stored as [originalName]; null
+ * when it can.
+ */
+fun playlistNameError(
+    name: String,
+    originalName: String?,
+    playlists: List<Playlist>,
+): String? = when {
+    name.isBlank() -> {
+        "Enter a name"
+    }
+
+    name != originalName && playlists.any {
+        it.name == name
+    } -> {
+        "Another playlist has this name"
+    }
+
+    else -> {
+        null
+    }
+}
+
 @Composable
 fun ManagePlaylist(
     modifier: Modifier = Modifier,
     playlist: Playlist,
     onPlaylistChanged: (Playlist) -> Unit,
+    /**
+     * Shown under the name while it can't be saved; see [playlistNameError].
+     */
+    nameError: String? = null,
     /**
      * Deletes the stored playlist; null for a new one.
      */
@@ -65,6 +101,12 @@ fun ManagePlaylist(
             onDismissRequest = {
                 isDeleteDialogOpen = false
             },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = null
+                )
+            },
             title = {
                 Text("Delete ${playlist.name}?")
             },
@@ -76,7 +118,10 @@ fun ManagePlaylist(
                     onClick = {
                         isDeleteDialogOpen = false
                         onDelete()
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
                 ) {
                     Text("Delete")
                 }
@@ -92,18 +137,14 @@ fun ManagePlaylist(
             }
         )
     }
-    var updatedImage by remember {
-        mutableStateOf(playlist.artwork)
-    }
     val imagePicker = rememberFilePickerLauncher(
         type = PickerType.Image,
     ) { image ->
         image?.let {
             scope.launch {
-                updatedImage = image.readBytes()
                 onPlaylistChanged(
                     playlist.copy(
-                        artwork = updatedImage
+                        artwork = image.readBytes()
                     )
                 )
             }
@@ -113,173 +154,240 @@ fun ManagePlaylist(
     var searchQuery by remember {
         mutableStateOf("")
     }
-    var entries by remember {
+    var results by remember {
         mutableStateOf(emptyList<Song>())
     }
     LaunchedEffect(searchQuery) {
-        entries = if (searchQuery.isBlank()) {
+        results = if (searchQuery.isBlank()) {
             emptyList()
         } else {
             SongRepository.search(searchQuery)
         }
     }
+    val paths = playlist.songs.mapTo(HashSet()) {
+        it.path
+    }
 
     Column(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
     ) {
-        Row {
-            Column {
-                AsyncImage(
-                    model = ImageRequest.Builder(context).data(updatedImage).build(),
-                    contentDescription = "Art",
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .size(64.dp)
-                        .clickable {
-                            imagePicker.launch()
-                        },
-                    error = painterResource(Res.drawable.icon)
-                )
-            }
-
-            Column {
-                TextField(
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = 8.dp,
-                            end = 8.dp,
-                        ),
-                    value = playlist.name,
-                    onValueChange = {
-                        onPlaylistChanged(
-                            playlist.copy(
-                                name = it
-                            )
-                        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(top = 16.dp)
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(context).data(playlist.artwork).build(),
+                contentDescription = "Artwork",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(
+                        onClickLabel = "Change artwork"
+                    ) {
+                        imagePicker.launch()
                     },
-                    singleLine = true
+                error = painterResource(Res.drawable.icon)
+            )
+            OutlinedTextField(
+                value = playlist.name,
+                onValueChange = {
+                    onPlaylistChanged(
+                        playlist.copy(
+                            name = it
+                        )
+                    )
+                },
+                label = {
+                    Text("Name")
+                },
+                isError = nameError != null,
+                supportingText = nameError?.let {
+                    {
+                        Text(it)
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(vertical = 8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    imagePicker.launch()
+                },
+                contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Image,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
                 )
-                if (onDelete != null) {
-                    TextButton(
-                        onClick = {
-                            isDeleteDialogOpen = true
-                        },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = null
-                        )
-                        Text(
-                            text = "Delete playlist",
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                } else if (canDownloadSongs || isRemote) {
-                    TextButton(
-                        onClick = {
-                            isImportDialogOpen = true
-                        },
-                        enabled = canManageLibrary(),
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AddLink,
-                            contentDescription = null
-                        )
-                        Text(
-                            text = "Import from YouTube",
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Artwork")
+            }
+            if (onDelete != null) {
+                OutlinedButton(
+                    onClick = {
+                        isDeleteDialogOpen = true
+                    },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Delete")
+                }
+            } else if (canDownloadSongs || isRemote) {
+                OutlinedButton(
+                    onClick = {
+                        isImportDialogOpen = true
+                    },
+                    enabled = canManageLibrary(),
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AddLink,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text("Import from YouTube")
                 }
             }
         }
-
-        Row {
-            HorizontalDivider(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(8.dp)
-            )
-        }
-
-        if (playlist.songs.isNotEmpty()) {
-            Column(
-                modifier = modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                SongsList(
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    songs = playlist.songs,
-                    onSongsChanged = { songs ->
-                        onPlaylistChanged(
-                            playlist.copy(
-                                songs = songs
-                            )
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = {
+                searchQuery = it
+            },
+            placeholder = {
+                Text("Search songs to add")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null
+                )
+            },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            searchQuery = ""
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear search"
                         )
-                    },
-                    rearrangeable = true,
-                    action = { song ->
-                        IconButton(
-                            onClick = {
+                    }
+                }
+            },
+            singleLine = true,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = if (searchQuery.isBlank()) {
+                "${playlist.songs.size} songs"
+            } else {
+                "${results.size} found"
+            },
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            when {
+                // While searching, the results take the place of the playlist's songs
+                searchQuery.isNotBlank() -> {
+                    SongsList(
+                        modifier = Modifier.fillMaxSize(),
+                        songs = results,
+                        onClick = { song ->
+                            if (song.path !in paths) {
                                 onPlaylistChanged(
                                     playlist.copy(
-                                        songs = playlist.songs - song
+                                        songs = playlist.songs + song
                                     )
                                 )
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.RemoveCircleOutline,
-                                contentDescription = "Remove from playlist"
-                            )
+                        },
+                        action = { song ->
+                            if (song.path in paths) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "In the playlist",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
                         }
-                    }
-                )
-            }
-        }
-
-        Column(
-            modifier = modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            OutlinedTextField(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                value = searchQuery,
-                onValueChange = { value ->
-                    searchQuery = value
-                },
-                label = {
-                    Text("Search")
-                },
-                maxLines = 1,
-            )
-
-            SongsList(
-                modifier = modifier.fillMaxWidth(),
-                songs = entries,
-                onSongsChanged = {
-                    entries = it
-                },
-                onClick = { song ->
-                    onPlaylistChanged(
-                        playlist.copy(
-                            songs = playlist.songs + song
-                        )
                     )
                 }
-            )
+
+                playlist.songs.isEmpty() -> {
+                    Text(
+                        text = "No songs yet. Search above to add some.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(24.dp)
+                    )
+                }
+
+                else -> {
+                    SongsList(
+                        modifier = Modifier.fillMaxSize(),
+                        songs = playlist.songs,
+                        onSongsChanged = { songs ->
+                            onPlaylistChanged(
+                                playlist.copy(
+                                    songs = songs
+                                )
+                            )
+                        },
+                        rearrangeable = true,
+                        action = { song ->
+                            IconButton(
+                                onClick = {
+                                    onPlaylistChanged(
+                                        playlist.copy(
+                                            songs = playlist.songs.filterNot {
+                                                it.path == song.path
+                                            }
+                                        )
+                                    )
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.RemoveCircleOutline,
+                                    contentDescription = "Remove from playlist"
+                                )
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 }

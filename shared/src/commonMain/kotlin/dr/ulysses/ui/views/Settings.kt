@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dr.ulysses.api.external.AiServer
+import dr.ulysses.api.external.LanguageModel
+import dr.ulysses.api.external.findAiServers
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.entities.Setting
 import dr.ulysses.entities.SettingKey
@@ -19,6 +22,7 @@ import dr.ulysses.entities.SettingsRepository
 import dr.ulysses.entities.musicFolder
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
+import dr.ulysses.ui.elements.RadioRow
 import io.github.vinceglb.filekit.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.Job
@@ -124,8 +128,12 @@ fun Settings(
             } else {
                 device[edit.key]
             }.orEmpty(),
-            // A picker only knows this device's files
-            canBrowse = !edit.onServer,
+            onServer = edit.onServer,
+            aiServer = if (edit.onServer) {
+                remote?.get(SettingKey.AiServer)
+            } else {
+                device[SettingKey.AiServer]
+            }.orEmpty(),
             onDismiss = {
                 editing = null
             },
@@ -229,13 +237,16 @@ private fun SettingRow(
 private fun SettingDialog(
     key: SettingKey,
     value: String,
-    canBrowse: Boolean,
+    onServer: Boolean,
+    aiServer: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
     var text by remember {
         mutableStateOf(value)
     }
+    // A picker only knows this device's files
+    val canBrowse = !onServer
     // The browser has no files to pick
     val hasFiles by produceState(
         initialValue = false
@@ -292,6 +303,25 @@ private fun SettingDialog(
                         }
                     )
                 } else {
+                    when (key) {
+                        SettingKey.AiServer -> AiServerChoices(
+                            selected = text,
+                            onServer = onServer,
+                            onSelect = {
+                                text = it
+                            }
+                        )
+
+                        SettingKey.AiModel -> AiModelChoices(
+                            selected = text,
+                            aiServer = aiServer,
+                            onSelect = {
+                                text = it
+                            }
+                        )
+
+                        else -> {}
+                    }
                     OutlinedTextField(
                         value = text,
                         onValueChange = {
@@ -371,6 +401,8 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.RecentServers -> "Recent servers"
     SettingKey.LastQueue -> "Last queue"
     SettingKey.AmplifyDelayMs -> "Amplify delay"
+    SettingKey.AiServer -> "AI server"
+    SettingKey.AiModel -> "AI model"
 }
 
 private fun description(key: SettingKey) = when (key) {
@@ -380,6 +412,8 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.AcoustIdApiKey -> "Identifies songs by their sound. A free application key from acoustid.org."
     SettingKey.YtDlpPath -> "Downloads missing songs. Empty uses yt-dlp from the PATH."
     SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
+    SettingKey.AiServer -> "A local model server (llama.cpp, LM Studio or Ollama) that tags songs, builds playlists and helps sort. On a server, the address the server uses."
+    SettingKey.AiModel -> "Which of the AI server's models to use. Empty uses its first."
     // Never listed
     SettingKey.RecentServers,
     SettingKey.LastQueue,
@@ -387,3 +421,100 @@ private fun description(key: SettingKey) = when (key) {
 }
 
 private fun isSecret(key: SettingKey) = key == SettingKey.AcoustIdApiKey
+
+/**
+ * Off and the model servers found on this device and the LAN; a server's own setting leaves out this device's
+ * localhost, which the server can't reach.
+ */
+@Composable
+private fun AiServerChoices(
+    selected: String,
+    onServer: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    val found by produceState<List<AiServer>?>(
+        initialValue = null
+    ) {
+        value = findAiServers().filterNot {
+            onServer && it.isLocal
+        }
+    }
+    RadioRow(
+        selected = selected.isBlank(),
+        onClick = {
+            onSelect("")
+        }
+    ) {
+        Text("Off")
+    }
+    val servers = found
+    if (servers == null) {
+        Text(
+            text = "Looking for AI servers…",
+            style = MaterialTheme.typography.bodySmall
+        )
+        LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    vertical = 8.dp
+                )
+        )
+    } else {
+        servers.forEach { server ->
+            RadioRow(
+                selected = selected.trimEnd('/') == server.baseUrl,
+                onClick = {
+                    onSelect(server.baseUrl)
+                }
+            ) {
+                Text("${server.baseUrl} · ${server.models.first()}")
+            }
+        }
+        if (servers.isEmpty()) {
+            Text(
+                text = "None found. Type the address of one below.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+/**
+ * The AI server's first model (empty) and each model it offers.
+ */
+@Composable
+private fun AiModelChoices(
+    selected: String,
+    aiServer: String,
+    onSelect: (String) -> Unit,
+) {
+    val models by produceState(
+        initialValue = emptyList(),
+        key1 = aiServer
+    ) {
+        value = aiServer.takeIf {
+            it.isNotBlank()
+        }?.let {
+            LanguageModel.probe(it)
+        }.orEmpty()
+    }
+    RadioRow(
+        selected = selected.isBlank(),
+        onClick = {
+            onSelect("")
+        }
+    ) {
+        Text("The server's first")
+    }
+    models.forEach { model ->
+        RadioRow(
+            selected = selected == model,
+            onClick = {
+                onSelect(model)
+            }
+        ) {
+            Text(model)
+        }
+    }
+}

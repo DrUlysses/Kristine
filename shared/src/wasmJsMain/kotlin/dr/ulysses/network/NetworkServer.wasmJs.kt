@@ -11,3 +11,6 @@ actual class NetworkServer {
 }
 
 internal actual fun serverAnnouncements(): Flow<Pair<String, Int>> = emptyFlow()
+
+// A page can't list the device's network interfaces
+internal actual suspend fun localIpv4Addresses(): List<String> = emptyList()

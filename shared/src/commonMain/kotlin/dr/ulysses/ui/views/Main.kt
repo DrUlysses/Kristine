@@ -218,6 +218,54 @@ fun Main() {
                 topText = state.topBarText,
                 tabs = tabs,
                 navigateUp = ::close,
+                actions = {
+                    val route = navStack.lastOrNull()
+                    if (route is ManagePlaylist) {
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    val playlist = MainViewModel.state.currentPlaylist
+                                    // The screen shows why under the name
+                                    if (
+                                        playlistNameError(
+                                            name = playlist.name,
+                                            originalName = route.originalName,
+                                            playlists = MainViewModel.state.currentPlaylists
+                                        ) != null
+                                    ) {
+                                        return@launch
+                                    }
+                                    // Fails when the server took the name meanwhile; the user stays on the screen
+                                    runCatching {
+                                        PlaylistRepository.save(
+                                            playlist = playlist,
+                                            oldName = route.originalName
+                                        )
+                                    }.onFailure {
+                                        currentCoroutineContext().ensureActive()
+                                        Logger.e(it) {
+                                            "Saving playlist ${playlist.name} failed"
+                                        }
+                                    }.onSuccess {
+                                        MainViewModel.loadPlaylists()
+                                        if (route.originalName == null) {
+                                            close()
+                                        } else {
+                                            // Back to the playlist's page, under its new name
+                                            navStack.removeLastOrNull()
+                                            MainViewModel.setTopBarText(playlist.name)
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Save playlist"
+                            )
+                        }
+                    }
+                },
                 menuEntries = listOf(
                     SettingsDropdownEntry(
                         text = manageUnsortedText,
@@ -375,6 +423,11 @@ fun Main() {
                                 ManagePlaylist(
                                     playlist = state.currentPlaylist,
                                     onPlaylistChanged = MainViewModel::setCurrentPlaylist,
+                                    nameError = playlistNameError(
+                                        name = state.currentPlaylist.name,
+                                        originalName = key.originalName,
+                                        playlists = state.currentPlaylists
+                                    ),
                                     onImported = ::close,
                                     onDelete = key.originalName?.let { name ->
                                         {
@@ -685,42 +738,6 @@ fun Main() {
                         )
                     }
 
-                route is ManagePlaylist ->
-                    FloatingActionButton(
-                        onClick = {
-                            scope.launch {
-                                val playlist = MainViewModel.state.currentPlaylist
-                                // Fails when the name is taken; the user stays on the screen to change it
-                                runCatching {
-                                    PlaylistRepository.save(
-                                        playlist = playlist,
-                                        oldName = route.originalName
-                                    )
-                                }.onFailure {
-                                    currentCoroutineContext().ensureActive()
-                                }.onSuccess {
-                                    MainViewModel.loadPlaylists()
-                                    if (route.originalName == null) {
-                                        close()
-                                    } else {
-                                        // Back to the playlist's page, under its new name
-                                        navStack.removeLastOrNull()
-                                        MainViewModel.setTopBarText(playlist.name)
-                                    }
-                                }.onFailure {
-                                    Logger.e(it) {
-                                        "Saving playlist ${playlist.name} failed"
-                                    }
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = "Save playlist"
-                        )
-                    }
-
                 route == ManageSong ->
                     FloatingActionButton(
                         onClick = {
@@ -738,6 +755,9 @@ fun Main() {
                             contentDescription = editText
                         )
                     }
+
+                // Saves from the top bar: a FAB would cover the list's last songs
+                route is ManagePlaylist -> {}
 
                 route == ManageUnsortedList -> UnsortedFabMenu()
 

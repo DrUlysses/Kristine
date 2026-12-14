@@ -30,6 +30,10 @@ fun TabMenu(
     tabs: List<String> = emptyList(),
     navigateUp: () -> Unit = {},
     menuEntries: List<SettingsDropdownEntry> = emptyList(),
+    /**
+     * The screen's own actions, before the menu, e.g. Save.
+     */
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val menuExpanded = remember {
         mutableStateOf(false)
@@ -94,6 +98,7 @@ fun TabMenu(
                     }
                 }
             }
+            actions()
             Box {
                 IconButton(
                     onClick = {
