@@ -145,7 +145,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          arguments: packageDistributionForCurrentOS --no-daemon
+          arguments: packageExe --no-daemon
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
