@@ -16,15 +16,13 @@ import dr.ulysses.api.external.AiServer
 import dr.ulysses.api.external.LanguageModel
 import dr.ulysses.api.external.findAiServers
 import dr.ulysses.api.internal.LibraryClient
-import dr.ulysses.entities.Setting
-import dr.ulysses.entities.SettingKey
-import dr.ulysses.entities.SettingsRepository
-import dr.ulysses.entities.musicFolder
+import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.ui.elements.RadioRow
-import io.github.vinceglb.filekit.compose.rememberDirectoryPickerLauncher
-import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -254,18 +252,18 @@ private fun SettingDialog(
         this.value = canBrowse && musicFolder() != null
     }
     val folderPicker = rememberDirectoryPickerLauncher(
-        initialDirectory = text.ifBlank {
+        directory = text.ifBlank {
             null
-        }
+        }?.let(::pickerFolder)
     ) { folder ->
         folder?.path?.let {
             text = it
         }
     }
     val filePicker = rememberFilePickerLauncher(
-        initialDirectory = text.substringBeforeLast('/').ifBlank {
+        directory = text.substringBeforeLast('/').ifBlank {
             null
-        }
+        }?.let(::pickerFolder)
     ) { file ->
         file?.path?.let {
             text = it

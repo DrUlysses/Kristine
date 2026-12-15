@@ -1,7 +1,11 @@
 package dr.ulysses.entities
 
+import io.github.vinceglb.filekit.PlatformFile
+
 // The browser has no access to the song files
 actual suspend fun musicFolder(): String? = null
+
+actual fun pickerFolder(path: String): PlatformFile? = null
 
 actual suspend fun moveSongFile(
     from: String,

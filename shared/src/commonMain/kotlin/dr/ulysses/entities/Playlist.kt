@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalTime::class)
 
 package dr.ulysses.entities
 
@@ -13,7 +12,6 @@ import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 @Serializable

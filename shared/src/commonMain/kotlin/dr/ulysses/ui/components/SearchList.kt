@@ -15,7 +15,6 @@ import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.PlaylistRepository
 import dr.ulysses.entities.Song
 import dr.ulysses.entities.base.Searchable
-import dr.ulysses.models.MainViewModel
 import dr.ulysses.ui.elements.PlaylistListEntry
 import dr.ulysses.ui.elements.SongDownloadButton
 import dr.ulysses.ui.elements.SongListEntry
@@ -45,16 +44,9 @@ fun SearchList(
                     when (entry) {
                         // Keyed: a row is reused for another result as the search changes, and kept the previous one's cover
                         is Song -> {
-                            var image: ByteArray? by remember(entry.path) {
-                                mutableStateOf(entry.artwork)
-                            }
-                            if (image == null) {
-                                LaunchedEffect(entry.path) {
-                                    image = MainViewModel.artwork(entry.path)
-                                }
-                            }
                             SongListEntry(
-                                image = image,
+                                path = entry.path,
+                                artwork = entry.artwork,
                                 title = entry.title,
                                 artist = entry.artist,
                                 isAvailable = entry.state != Song.State.NotDownloaded,

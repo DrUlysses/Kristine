@@ -59,6 +59,17 @@ fun nameKey(name: String) = name.lowercase().replace(
 }
 
 /**
+ * What a list sorted by [name]'s [nameKey] shows while fast scrolling past it: its first letter, or "#" for a number.
+ */
+fun indexLetter(name: String): String? = nameKey(name).firstOrNull()?.let {
+    if (it.isDigit()) {
+        "#"
+    } else {
+        it.uppercase()
+    }
+}
+
+/**
  * Songs by title, as the Songs list shows them: case, punctuation and "ё"/"е" aside, so the same word sorts together,
  * and numbers by value, so "Part 2" comes before "Part 10".
  */

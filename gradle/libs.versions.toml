@@ -1,11 +1,11 @@
 [versions]
 # Main
-kristine = "1.14.2"
+kristine = "1.14.3"
 kotlin = "2.5.0"
 ktor = "3.6.2"
 koin = "4.2.2"
 agp = "9.5.3"
-oxikt = "1.4.0"
+oxikt = "1.5.0"
 
 # Logging
 logback = "1.6.8"
@@ -36,10 +36,9 @@ accompanist = "0.37.3"
 
 # Filesystem
 appdirs = "1.5.0"
-napier = "2.7.1"
-kermit = "2.2.0"
-filekit = "0.8.8"
-coil = "3.6.3"
+kermit = "2.2.1"
+filekit = "0.17.1"
+coil = "3.7.0"
 
 # AndroidX
 androidx-activityCompose = "1.13.0"
@@ -92,7 +91,6 @@ sqldelight-webworker-driver = { module = "app.cash.sqldelight:web-worker-driver"
 
 appdirs = { module = "net.harawata:appdirs", version.ref = "appdirs" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 multiplatformSettings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
@@ -127,7 +125,7 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
-filekit-compose = { module = "io.github.vinceglb:filekit-compose", version.ref = "filekit" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 
 [plugins]
 compose = { id = "org.jetbrains.compose", version.ref = "compose-plugin" }

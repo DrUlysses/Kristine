@@ -28,6 +28,10 @@ fun TabMenu(
     pagerState: PagerState,
     topText: String? = null,
     tabs: List<String> = emptyList(),
+    /**
+     * False where the tabs are elsewhere, e.g. in a rail: the bar shows the current tab's name.
+     */
+    showTabs: Boolean = true,
     navigateUp: () -> Unit = {},
     menuEntries: List<SettingsDropdownEntry> = emptyList(),
     /**
@@ -71,6 +75,19 @@ fun TabMenu(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
+                )
+            } else if (!showTabs) {
+                Text(
+                    text = tabs.getOrElse(pagerState.currentPage) {
+                        ""
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(
+                            start = 16.dp
+                        )
                 )
             } else {
                 PrimaryTabRow(
