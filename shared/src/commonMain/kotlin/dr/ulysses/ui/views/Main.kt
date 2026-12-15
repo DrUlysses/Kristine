@@ -141,7 +141,10 @@ fun Main() {
 
     fun close() {
         val leaving = navStack.lastOrNull()
-        navStack.removeLastOrNull()
+        // The root stays: an empty stack crashes the next NavDisplay (back pressed before a detail's route was added)
+        if (navStack.size > 1) {
+            navStack.removeLastOrNull()
+        }
         // These open from the unsorted list and go back to it
         if (leaving == ManageDuplicates || leaving == AutoSortSongs || leaving == MergeNames) {
             MainViewModel.setTopBarText(manageUnsortedText)
