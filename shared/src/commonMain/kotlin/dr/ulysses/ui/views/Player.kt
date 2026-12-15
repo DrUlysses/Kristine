@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -22,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -169,6 +173,87 @@ private fun NowPlaying(
         mutableStateOf(false)
     }
 
+    // Tablets, desktop windows and phones in landscape: the artwork on the left, the controls and queue beside it
+    val isWide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+    )
+    val header = @Composable {
+        val square = Modifier.widthIn(
+            max = 360.dp
+        ).fillMaxWidth().aspectRatio(1f)
+        if (showLyrics && song != null) {
+            LyricsView(
+                song = song,
+                position = position,
+                modifier = square
+            )
+        } else {
+            SongArtwork(
+                song = song,
+                modifier = square
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = song?.title ?: "Nothing playing",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (song != null) {
+            Text(
+                text = listOfNotNull(song.artist, song.album).joinToString(" · "),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row {
+                // A connected Kristine server's songs are edited on the server; an MPD server's can't be
+                TextButton(
+                    onClick = {
+                        onManageSong(song)
+                    },
+                    enabled = canManageLibrary()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.edit))
+                }
+                TextButton(
+                    onClick = {
+                        showLyrics = !showLyrics
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (showLyrics) {
+                            Icons.Rounded.Image
+                        } else {
+                            Icons.Rounded.Lyrics
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (showLyrics) {
+                            "Artwork"
+                        } else {
+                            "Lyrics"
+                        }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
@@ -178,285 +263,239 @@ private fun NowPlaying(
                 SheetValue.Expanded
             )
         ),
+        // Two columns need more than a phone's width
+        sheetMaxWidth = if (isWide) {
+            WIDE_SHEET_MAX_WIDTH
+        } else {
+            BottomSheetDefaults.SheetMaxWidth
+        },
     ) {
-        LazyColumn(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(
-                start = 24.dp,
-                end = 24.dp,
-                bottom = 24.dp
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            item {
-                val square = Modifier.widthIn(
-                    max = 360.dp
-                ).fillMaxWidth().aspectRatio(1f)
-                if (showLyrics && song != null) {
-                    LyricsView(
-                        song = song,
-                        position = position,
-                        modifier = square
-                    )
-                } else {
-                    SongArtwork(
-                        song = song,
-                        modifier = square
-                    )
+        Row {
+            if (isWide) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            bottom = 24.dp
+                        )
+                ) {
+                    header()
                 }
-                Spacer(Modifier.height(24.dp))
-                Text(
-                    text = song?.title ?: "Nothing playing",
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (song != null) {
-                    Text(
-                        text = listOfNotNull(song.artist, song.album).joinToString(" · "),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row {
-                        // A connected Kristine server's songs are edited on the server; an MPD server's can't be
-                        TextButton(
-                            onClick = {
-                                onManageSong(song)
-                            },
-                            enabled = canManageLibrary()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(Res.string.edit))
-                        }
-                        TextButton(
-                            onClick = {
-                                showLyrics = !showLyrics
-                            }
-                        ) {
-                            Icon(
-                                imageVector = if (showLyrics) {
-                                    Icons.Rounded.Image
-                                } else {
-                                    Icons.Rounded.Lyrics
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (showLyrics) {
-                                    "Artwork"
-                                } else {
-                                    "Lyrics"
-                                }
-                            )
-                        }
+            }
+            LazyColumn(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                contentPadding = PaddingValues(
+                    start = 24.dp,
+                    end = 24.dp,
+                    bottom = 24.dp
+                ),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (!isWide) {
+                    item {
+                        header()
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-            }
 
-            item {
-                // Dragging moves the thumb only; the player seeks once on release
-                val seekBar = remember(duration) {
-                    SliderState(
-                        trackRange = 0f..duration.coerceAtLeast(1).toFloat()
-                    )
-                }
-                if (!seekBar.isDragging) {
-                    seekBar.value = position.toFloat()
-                }
-                Slider(
-                    state = seekBar,
-                    onValueChange = {
-                        seekBar.value = it
-                    },
-                    enabled = duration > 0,
-                    onValueChangeFinished = {
-                        position = seekBar.value.toInt()
-                        Player.onSeekCommand(position)
-                    },
-                )
-                Row(Modifier.fillMaxWidth()) {
-                    Text(
-                        text = formatTime(seekBar.value.toInt()),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = formatTime(duration),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth().padding(
-                        vertical = 8.dp
-                    )
-                ) {
-                    ToggleIcon(
-                        icon = Icons.Rounded.Shuffle,
-                        active = state.shuffle,
-                        description = stringResource(
-                            if (state.shuffle) {
-                                Res.string.shuffle_on
-                            } else {
-                                Res.string.shuffle_off
-                            }
-                        ),
-                        onClick = Player::onToggleShuffleCommand,
-                    )
-                    IconButton(
-                        onClick = Player::onPreviousCommand,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipPrevious,
-                            contentDescription = stringResource(Res.string.previous),
-                            modifier = Modifier.size(36.dp)
+                item {
+                    // Dragging moves the thumb only; the player seeks once on release
+                    val seekBar = remember(duration) {
+                        SliderState(
+                            trackRange = 0f..duration.coerceAtLeast(1).toFloat()
                         )
                     }
-                    FilledIconButton(
-                        onClick = Player::onPlayOrPauseCommand,
-                        modifier = Modifier.size(72.dp)
+                    if (!seekBar.isDragging) {
+                        seekBar.value = position.toFloat()
+                    }
+                    Slider(
+                        state = seekBar,
+                        onValueChange = {
+                            seekBar.value = it
+                        },
+                        enabled = duration > 0,
+                        onValueChangeFinished = {
+                            position = seekBar.value.toInt()
+                            Player.onSeekCommand(position)
+                        },
+                    )
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(
+                            text = formatTime(seekBar.value.toInt()),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = formatTime(duration),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().padding(
+                            vertical = 8.dp
+                        )
                     ) {
-                        Icon(
-                            imageVector = if (state.isPlaying) {
-                                Icons.Rounded.Pause
+                        ToggleIcon(
+                            icon = Icons.Rounded.Shuffle,
+                            active = state.shuffle,
+                            description = stringResource(
+                                if (state.shuffle) {
+                                    Res.string.shuffle_on
+                                } else {
+                                    Res.string.shuffle_off
+                                }
+                            ),
+                            onClick = Player::onToggleShuffleCommand,
+                        )
+                        IconButton(
+                            onClick = Player::onPreviousCommand,
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipPrevious,
+                                contentDescription = stringResource(Res.string.previous),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        FilledIconButton(
+                            onClick = Player::onPlayOrPauseCommand,
+                            modifier = Modifier.size(72.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (state.isPlaying) {
+                                    Icons.Rounded.Pause
+                                } else {
+                                    Icons.Rounded.PlayArrow
+                                },
+                                contentDescription = stringResource(Res.string.play_pause),
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = Player::onNextCommand,
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipNext,
+                                contentDescription = stringResource(Res.string.next),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        ToggleIcon(
+                            icon = if (state.repeatMode == RepeatMode.One) {
+                                Icons.Rounded.RepeatOne
                             } else {
-                                Icons.Rounded.PlayArrow
+                                Icons.Rounded.Repeat
                             },
-                            contentDescription = stringResource(Res.string.play_pause),
+                            active = state.repeatMode != RepeatMode.None,
+                            description = stringResource(
+                                when (state.repeatMode) {
+                                    RepeatMode.None -> Res.string.repeat_off
+                                    RepeatMode.All -> Res.string.repeat_all
+                                    RepeatMode.One -> Res.string.repeat_one
+                                }
+                            ),
+                            onClick = Player::onSwitchRepeatCommand,
+                        )
+                    }
+                }
+
+                // Android has hardware volume keys; a server's volume is set here
+                if (isDesktopOrWasm() || state.isRemotePlaying) {
+                    item {
+                        var volume by remember {
+                            mutableStateOf(getVolume())
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val volumeSlider = rememberSliderState()
+                            volumeSlider.value = if (state.isRemotePlaying) {
+                                Player.remoteVolume
+                            } else {
+                                volume
+                            }
+                            Slider(
+                                state = volumeSlider,
+                                onValueChange = {
+                                    volume = it
+                                    Player.onVolumeCommand(it)
+                                },
+                                modifier = Modifier.padding(
+                                    start = 12.dp
+                                )
+                            )
+                        }
+                    }
+                }
+
+                if (upNext.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Up next",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.fillMaxWidth().padding(
+                                top = 24.dp,
+                                bottom = 8.dp
+                            )
+                        )
+                    }
+                }
+                itemsIndexed(upNext) { _, queued ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                Player.onPlaySongCommand(queued)
+                            }.padding(
+                                vertical = 6.dp
+                            )
+                    ) {
+                        SongArtwork(
+                            song = queued,
                             modifier = Modifier.size(40.dp)
                         )
-                    }
-                    IconButton(
-                        onClick = Player::onNextCommand,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipNext,
-                            contentDescription = stringResource(Res.string.next),
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    ToggleIcon(
-                        icon = if (state.repeatMode == RepeatMode.One) {
-                            Icons.Rounded.RepeatOne
-                        } else {
-                            Icons.Rounded.Repeat
-                        },
-                        active = state.repeatMode != RepeatMode.None,
-                        description = stringResource(
-                            when (state.repeatMode) {
-                                RepeatMode.None -> Res.string.repeat_off
-                                RepeatMode.All -> Res.string.repeat_all
-                                RepeatMode.One -> Res.string.repeat_one
-                            }
-                        ),
-                        onClick = Player::onSwitchRepeatCommand,
-                    )
-                }
-            }
-
-            // Android has hardware volume keys; a server's volume is set here
-            if (isDesktopOrWasm() || state.isRemotePlaying) {
-                item {
-                    var volume by remember {
-                        mutableStateOf(getVolume())
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        val volumeSlider = rememberSliderState()
-                        volumeSlider.value = if (state.isRemotePlaying) {
-                            Player.remoteVolume
-                        } else {
-                            volume
-                        }
-                        Slider(
-                            state = volumeSlider,
-                            onValueChange = {
-                                volume = it
-                                Player.onVolumeCommand(it)
-                            },
-                            modifier = Modifier.padding(
+                        Column(
+                            Modifier.weight(1f).padding(
                                 start = 12.dp
                             )
-                        )
-                    }
-                }
-            }
-
-            if (upNext.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Up next",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.fillMaxWidth().padding(
-                            top = 24.dp,
-                            bottom = 8.dp
-                        )
-                    )
-                }
-            }
-            itemsIndexed(upNext) { _, queued ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            Player.onPlaySongCommand(queued)
-                        }.padding(
-                            vertical = 6.dp
-                        )
-                ) {
-                    SongArtwork(
-                        song = queued,
-                        modifier = Modifier.size(40.dp)
-                    )
-                    Column(
-                        Modifier.weight(1f).padding(
-                            start = 12.dp
-                        )
-                    ) {
-                        Text(
-                            text = queued.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = queued.artist,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ) {
+                            Text(
+                                text = queued.title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = queued.artist,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private val WIDE_SHEET_MAX_WIDTH = 960.dp
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)

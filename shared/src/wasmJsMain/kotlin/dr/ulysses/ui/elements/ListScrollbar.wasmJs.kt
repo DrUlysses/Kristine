@@ -10,8 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+// A mouse finds the row by the scrollbar's position; no bubble
 @Composable
-actual fun BoxScope.ListScrollbar(state: LazyListState) {
+actual fun BoxScope.ListScrollbar(
+    state: LazyListState,
+    label: (index: Int) -> String?,
+) {
     VerticalScrollbar(
         adapter = rememberScrollbarAdapter(
             scrollState = state

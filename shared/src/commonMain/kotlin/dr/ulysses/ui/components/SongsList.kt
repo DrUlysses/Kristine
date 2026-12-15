@@ -1,6 +1,5 @@
 package dr.ulysses.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,19 +17,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Song
-import dr.ulysses.models.MainViewModel
+import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.SongDownloadButton
 import dr.ulysses.ui.elements.SongListEntry
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/**
- * Where the platform shows one, a scrollbar for [state] at the list's end.
- */
-@Composable
-expect fun BoxScope.ListScrollbar(state: LazyListState)
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongsList(
     modifier: Modifier = Modifier,
@@ -42,6 +34,12 @@ fun SongsList(
      * Shown at the end of each song instead of its download button.
      */
     action: (@Composable (Song) -> Unit)? = null,
+    /**
+     * What fast scrolling shows past a song, for a sorted list, e.g. its title's first letter.
+     */
+    scrollLabel: (Song) -> String? = {
+        null
+    },
 ) {
     val listState = rememberSaveable(
         saver = LazyListState.Saver
@@ -72,16 +70,9 @@ fun SongsList(
         modifier: Modifier,
         handle: (@Composable () -> Unit)?,
     ) {
-        var image: ByteArray? by remember(song.path) {
-            mutableStateOf(song.artwork)
-        }
-        if (image == null) {
-            LaunchedEffect(song.path) {
-                image = MainViewModel.artwork(song.path)
-            }
-        }
         SongListEntry(
-            image = image,
+            path = song.path,
+            artwork = song.artwork,
             title = song.title,
             artist = song.artist,
             isAvailable = song.state != Song.State.NotDownloaded,
@@ -162,6 +153,11 @@ fun SongsList(
                 }
             }
         }
-        ListScrollbar(listState)
+        ListScrollbar(
+            state = listState,
+            label = { index ->
+                rememberedSongs.getOrNull(index)?.let(scrollLabel)
+            }
+        )
     }
 }

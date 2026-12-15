@@ -11,10 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import kristine.shared.generated.resources.Res
-import kristine.shared.generated.resources.compose_multiplatform
-import org.jetbrains.compose.resources.painterResource
+import dr.ulysses.models.MainViewModel
 
 /**
  * @param isAvailable False for a song whose file is missing: dimmed and not clickable
@@ -23,7 +20,11 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun SongListEntry(
     modifier: Modifier = Modifier,
-    image: ByteArray? = null,
+    /**
+     * The song's path, for loading its cover when [artwork] is null.
+     */
+    path: String,
+    artwork: ByteArray? = null,
     title: String = "Title",
     artist: String = "Unknown Artist",
     isAvailable: Boolean = true,
@@ -51,7 +52,8 @@ fun SongListEntry(
                 )
         ) {
             SongInfo(
-                image = image,
+                path = path,
+                artwork = artwork,
                 title = title,
                 artist = artist
             )
@@ -62,22 +64,22 @@ fun SongListEntry(
 
 @Composable
 private fun RowScope.SongInfo(
-    image: ByteArray?,
+    path: String,
+    artwork: ByteArray?,
     title: String,
     artist: String,
 ) {
-    val placeholder = painterResource(Res.drawable.compose_multiplatform)
-    // Coil decodes off the main thread, scaled down to the row's size: decoding a full cover here froze scrolling
-    AsyncImage(
-        model = image,
-        placeholder = placeholder,
-        error = placeholder,
-        fallback = placeholder,
-        contentDescription = "Art",
-        modifier = Modifier
-            .padding(8.dp)
-            .size(64.dp)
-    )
+    // Cover keeps decoded art in memory and remembers songs without any: scrolling back doesn't load or decode again
+    Box(
+        modifier = Modifier.padding(8.dp)
+    ) {
+        Cover(
+            key = path,
+            size = 64.dp
+        ) {
+            artwork ?: MainViewModel.artwork(path)
+        }
+    }
     Column(
         modifier = Modifier
             .align(Alignment.CenterVertically)

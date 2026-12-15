@@ -29,8 +29,10 @@ import dr.ulysses.entities.*
 import dr.ulysses.player.Player
 import dr.ulysses.ui.elements.RemoveSongsButton
 import dr.ulysses.ui.elements.SongTags
-import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.core.PickerType
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.path
+import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -100,8 +102,8 @@ fun ManageUnsortedSong(
     }
 
     val imagePicker = rememberFilePickerLauncher(
-        type = PickerType.Image,
-        initialDirectory = songsPath
+        type = FileKitType.Image,
+        directory = pickerFolder(songsPath)
     ) { image ->
         image?.let {
             scope.launch {
@@ -114,8 +116,8 @@ fun ManageUnsortedSong(
         }
     }
     val songPicker = rememberFilePickerLauncher(
-        type = PickerType.File(SUPPORTED_EXTENSIONS),
-        initialDirectory = songsPath
+        type = FileKitType.File(SUPPORTED_EXTENSIONS),
+        directory = pickerFolder(songsPath)
     ) { file ->
         file?.path?.let {
             onSongEdited(

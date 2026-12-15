@@ -28,8 +28,9 @@ import dr.ulysses.entities.SongRepository
 import dr.ulysses.entities.canDownloadSongs
 import dr.ulysses.ui.components.SongsList
 import dr.ulysses.ui.elements.canManageLibrary
-import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.core.PickerType
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.launch
 import kristine.shared.generated.resources.Res
 import kristine.shared.generated.resources.icon
@@ -138,7 +139,7 @@ fun ManagePlaylist(
         )
     }
     val imagePicker = rememberFilePickerLauncher(
-        type = PickerType.Image,
+        type = FileKitType.Image,
     ) { image ->
         image?.let {
             scope.launch {

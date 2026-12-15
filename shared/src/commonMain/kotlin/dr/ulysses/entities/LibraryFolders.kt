@@ -2,6 +2,7 @@ package dr.ulysses.entities
 
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
+import io.github.vinceglb.filekit.PlatformFile
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,6 +13,11 @@ import kotlinx.serialization.Transient
  * The folder sorted songs are filed in; null where song files can't be moved (the browser).
  */
 expect suspend fun musicFolder(): String?
+
+/**
+ * Where a file picker opens for [path], a plain file path; null in the browser, whose pickers have no folders.
+ */
+expect fun pickerFolder(path: String): PlatformFile?
 
 /**
  * Moves the song file at [from] to [to], creating its folders; false when that isn't possible or allowed.

@@ -12,7 +12,7 @@ kotlin {
 
 dependencies {
     implementation(projects.shared)
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.ui)
     implementation(libs.compose.components.resources)
     implementation(libs.koin.core)
     implementation(libs.kotlinx.coroutines.swing)

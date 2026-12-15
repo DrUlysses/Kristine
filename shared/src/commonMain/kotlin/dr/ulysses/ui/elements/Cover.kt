@@ -21,6 +21,10 @@ import coil3.compose.LocalPlatformContext
 import coil3.compose.asPainter
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 
 /**
@@ -43,7 +47,12 @@ fun Cover(
     }
     LaunchedEffect(cacheKey) {
         if (cached == null && cacheKey !in withoutCover) {
-            bytes = load()
+            // Off the main thread: a cover can come from a catalog search, whose parsing and scoring stalled scrolling
+            bytes = withContext(Dispatchers.Default) {
+                coverLoads.withPermit {
+                    load()
+                }
+            }
             if (bytes == null) {
                 withoutCover += cacheKey
             }
@@ -99,6 +108,10 @@ internal fun forgetCovers() {
 // Part of every cache key, so an edit makes the old covers unreachable
 @Volatile
 private var coverVersion = 0
+
+// A few covers at a time: a fling started dozens of file reads and catalog searches, which starved the UI thread.
+// A row scrolled away before its turn cancels its wait.
+private val coverLoads = Semaphore(permits = 2)
 
 // The covers known to have no art, so their rows don't ask again; only used on the main thread
 private val withoutCover = HashSet<String>()
