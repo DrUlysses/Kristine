@@ -17,6 +17,9 @@ internal const val SONG_ROUTE = "/song"
 /** Serves the stored artwork of a library song: `GET /artwork?path=<server path>`. */
 internal const val ARTWORK_ROUTE = "/artwork"
 
+/** Serves the audio tagger's installed model files to clients: `GET /tagger?path=<one of TAGGER_FILES>`. */
+internal const val TAGGER_ROUTE = "/tagger"
+
 /** Plays commands from LAN clients, pushes [PlayerUpdate]s to them and announces itself over UDP. */
 expect class NetworkServer() {
     suspend fun start(): ServerInfo

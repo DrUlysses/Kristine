@@ -40,7 +40,6 @@ object Catalog {
     private val albumsByArtist = HashMap<String, List<CatalogAlbum>>()
     private val tracksByAlbum = HashMap<Long, List<CatalogTrack>>()
     private val artistNames = HashMap<String, String>()
-    private val genresByAlbum = HashMap<Long, List<String>>()
 
     /**
      * Newest first; empty when Deezer doesn't know an artist of exactly that name.
@@ -108,15 +107,6 @@ object Catalog {
         }.data
     }
 
-    /**
-     * Deezer's genres of [album], like "Rock" or "Electro".
-     */
-    suspend fun genres(album: CatalogAlbum): List<String> = genresByAlbum.getOrPut(album.id) {
-        getJson<DeezerAlbum>("https://api.deezer.com/album/${album.id}").genres.data.map {
-            it.name
-        }
-    }
-
     suspend fun cover(album: CatalogAlbum): ByteArray? = album.coverUrl?.let {
         runCatching {
             MetadataSearch.downloadArtwork(it)
@@ -143,16 +133,6 @@ object Catalog {
 
     @Serializable
     private data class Page<T>(val data: List<T> = emptyList())
-
-    @Serializable
-    private data class DeezerAlbum(
-        val genres: Page<DeezerGenre> = Page(),
-    )
-
-    @Serializable
-    private data class DeezerGenre(
-        val name: String,
-    )
 
     @Serializable
     private data class DeezerArtist(

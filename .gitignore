@@ -19,3 +19,6 @@ kotlin-js-store
 .kotlin
 # Cargo's build output of the Rust code
 /fingerprint/target/
+/ml/*
+/docs/*
+Plan.md

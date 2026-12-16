@@ -1,0 +1,2 @@
+-- The audio tagger now also gives mood/theme words: its old words go, so the library is tagged again. The user's rows stay
+DELETE FROM song_tag WHERE source = 'ai';

@@ -74,12 +74,12 @@ object MainViewModel {
     }
 
     fun loadPlaylists() {
+        // Only the first load shows the indicator: a reload swapping the list for it rebuilt the list and its covers
         scope.launch {
+            // Read before copying: a copy taken before the wait would undo the songs loaded meanwhile
+            val playlists = PlaylistRepository.getAllPlaylists()
             state = state.copy(
-                isLoadingPlaylists = true
-            )
-            state = state.copy(
-                currentPlaylists = PlaylistRepository.getAllPlaylists(),
+                currentPlaylists = playlists,
                 isLoadingPlaylists = false
             )
         }

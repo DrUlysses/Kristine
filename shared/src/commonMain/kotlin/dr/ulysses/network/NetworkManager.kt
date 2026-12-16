@@ -377,6 +377,19 @@ object NetworkManager {
         currentCoroutineContext().ensureActive()
     }.getOrNull()
 
+    /**
+     * The connected server's audio tagger file [name]; null when not connected to a Kristine server, or it has none.
+     */
+    suspend fun remoteTaggerFile(name: String): ByteArray? = runCatching {
+        if (isMpd) {
+            null
+        } else {
+            client.fetchTaggerFile(name)
+        }
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
+    }.getOrNull()
+
     internal suspend fun callLibrary(
         route: String,
         body: String,

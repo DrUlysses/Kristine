@@ -292,6 +292,14 @@ class NetworkClient {
         it.status.isSuccess()
     }?.bodyAsBytes()
 
+    /** Null when the server has no audio tagger installed. */
+    suspend fun fetchTaggerFile(name: String): ByteArray? = get(
+        route = TAGGER_ROUTE,
+        path = name
+    ).takeIf {
+        it.status.isSuccess()
+    }?.bodyAsBytes()
+
     /**
      * Streams the file of the server's song at [path] to [read] as it arrives, so its size doesn't matter.
      */

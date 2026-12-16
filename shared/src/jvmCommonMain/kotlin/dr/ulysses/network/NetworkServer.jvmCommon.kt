@@ -198,6 +198,17 @@ actual class NetworkServer {
                         )
                     }
                 }
+                get(TAGGER_ROUTE) {
+                    // Only the model's own files, never a path a client names
+                    val file = call.request.queryParameters["path"]?.takeIf {
+                        it in TAGGER_FILES
+                    }?.let {
+                        File(appDataDirectory(), it)
+                    }?.takeIf {
+                        it.isFile
+                    } ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.respondFile(file)
+                }
                 get(SONG_ROUTE) {
                     val path = call.request.queryParameters["path"]
                     // The window's songs, and any song of the library for Sync
@@ -330,6 +341,7 @@ actual class NetworkServer {
             is SeekCommand -> Player.onSeekCommand(command.position)
             is SetVolumeCommand -> Player.onVolumeCommand(command.volume)
             is ShuffleCommand -> Player.setShuffle(command.shuffle)
+            is RadioCommand -> Player.setRadio(command.on)
             is RepeatCommand -> Player.setRepeat(command.mode)
             ResumeCommand -> Player.onResumeCommand()
             NextCommand -> Player.onNextCommand()

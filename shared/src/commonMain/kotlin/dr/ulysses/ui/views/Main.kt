@@ -10,7 +10,6 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.*
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.*
@@ -67,7 +66,7 @@ fun Main() {
     val scope = rememberCoroutineScope()
     // Read in composition; lambdas that run later read MainViewModel.state for the current value
     val state = MainViewModel.state
-    val windowSize = currentWindowAdaptiveInfoV2().windowSizeClass
+    val windowSize = currentWindowSizeClass()
     // Tablets, desktop windows and phones in landscape: the tabs move to a rail at the side
     val isWide = windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     // Room for a list and what's picked in it side by side
@@ -495,6 +494,13 @@ fun Main() {
                                                         title = playlist.name,
                                                         route = PlaylistSongs,
                                                         fromList = true
+                                                    )
+                                                },
+                                                onDraft = { draft ->
+                                                    MainViewModel.setCurrentPlaylist(draft)
+                                                    open(
+                                                        title = addPlaylistText,
+                                                        route = ManagePlaylist()
                                                     )
                                                 }
                                             )
