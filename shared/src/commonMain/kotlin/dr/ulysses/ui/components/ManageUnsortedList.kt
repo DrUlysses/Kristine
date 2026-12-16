@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import dr.ulysses.entities.AudioTagger
 import dr.ulysses.entities.Song
 import dr.ulysses.entities.Tagger
 import dr.ulysses.network.NetworkManager
@@ -146,21 +147,19 @@ fun ToolChip(
 }
 
 /**
- * Starts tagging the library's untagged sorted songs and shows its progress; grayed out without an AI server.
+ * Starts tagging the library's untagged sorted songs from their sound and shows the progress; connected, the server
+ * tags and this device copies its audio tagger. Grayed out when this device has none and isn't connected.
  */
 @Composable
 private fun TagSongsChip() {
     val state by Tagger.state.collectAsState()
     val isConnected by NetworkManager.isConnected.collectAsState()
-    val hasAiServer by produceState(
-        initialValue = false,
-        key1 = isConnected
-    ) {
-        value = Tagger.hasAiServer()
-    }
+    val installed by AudioTagger.installed.collectAsState()
     AssistChip(
-        enabled = hasAiServer && state.step == null,
-        onClick = Tagger::start,
+        enabled = state.step == null && (isConnected || installed),
+        onClick = {
+            Tagger.start(install = true)
+        },
         label = {
             Text(
                 state.step?.let {

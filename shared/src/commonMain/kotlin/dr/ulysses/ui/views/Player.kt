@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -174,7 +173,7 @@ private fun NowPlaying(
     }
 
     // Tablets, desktop windows and phones in landscape: the artwork on the left, the controls and queue beside it
-    val isWide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(
+    val isWide = currentWindowSizeClass().isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
     )
     val header = @Composable {
@@ -343,6 +342,16 @@ private fun NowPlaying(
                             vertical = 8.dp
                         )
                     ) {
+                        ToggleIcon(
+                            icon = Icons.Rounded.Radio,
+                            active = state.radio,
+                            description = if (state.radio) {
+                                "Radio on: songs like the one playing keep coming"
+                            } else {
+                                "Radio off"
+                            },
+                            onClick = Player::onToggleRadioCommand,
+                        )
                         ToggleIcon(
                             icon = Icons.Rounded.Shuffle,
                             active = state.shuffle,
@@ -769,3 +778,9 @@ expect fun getCurrentPositionMs(): Long
 expect fun getVolume(): Float
 expect fun setVolume(volume: Float)
 expect fun isDesktopOrWasm(): Boolean
+
+/**
+ * The window's size class, for layouts that change with the width.
+ */
+@Composable
+expect fun currentWindowSizeClass(): WindowSizeClass

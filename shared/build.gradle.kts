@@ -94,6 +94,8 @@ kotlin {
             implementation(libs.kotlinx.io.core)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.ktor.network.tls.certificates)
+            // The audio tagger; the same ai.onnxruntime API as onnxruntime-android, whose classes Android uses at runtime
+            compileOnly(libs.onnxruntime)
         }
         androidMain.dependencies {
             implementation(libs.accompanist.permissions)
@@ -108,11 +110,13 @@ kotlin {
             implementation(libs.youtubedl.android)
             implementation(libs.youtubedl.android.ffmpeg)
             implementation(libs.sqldelight.android.driver)
+            implementation(libs.onnxruntime.android)
         }
         jvmMain.dependencies {
             implementation(libs.appdirs)
             implementation(libs.caprica.vlcj)
             implementation(libs.sqldelight.driver)
+            implementation(libs.onnxruntime)
         }
         wasmJsMain {
             languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")

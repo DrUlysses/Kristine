@@ -1,5 +1,8 @@
 package dr.ulysses.ui.views
 
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.runtime.Composable
+import androidx.window.core.layout.WindowSizeClass
 import dr.ulysses.player.PlayerObject
 
 private val mediaPlayer get() = PlayerObject.mediaPlayer
@@ -13,3 +16,6 @@ actual fun setVolume(volume: Float) {
 }
 
 actual fun isDesktopOrWasm(): Boolean = true
+
+@Composable
+actual fun currentWindowSizeClass(): WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

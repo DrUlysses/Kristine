@@ -20,6 +20,10 @@ import kotlin.time.TimeSource
 // Below this, two speakers sound as one; a seek's own skip is worse than the drift
 private const val DRIFT_TOLERANCE_MS = 50L
 
+// Radio keeps this many songs queued after the current one, and doesn't repeat any of the last queued
+private const val RADIO_AHEAD = 3
+private const val RADIO_RECENT = 50
+
 enum class RepeatMode {
     None,
     All,
@@ -37,6 +41,10 @@ data class PlayerState(
     val isRemotePlaying: Boolean = false,
     val shuffle: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.All,
+    /**
+     * Songs like the one before them keep coming; see [Radio].
+     */
+    val radio: Boolean = false,
 )
 
 /**
@@ -72,6 +80,10 @@ object Player {
 
     // The queue's order before shuffling, restored when shuffle is turned off
     private var originalOrder: List<Song>? = null
+
+    // Radio applies its picks on the main thread: the device player and the saved position must be read there
+    private val radioScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var radioJob: Job? = null
 
     // The server song this device plays along with, as a local file path
     private var followedPath: String? = null
@@ -187,6 +199,7 @@ object Player {
                 isPlaying = window.isPlaying,
                 shuffle = window.shuffle ?: shuffle,
                 repeatMode = window.repeatMode ?: repeatMode,
+                radio = window.radio ?: radio,
                 currentPlaylist = Playlist(
                     name = "Server",
                     songs = window.queue ?: listOfNotNull(window.previous, window.current, window.next)
@@ -391,6 +404,89 @@ object Player {
         )
     }
 
+    fun onToggleRadioCommand() = setRadio(!state.radio)
+
+    /**
+     * On: the songs after the current one are replaced by songs like it, and more keep coming. Off: the queue stays as
+     * it is.
+     */
+    fun setRadio(on: Boolean) {
+        if (remote) {
+            // Shown right away; the server's next window confirms it
+            setState {
+                copy(
+                    radio = on
+                )
+            }
+            return NetworkManager.send(RadioCommand(on))
+        }
+        radioJob?.cancel()
+        radioJob = null
+        if (on && state.radio) {
+            return
+        }
+        setState {
+            copy(
+                radio = on
+            )
+        }
+        if (on) {
+            fillRadio(replace = true)
+        }
+    }
+
+    /**
+     * Queues songs like the last one ahead until [RADIO_AHEAD] wait after the current song; with [replace], the songs
+     * after the current one go first. A pick that finds the queue changed meanwhile is dropped.
+     */
+    private fun fillRadio(replace: Boolean = false) {
+        if (radioJob?.isActive == true) {
+            return
+        }
+        val songs = state.currentPlaylist.songs
+        val current = state.currentTrackNum
+        val kept = if (replace) {
+            songs.take(current + 1)
+        } else {
+            songs
+        }
+        val missing = RADIO_AHEAD - (kept.size - current - 1)
+        val last = kept.lastOrNull()
+        if (missing <= 0 || last == null) {
+            return
+        }
+        radioJob = radioScope.launch {
+            val picked = withContext(Dispatchers.Default) {
+                Radio.next(
+                    after = last,
+                    avoid = kept.takeLast(RADIO_RECENT).map {
+                        it.path
+                    }.toSet(),
+                    count = missing
+                )
+            }
+            if (!state.radio || remote || state.currentPlaylist.songs !== songs || picked.isEmpty()) {
+                return@launch
+            }
+            // A skip meanwhile moved the current song, still within the same queue
+            val now = state.currentTrackNum
+            if (now >= kept.size) {
+                return@launch
+            }
+            setState {
+                copy(
+                    currentPlaylist = currentPlaylist.copy(
+                        songs = kept + picked
+                    )
+                )
+            }
+            setUpcomingOnDevice(
+                currentIndex = now,
+                upcoming = (kept + picked).drop(now + 1)
+            )
+        }
+    }
+
     fun onSwitchRepeatCommand() = setRepeat(
         when (state.repeatMode) {
             RepeatMode.None -> RepeatMode.All
@@ -558,6 +654,13 @@ object Player {
         first: Song,
     ) {
         if (!remote) {
+            // A new queue is a new choice: radio stops
+            radioJob?.cancel()
+            setState {
+                copy(
+                    radio = false
+                )
+            }
             // Shuffled, the clicked song still comes first
             originalOrder = songs.takeIf {
                 state.shuffle
@@ -728,7 +831,8 @@ object Player {
             previous = at(currentTrackNum - 1),
             isPlaying = isPlaying,
             shuffle = shuffle,
-            repeatMode = repeatMode
+            repeatMode = repeatMode,
+            radio = radio
         )
     }
 
@@ -746,6 +850,9 @@ object Player {
             (old.isPlaying && !state.isPlaying)
         ) {
             saveQueue()
+        }
+        if (state.radio) {
+            fillRadio()
         }
         val window = state.window()
         if (window != old.window()) {

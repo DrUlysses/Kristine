@@ -33,6 +33,10 @@ data class SeekCommand(val position: Int) : WebSocketCommand
 @Serializable
 data class ShuffleCommand(val shuffle: Boolean) : WebSocketCommand
 
+/** Switches radio on or off; see [dr.ulysses.player.Player.setRadio]. */
+@Serializable
+data class RadioCommand(val on: Boolean) : WebSocketCommand
+
 @Serializable
 data class RepeatCommand(val mode: RepeatMode) : WebSocketCommand
 

@@ -1,5 +1,8 @@
 package dr.ulysses.ui.views
 
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.runtime.Composable
+import androidx.window.core.layout.WindowSizeClass
 import kotlinx.browser.document
 import org.w3c.dom.HTMLAudioElement
 
@@ -27,3 +30,6 @@ actual fun setVolume(volume: Float) {
 }
 
 actual fun isDesktopOrWasm(): Boolean = true
+
+@Composable
+actual fun currentWindowSizeClass(): WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

@@ -1,7 +1,11 @@
 package dr.ulysses.ui.views
 
 import androidx.annotation.OptIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.media3.common.util.UnstableApi
+import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.computeWindowSizeClass
 import dr.ulysses.player.PlayerObject
 
 // Called from composition, i.e. the main thread, which MediaController requires
@@ -17,3 +21,13 @@ actual fun setVolume(volume: Float) {
 }
 
 actual fun isDesktopOrWasm(): Boolean = false
+
+// Not LocalWindowInfo: after rotating back it kept the landscape width, so a phone in portrait got the tablet layout
+@Composable
+actual fun currentWindowSizeClass(): WindowSizeClass {
+    val configuration = LocalConfiguration.current
+    return WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(
+        widthDp = configuration.screenWidthDp,
+        heightDp = configuration.screenHeightDp
+    )
+}
