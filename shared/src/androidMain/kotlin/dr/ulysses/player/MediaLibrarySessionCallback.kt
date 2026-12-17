@@ -1,8 +1,8 @@
 package dr.ulysses.player
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -13,12 +13,13 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dr.ulysses.entities.*
 import kotlinx.coroutines.*
+import java.io.File
 import androidx.media3.ui.R as MediaUiR
 
 /** The queue item for [Song]; the media id carries the path because controllers strip the URI. */
 internal fun Song.toMediaItem(mediaId: String = path): MediaItem = MediaItem.Builder()
     .setMediaId(mediaId)
-    .setUri(path.toUri())
+    .setUri(Uri.fromFile(File(path))) // Not Uri.parse: a '#' or '?' in a file name would cut the path
     .setMediaMetadata(
         // The current song's artwork comes from the file's own tags, read by the player
         MediaMetadata.Builder()
@@ -310,7 +311,7 @@ open class MediaLibrarySessionCallback(context: Context) :
     // Media ids are the path, or a browse id ending in it; the metadata the controller sent stays
     private fun resolveMediaItems(mediaItems: List<MediaItem>): List<MediaItem> = mediaItems.map {
         val path = it.mediaId.substringAfter(PLAY)
-        it.buildUpon().setMediaId(path).setUri(path.toUri()).build()
+        it.buildUpon().setMediaId(path).setUri(Uri.fromFile(File(path))).build()
     }
 
     override fun onSearch(
