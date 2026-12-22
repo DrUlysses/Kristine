@@ -2,6 +2,7 @@ package dr.ulysses.network
 
 import dr.ulysses.Logger
 import kotlinx.coroutines.*
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -44,6 +45,14 @@ internal class TlsFront(
         try {
             while (isActive) {
                 val client = serverSocket.accept()
+                // No login guards the server, so only the router's network may reach it, never the Internet
+                if (!client.inetAddress.isLocalNetwork()) {
+                    Logger.w {
+                        "Refused a client outside the local network: ${client.inetAddress.hostAddress}"
+                    }
+                    client.close()
+                    continue
+                }
                 launch {
                     relay(client)
                 }
@@ -90,3 +99,12 @@ internal class TlsFront(
         }
     }
 }
+
+/**
+ * Whether the address is on the local network: loopback, link-local, private IPv4 (10/8, 172.16/12, 192.168/16)
+ * or unique-local IPv6 (fc00::/7). Java already turns IPv4-mapped IPv6 addresses into IPv4 ones.
+ */
+internal fun InetAddress.isLocalNetwork(): Boolean = isLoopbackAddress ||
+    isLinkLocalAddress ||
+    isSiteLocalAddress ||
+    (this is Inet6Address && (address[0].toInt() and 0xFE) == 0xFC)
