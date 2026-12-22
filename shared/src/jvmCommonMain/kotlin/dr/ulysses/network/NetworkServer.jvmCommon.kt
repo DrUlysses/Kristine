@@ -164,10 +164,13 @@ actual class NetworkServer {
                             runCatching {
                                 Json.decodeFromString<WebSocketCommand>(frame.readText())
                             }.onSuccess {
-                                handle(
-                                    command = it,
-                                    session = this
-                                )
+                                // Android's player throws on any other thread, which would end the connection
+                                withContext(Dispatchers.Main) {
+                                    handle(
+                                        command = it,
+                                        session = this@webSocket
+                                    )
+                                }
                             }.onFailure {
                                 Logger.e(it) {
                                     "Ignoring malformed command"
@@ -179,10 +182,12 @@ actual class NetworkServer {
                             it - this
                         }
                         // A client that left plays nothing anymore: the sound comes back here
-                        setPlayingHere(
-                            session = this,
-                            enabled = false
-                        )
+                        scope.launch(Dispatchers.Main) {
+                            setPlayingHere(
+                                session = this@webSocket,
+                                enabled = false
+                            )
+                        }
                     }
                 }
                 get(ARTWORK_ROUTE) {
@@ -352,17 +357,14 @@ actual class NetworkServer {
                 enabled = command.enabled
             )
 
-            // Read where the player lives; the answer goes out right away, so its delay stays in the round trip
+            // The answer goes out right away, so its delay stays in the round trip
             is PositionCommand -> {
-                val positionMs = withContext(Dispatchers.Main) {
-                    getCurrentPositionMs()
-                }
                 session.send(
                     Frame.Text(
                         Json.encodeToString<PlayerUpdate>(
                             PositionUpdate(
                                 sentAtMs = command.sentAtMs,
-                                positionMs = positionMs
+                                positionMs = getCurrentPositionMs()
                             )
                         )
                     )

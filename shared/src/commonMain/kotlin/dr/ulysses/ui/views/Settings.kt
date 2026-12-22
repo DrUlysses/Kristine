@@ -2,6 +2,7 @@ package dr.ulysses.ui.views
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.ui.elements.RadioRow
+import dr.ulysses.ui.elements.SwitchRow
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.path
@@ -69,8 +71,41 @@ fun Settings(
         }
     }
 
+    fun save(
+        setting: Setting,
+        onServer: Boolean,
+    ) {
+        val change = setting.key to setting.value.orEmpty()
+        if (onServer) {
+            remote = remote?.plus(change)
+        } else {
+            device = device + change
+        }
+        val job = scope.launch {
+            if (onServer) {
+                LibraryClient.saveSetting(setting)
+            } else {
+                SettingsRepository.upsert(setting)
+            }
+            // The changed folder's library is scanned again, in the background
+            if (setting.key == SettingKey.SongsPath) {
+                MainViewModel.scanLibrary(
+                    onServer = onServer
+                )
+            }
+        }
+        pendingSaves.add(job)
+        job.invokeOnCompletion {
+            pendingSaves.remove(job)
+        }
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        // The last row can scroll above the floating button
+        contentPadding = PaddingValues(
+            bottom = 88.dp
+        )
     ) {
         item {
             SectionHeader(
@@ -89,6 +124,26 @@ fun Settings(
                     )
                 }
             )
+        }
+        // Only Android freezes an app that isn't open
+        if (!isDesktopOrWasm()) {
+            item {
+                // shortcut: Android asks for the notification permission itself; ask here once targetSdk is 33 or higher
+                SwitchRow(
+                    text = label(SettingKey.KeepRunning),
+                    supportingText = description(SettingKey.KeepRunning),
+                    checked = device[SettingKey.KeepRunning].toBoolean(),
+                    onCheckedChange = {
+                        save(
+                            setting = Setting(
+                                key = SettingKey.KeepRunning,
+                                value = it.toString()
+                            ),
+                            onServer = false
+                        )
+                    }
+                )
+            }
         }
         val serverValues = remote
         if (serverValues != null) {
@@ -137,32 +192,13 @@ fun Settings(
             },
             onSave = { value ->
                 editing = null
-                if (edit.onServer) {
-                    remote = remote?.plus(edit.key to value)
-                } else {
-                    device = device + (edit.key to value)
-                }
-                val job = scope.launch {
-                    val setting = Setting(
+                save(
+                    setting = Setting(
                         key = edit.key,
                         value = value
-                    )
-                    if (edit.onServer) {
-                        LibraryClient.saveSetting(setting)
-                    } else {
-                        SettingsRepository.upsert(setting)
-                    }
-                    // The changed folder's library is scanned again, in the background
-                    if (edit.key == SettingKey.SongsPath) {
-                        MainViewModel.scanLibrary(
-                            onServer = edit.onServer
-                        )
-                    }
-                }
-                pendingSaves.add(job)
-                job.invokeOnCompletion {
-                    pendingSaves.remove(job)
-                }
+                    ),
+                    onServer = edit.onServer
+                )
             }
         )
     }
@@ -384,8 +420,8 @@ private val FILE_KEYS = setOf(SettingKey.YtDlpPath)
 
 private const val MAX_AMPLIFY_DELAY_MS = 500f
 
-// Kept by the app itself, not edited here
-private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers - SettingKey.LastQueue
+// Without those the app keeps itself, and the switch below them
+private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers - SettingKey.LastQueue - SettingKey.KeepRunning
 
 // Which server to connect to, and how this device's speaker lags, are this device's own
 private val SERVER_KEYS = DEVICE_KEYS - SettingKey.DefaultServerAddress - SettingKey.AmplifyDelayMs
@@ -401,6 +437,7 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.AmplifyDelayMs -> "Amplify delay"
     SettingKey.AiServer -> "AI server"
     SettingKey.AiModel -> "AI model"
+    SettingKey.KeepRunning -> "Keep running in the background"
 }
 
 private fun description(key: SettingKey) = when (key) {
@@ -412,6 +449,7 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
     SettingKey.AiServer -> "A local model server (llama.cpp, LM Studio or Ollama) that tags songs, builds playlists and helps sort. On a server, the address the server uses."
     SettingKey.AiModel -> "Which of the AI server's models to use. Empty uses its first."
+    SettingKey.KeepRunning -> "A notification keeps Kristine reachable for other devices while it isn't open. Uses some battery."
     // Never listed
     SettingKey.RecentServers,
     SettingKey.LastQueue,
