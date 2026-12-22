@@ -23,6 +23,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.net.InetAddress
 import java.net.NetworkInterface
 import kotlin.use
 
@@ -475,9 +476,9 @@ internal actual fun serverAnnouncements(): Flow<Pair<String, Int>> = flow {
             if (!message.startsWith(BROADCAST_MESSAGE_PREFIX) || port == null || port <= 0) {
                 continue
             }
-            // The raw IP: hostname could trigger a reverse DNS lookup
+            // The raw IP: hostname could trigger a reverse DNS lookup. Announcements from outside the local network are fake
             val address = (datagram.address as? InetSocketAddress)?.resolveAddress()?.takeIf {
-                it.size == 4
+                it.size == 4 && InetAddress.getByAddress(it).isLocalNetwork()
             }?.toIpv4()
             if (address != null && address != "0.0.0.0" && address != "255.255.255.255") {
                 emit(address to port)
