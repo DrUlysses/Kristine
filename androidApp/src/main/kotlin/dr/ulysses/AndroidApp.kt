@@ -34,4 +34,10 @@ class AppActivity : ComponentActivity() {
             App()
         }
     }
+
+    // Also after the notification permission is given: the notification from before that was dropped
+    override fun onResume() {
+        super.onResume()
+        KeepAliveService.start(this)
+    }
 }

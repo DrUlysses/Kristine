@@ -2,7 +2,14 @@ package dr.ulysses.entities
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import dr.ulysses.database.SharedDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -18,6 +25,7 @@ enum class SettingKey {
     LastQueue, // the local queue, its current song and position, as JSON, restored when the app starts; not shown in Settings
     AiServer, // a local model server (OpenAI chat API) for tags, playlists and sorting; empty is off
     AiModel, // which of the AI server's models to use; empty uses its first
+    KeepRunning, // Android: a notification keeps the app running in the background; "true" is on
 }
 
 @Serializable
@@ -50,6 +58,19 @@ object SettingsRepository : KoinComponent {
                 value = it.value_
             )
         }
+    }
+
+    /**
+     * The value of [key], now and after each change.
+     */
+    fun observe(key: SettingKey): Flow<String?> = flow {
+        emitAll(
+            sharedDatabase { db ->
+                db.settingQueries.selectFirstByKey(key.name).asFlow()
+            }.mapToOneOrNull(Dispatchers.Default).map {
+                it?.value_
+            }
+        )
     }
 
     suspend fun upsert(setting: Setting) = sharedDatabase { db ->

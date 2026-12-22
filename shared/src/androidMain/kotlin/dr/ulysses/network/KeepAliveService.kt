@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import dr.ulysses.Logger
 import dr.ulysses.entities.BackgroundTasks
 import dr.ulysses.entities.RunningTask
+import dr.ulysses.entities.SettingKey
+import dr.ulysses.entities.SettingsRepository
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -23,8 +25,8 @@ import kotlin.time.Duration.Companion.seconds
 import androidx.media3.ui.R as MediaUiR
 
 /**
- * Keeps the app running while it is connected to a server or a task runs: Android freezes an app in the background
- * otherwise, which ends its connection. Its notification tells what for.
+ * Keeps the app running while it is connected to a server, a task runs or the user wants it to (Settings): Android
+ * freezes an app in the background otherwise, which ends its connections. Its notification tells what for.
  */
 class KeepAliveService : Service() {
     private val scope = MainScope()
@@ -127,13 +129,20 @@ class KeepAliveService : Service() {
         @OptIn(FlowPreview::class)
         private fun reasons(): Flow<Pair<String, Int?>?> = combine(
             NetworkManager.currentServer,
-            BackgroundTasks.running
-        ) { server, tasks ->
+            BackgroundTasks.running,
+            SettingsRepository.observe(SettingKey.KeepRunning)
+        ) { server, tasks, keepRunning ->
             val text = (listOfNotNull(server?.let {
                 "Connected to ${it.first}"
             }) + tasks.map {
                 it.text
-            }).joinToString(" · ")
+            }).joinToString(" · ").ifEmpty {
+                if (keepRunning.toBoolean()) {
+                    "Running in the background"
+                } else {
+                    ""
+                }
+            }
             current = text.ifEmpty {
                 null
             }
@@ -156,18 +165,27 @@ class KeepAliveService : Service() {
                 }.distinctUntilChanged().filter {
                     it
                 }.collect {
-                    runCatching {
-                        ContextCompat.startForegroundService(
-                            context,
-                            Intent(context, KeepAliveService::class.java)
-                        )
-                    }
-                        // Not allowed from the background (Android 12+): the reason came up without the user
-                        .onFailure {
-                            Logger.w(it) {
-                                "Couldn't keep the app running in the background"
-                            }
-                        }
+                    start(context)
+                }
+            }
+        }
+
+        /**
+         * Starts the service if there is a reason. Android refuses that in the background, so opening the app calls it
+         * again.
+         */
+        fun start(context: Context) {
+            if (current == null) {
+                return
+            }
+            runCatching {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, KeepAliveService::class.java)
+                )
+            }.onFailure {
+                Logger.w(it) {
+                    "Couldn't keep the app running in the background"
                 }
             }
         }

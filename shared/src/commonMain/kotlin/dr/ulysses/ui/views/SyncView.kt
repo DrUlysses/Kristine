@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.*
 import dr.ulysses.ui.elements.ListScrollbar
+import dr.ulysses.ui.elements.SwitchRow
 import dr.ulysses.ui.elements.songs
 
 /**
@@ -570,33 +571,6 @@ private fun LazyListScope.differentList(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    text: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    ListItem(
-        trailingContent = {
-            Switch(
-                checked = checked,
-                enabled = enabled,
-                // The row toggles it
-                onCheckedChange = null
-            )
-        },
-        modifier = Modifier.toggleable(
-            value = checked,
-            enabled = enabled,
-            role = Role.Switch,
-            onValueChange = onCheckedChange
-        )
-    ) {
-        Text(text)
     }
 }
 

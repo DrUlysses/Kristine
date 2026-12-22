@@ -73,7 +73,8 @@ internal class TlsFront(
         try {
             client.use {
                 Socket(
-                    InetAddress.getLoopbackAddress(),
+                    // Not getLoopbackAddress(): on Android it is ::1, where the plain server does not listen
+                    "127.0.0.1",
                     backendPort
                 ).use { backend ->
                     // Blocking copies; whichever side closes first closes both, which ends the other copy
