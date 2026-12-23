@@ -2,6 +2,7 @@ package dr.ulysses.network
 
 import dr.ulysses.Logger
 import kotlinx.coroutines.*
+import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -41,6 +42,10 @@ internal class TlsFront(
     /** The port actually listened on; differs from the requested one when that was 0. */
     val port: Int = serverSocket.localPort
 
+    // Each connection holds two threads while it's open, and a browser opens several: on Dispatchers.IO itself, a few
+    // clients took all 64 threads and the whole app stood still
+    private val relays = Dispatchers.IO.limitedParallelism(MAX_RELAY_THREADS)
+
     fun start(scope: CoroutineScope): Job = scope.launch(Dispatchers.IO) {
         try {
             while (isActive) {
@@ -53,7 +58,7 @@ internal class TlsFront(
                     client.close()
                     continue
                 }
-                launch {
+                launch(relays) {
                     relay(client)
                 }
             }
@@ -69,14 +74,22 @@ internal class TlsFront(
 
     fun stop() = serverSocket.close()
 
-    private suspend fun relay(client: Socket) = withContext(Dispatchers.IO) {
+    private suspend fun relay(client: Socket) = coroutineScope {
         try {
             client.use {
-                Socket(
+                val backend = try {
                     // Not getLoopbackAddress(): on Android it is ::1, where the plain server does not listen
-                    "127.0.0.1",
-                    backendPort
-                ).use { backend ->
+                    Socket(
+                        "127.0.0.1",
+                        backendPort
+                    )
+                } catch (e: IOException) {
+                    Logger.e(e) {
+                        "The server behind the TLS front does not answer on port $backendPort"
+                    }
+                    return@use
+                }
+                backend.use {
                     // Blocking copies; whichever side closes first closes both, which ends the other copy
                     val toBackend = launch {
                         val _ = runCatching {
@@ -99,6 +112,10 @@ internal class TlsFront(
             }
         }
     }
+
+    private companion object {
+        const val MAX_RELAY_THREADS = 512
+    }
 }
 
 /**
@@ -106,6 +123,6 @@ internal class TlsFront(
  * or unique-local IPv6 (fc00::/7). Java already turns IPv4-mapped IPv6 addresses into IPv4 ones.
  */
 internal fun InetAddress.isLocalNetwork(): Boolean = isLoopbackAddress ||
-    isLinkLocalAddress ||
-    isSiteLocalAddress ||
-    (this is Inet6Address && (address[0].toInt() and 0xFE) == 0xFC)
+        isLinkLocalAddress ||
+        isSiteLocalAddress ||
+        (this is Inet6Address && (address[0].toInt() and 0xFE) == 0xFC)

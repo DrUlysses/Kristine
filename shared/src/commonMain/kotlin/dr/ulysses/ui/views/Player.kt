@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
@@ -18,11 +16,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import coil3.compose.AsyncImage
@@ -41,30 +41,25 @@ import kristine.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Bottom bar of the main screen; tapping it opens the full-screen Now Playing sheet.
- * @param onManageSong opens the tag editor for the current song
+ * Bottom bar of the main screen; tapping it opens [NowPlaying].
  */
 @Composable
-fun Player(onManageSong: (Song) -> Unit) {
+fun Player(onOpen: () -> Unit) {
     val state = Player.state
     val song = state.currentSong
     val position by rememberPosition(
         song = song,
         isPlaying = state.isPlaying
     )
-    var nowPlayingOpen by remember {
-        mutableStateOf(false)
-    }
 
     Surface(
         tonalElevation = 3.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
-                enabled = song != null
-            ) {
-                nowPlayingOpen = true
-            }
+                enabled = song != null,
+                onClick = onOpen
+            )
     ) {
         Column {
             LinearProgressIndicator(
@@ -140,25 +135,93 @@ fun Player(onManageSong: (Song) -> Unit) {
             }
         }
     }
+}
 
-    if (nowPlayingOpen) {
-        NowPlaying(
-            onDismiss = {
-                nowPlayingOpen = false
+/**
+ * The opened player: a pane at the window's end where there's room beside the lists ([isPane]), the whole screen in
+ * windows wider than a phone held upright, otherwise a sheet that is pulled down to close.
+ * @param onManageSong opens the tag editor for the current song
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NowPlaying(
+    isPane: Boolean,
+    onDismiss: () -> Unit,
+    onManageSong: (Song) -> Unit,
+) {
+    if (isPane) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.width(PLAYER_PANE_WIDTH).fillMaxHeight()
+        ) {
+            NowPlayingContent(
+                isWide = false,
+                onClose = onDismiss,
+                onManageSong = onManageSong,
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+                )
+            )
+        }
+        return
+    }
+    val isWide = currentWindowSizeClass().isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(
+                SheetValue.Hidden,
+                SheetValue.Expanded
+            )
+        ),
+        sheetMaxWidth = if (isWide) {
+            Dp.Unspecified
+        } else {
+            BottomSheetDefaults.SheetMaxWidth
+        },
+        sheetGesturesEnabled = !isWide,
+        shape = if (isWide) {
+            RectangleShape
+        } else {
+            BottomSheetDefaults.ExpandedShape
+        },
+        // The handle would take height that landscape lacks
+        dragHandle = if (isWide) {
+            null
+        } else {
+            {
+                BottomSheetDefaults.DragHandle()
+            }
+        },
+    ) {
+        NowPlayingContent(
+            isWide = isWide,
+            onClose = onDismiss.takeIf {
+                isWide
             },
-            onManageSong = { song ->
-                nowPlayingOpen = false
-                onManageSong(song)
+            onManageSong = onManageSong,
+            modifier = if (isWide) {
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+            } else {
+                Modifier
             }
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * @param isWide The artwork at the left and the rest beside it, instead of below
+ * @param onClose Shows a close button, where there's no sheet to pull down
+ */
 @Composable
-private fun NowPlaying(
-    onDismiss: () -> Unit,
+private fun NowPlayingContent(
+    isWide: Boolean,
+    onClose: (() -> Unit)?,
     onManageSong: (Song) -> Unit,
+    modifier: Modifier,
 ) {
     val state = Player.state
     val song = state.currentSong
@@ -171,124 +234,72 @@ private fun NowPlaying(
     var showLyrics by rememberSaveable {
         mutableStateOf(false)
     }
-
-    // Tablets, desktop windows and phones in landscape: the artwork on the left, the controls and queue beside it
-    val isWide = currentWindowSizeClass().isWidthAtLeastBreakpoint(
-        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
-    )
-    val header = @Composable {
-        val square = Modifier.widthIn(
-            max = 360.dp
-        ).fillMaxWidth().aspectRatio(1f)
+    val artwork = @Composable { size: Dp ->
         if (showLyrics && song != null) {
             LyricsView(
                 song = song,
                 position = position,
-                modifier = square
+                modifier = Modifier.size(size)
             )
         } else {
             SongArtwork(
                 song = song,
-                modifier = square
+                modifier = Modifier.size(size)
             )
         }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = song?.title ?: "Nothing playing",
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (song != null) {
-            Text(
-                text = listOfNotNull(song.artist, song.album).joinToString(" · "),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row {
-                // A connected Kristine server's songs are edited on the server; an MPD server's can't be
-                TextButton(
-                    onClick = {
-                        onManageSong(song)
-                    },
-                    enabled = canManageLibrary()
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.edit))
-                }
-                TextButton(
-                    onClick = {
-                        showLyrics = !showLyrics
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (showLyrics) {
-                            Icons.Rounded.Image
-                        } else {
-                            Icons.Rounded.Lyrics
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (showLyrics) {
-                            "Artwork"
-                        } else {
-                            "Lyrics"
-                        }
-                    )
-                }
+    }
+    val closeButton = @Composable {
+        if (onClose != null) {
+            IconButton(
+                onClick = onClose
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close the player"
+                )
             }
         }
-        Spacer(Modifier.height(16.dp))
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(
-                SheetValue.Hidden,
-                SheetValue.Expanded
-            )
-        ),
-        // Two columns need more than a phone's width
-        sheetMaxWidth = if (isWide) {
-            WIDE_SHEET_MAX_WIDTH
-        } else {
-            BottomSheetDefaults.SheetMaxWidth
-        },
+    BoxWithConstraints(
+        modifier = modifier
     ) {
+        // The artwork gets the room the title and the buttons leave, so those stay in view on small phones
+        val artworkSize = if (isWide) {
+            minOf(
+                a = maxHeight - 48.dp,
+                b = maxWidth * 0.4f
+            )
+        } else {
+            minOf(
+                a = maxHeight - CONTROLS_HEIGHT,
+                b = maxWidth - 48.dp
+            )
+        }.coerceIn(
+            minimumValue = 120.dp,
+            maximumValue = 360.dp
+        )
         Row {
             if (isWide) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = 24.dp,
-                            end = 24.dp,
-                            bottom = 24.dp
-                        )
+                Box(
+                    modifier = Modifier.padding(24.dp)
                 ) {
-                    header()
+                    artwork(artworkSize)
                 }
             }
             LazyColumn(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(
-                    start = 24.dp,
+                    start = if (isWide) {
+                        0.dp
+                    } else {
+                        24.dp
+                    },
+                    top = if (isWide) {
+                        16.dp
+                    } else {
+                        0.dp
+                    },
                     end = 24.dp,
                     bottom = 24.dp
                 ),
@@ -296,7 +307,115 @@ private fun NowPlaying(
             ) {
                 if (!isWide) {
                     item {
-                        header()
+                        Box(
+                            contentAlignment = Alignment.CenterEnd,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            closeButton()
+                        }
+                        artwork(artworkSize)
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
+
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            horizontalAlignment = if (isWide) {
+                                Alignment.Start
+                            } else {
+                                Alignment.CenterHorizontally
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = song?.title ?: "Nothing playing",
+                                style = MaterialTheme.typography.headlineSmall,
+                                textAlign = if (isWide) {
+                                    TextAlign.Start
+                                } else {
+                                    TextAlign.Center
+                                },
+                                maxLines = if (isWide) {
+                                    1
+                                } else {
+                                    2
+                                },
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (song != null) {
+                                Text(
+                                    text = listOfNotNull(song.artist, song.album).joinToString(" · "),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (isWide) {
+                            closeButton()
+                        }
+                    }
+                }
+
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (song != null) {
+                            // A connected Kristine server's songs are edited on the server; an MPD server's can't be
+                            TextButton(
+                                onClick = {
+                                    onManageSong(song)
+                                },
+                                enabled = canManageLibrary()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.edit))
+                            }
+                            TextButton(
+                                onClick = {
+                                    showLyrics = !showLyrics
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = if (showLyrics) {
+                                        Icons.Rounded.Image
+                                    } else {
+                                        Icons.Rounded.Lyrics
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    if (showLyrics) {
+                                        "Artwork"
+                                    } else {
+                                        "Lyrics"
+                                    }
+                                )
+                            }
+                        }
+                        // Not beside the play buttons: six of them don't fit a small phone's width
+                        ToggleIcon(
+                            icon = Icons.Rounded.Radio,
+                            active = state.radio,
+                            description = if (state.radio) {
+                                "Radio on: songs like the one playing keep coming"
+                            } else {
+                                "Radio off"
+                            },
+                            onClick = Player::onToggleRadioCommand,
+                        )
                     }
                 }
 
@@ -342,16 +461,6 @@ private fun NowPlaying(
                             vertical = 8.dp
                         )
                     ) {
-                        ToggleIcon(
-                            icon = Icons.Rounded.Radio,
-                            active = state.radio,
-                            description = if (state.radio) {
-                                "Radio on: songs like the one playing keep coming"
-                            } else {
-                                "Radio off"
-                            },
-                            onClick = Player::onToggleRadioCommand,
-                        )
                         ToggleIcon(
                             icon = Icons.Rounded.Shuffle,
                             active = state.shuffle,
@@ -504,7 +613,11 @@ private fun NowPlaying(
     }
 }
 
-private val WIDE_SHEET_MAX_WIDTH = 960.dp
+// Beside the lists, as wide as a phone
+val PLAYER_PANE_WIDTH = 360.dp
+
+// What the player shows besides the artwork, down to the play buttons and the volume
+private val CONTROLS_HEIGHT = 400.dp
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)

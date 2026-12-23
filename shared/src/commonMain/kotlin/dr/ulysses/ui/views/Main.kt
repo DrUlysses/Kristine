@@ -69,8 +69,21 @@ fun Main() {
     val windowSize = currentWindowSizeClass()
     // Tablets, desktop windows and phones in landscape: the tabs move to a rail at the side
     val isWide = windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    var nowPlayingOpen by remember {
+        mutableStateOf(false)
+    }
+    // The player stays beside the lists where there's room; a phone in landscape lacks the height
+    val hasPlayerPane = nowPlayingOpen &&
+            windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+            windowSize.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     // Room for a list and what's picked in it side by side
-    val hasListPane = windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val hasListPane = windowSize.isWidthAtLeastBreakpoint(
+        if (hasPlayerPane) {
+            WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND
+        } else {
+            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
+        }
+    )
 
     val artistsListState = rememberLazyListState()
     val albumsListState = rememberLazyListState()
@@ -202,7 +215,8 @@ fun Main() {
             MainViewModel.setTopBarText(leaving.originalName)
             return
         }
-        MainViewModel.closeDetail()
+        // The lists show again, so nothing may stay below: its buttons would show on them
+        closeAll()
         scope.launch {
             pagerState.scrollToPage(MainViewModel.state.previousTabIndex)
         }
@@ -232,6 +246,22 @@ fun Main() {
         )
     }
 
+    fun manageSong(song: Song) {
+        scope.launch {
+            // The player's copy has no artwork; saving it would erase the stored one
+            val stored = SongRepository.getByPathOrNull(song.path) ?: return@launch
+            MainViewModel.setSelectedSong(stored)
+            // A pane leaves the editor its room; the sheet and the screen cover it
+            if (!hasPlayerPane) {
+                nowPlayingOpen = false
+            }
+            open(
+                title = editText,
+                route = ManageSong
+            )
+        }
+    }
+
     val canManage = canManageLibrary()
     // Below the menu's entries, each opening its screen
     val runningTasks by BackgroundTasks.running.collectAsState()
@@ -255,7 +285,39 @@ fun Main() {
         )
     }
 
+    if (nowPlayingOpen && !hasPlayerPane) {
+        NowPlaying(
+            isPane = false,
+            onDismiss = {
+                nowPlayingOpen = false
+            },
+            onManageSong = ::manageSong
+        )
+    }
+    if (hasPlayerPane) {
+        Box(
+            contentAlignment = Alignment.TopEnd,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            NowPlaying(
+                isPane = true,
+                onDismiss = {
+                    nowPlayingOpen = false
+                },
+                onManageSong = ::manageSong
+            )
+        }
+    }
+
     NavigationSuiteScaffold(
+        // The pane lies at the window's end
+        modifier = Modifier.padding(
+            end = if (hasPlayerPane) {
+                PLAYER_PANE_WIDTH
+            } else {
+                0.dp
+            }
+        ),
         layoutType = if (isWide) {
             NavigationSuiteType.NavigationRail
         } else {
@@ -670,93 +732,10 @@ fun Main() {
                                         MergeNamesView()
                                     }
                                     entry<ManageSong> {
-                                        var unsortedSongs by remember {
-                                            mutableStateOf(emptyList<Song>())
-                                        }
-                                        LaunchedEffect(Unit) {
-                                            val opened = MainViewModel.state.selectedSong
-                                            // Only songs with their file; the others wait in Missing files
-                                            val unsorted = SongRepository.getByNotState(Song.State.Sorted)
-                                                .filter {
-                                                    it.state != Song.State.NotDownloaded
-                                                }
-                                            // A song opened from the player may be sorted already: it comes first, then the unsorted ones
-                                            unsortedSongs = if (
-                                                opened == null ||
-                                                unsorted.any {
-                                                    it.path == opened.path
-                                                }
-                                            ) {
-                                                unsorted
-                                            } else {
-                                                listOf(opened) + unsorted
-                                            }
-                                        }
-                                        val currentSong = state.selectedSong
-                                        // By path: the selected song is a draft whose title/artist may differ from the list's copy
-                                        val currentSongIndex = unsortedSongs.indexOfFirst {
-                                            it.path == currentSong?.path
-                                        }
-
-                                        // Another song takes the screen, so the one being left leaves the queue if it plays
-                                        fun showSong(index: Int) {
-                                            if (currentSong != null && Player.state.currentSong?.path == currentSong.path) {
-                                                Player.onRemoveFromQueueCommand(currentSong)
-                                            }
-                                            val next = unsortedSongs.getOrNull(index)
-                                            if (next == null) {
-                                                // Past the last song there is nothing left to manage
-                                                MainViewModel.setSelectedSong(null)
-                                                close()
-                                                return
-                                            }
-                                            MainViewModel.setSelectedSong(next)
-                                        }
-                                        if (currentSong != null && unsortedSongs.isNotEmpty()) {
-                                            ManageUnsortedSong(
-                                                song = currentSong,
-                                                unsortedSongs = unsortedSongs,
-                                                onSongEdited = MainViewModel::setSelectedSong,
-                                                onSave = { saved ->
-                                                    scope.launch {
-                                                        // At its new path once filed in its Artist / Album folder
-                                                        val filed = MainViewModel.saveSong(saved)
-                                                        unsortedSongs = unsortedSongs.map {
-                                                            if (it.path == saved.path) {
-                                                                filed
-                                                            } else {
-                                                                it
-                                                            }
-                                                        }
-                                                        if (MainViewModel.state.selectedSong?.path == saved.path) {
-                                                            MainViewModel.setSelectedSong(filed)
-                                                        }
-                                                    }
-                                                },
-                                                onNextSong = {
-                                                    showSong(currentSongIndex + 1)
-                                                },
-                                                onPreviousSong = {
-                                                    showSong(currentSongIndex - 1)
-                                                },
-                                                // The song is gone: the next one takes its place, as after Save & Next
-                                                onRemoved = {
-                                                    if (Player.state.currentSong?.path == currentSong.path) {
-                                                        Player.onRemoveFromQueueCommand(currentSong)
-                                                    }
-                                                    unsortedSongs = unsortedSongs.filter {
-                                                        it.path != currentSong.path
-                                                    }
-                                                    val next = unsortedSongs.getOrNull(currentSongIndex)
-                                                    MainViewModel.setSelectedSong(next)
-                                                    if (next == null) {
-                                                        close()
-                                                    }
-                                                }
-                                            )
-                                        } else {
-                                            LoadingIndicator()
-                                        }
+                                        ManageSongs(
+                                            scope = scope,
+                                            onDone = ::close
+                                        )
                                     }
                                     entry<Connections> {
                                         Connections(
@@ -781,19 +760,13 @@ fun Main() {
                 }
             },
             bottomBar = {
-                Player(
-                    onManageSong = { song ->
-                        scope.launch {
-                            // The player's copy has no artwork; saving it would erase the stored one
-                            val stored = SongRepository.getByPathOrNull(song.path) ?: return@launch
-                            MainViewModel.setSelectedSong(stored)
-                            open(
-                                title = editText,
-                                route = ManageSong
-                            )
+                if (!hasPlayerPane) {
+                    Player(
+                        onOpen = {
+                            nowPlayingOpen = true
                         }
-                    }
-                )
+                    )
+                }
             },
             floatingActionButton = {
                 val route = navStack.lastOrNull()

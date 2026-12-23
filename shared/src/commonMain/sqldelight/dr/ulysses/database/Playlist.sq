@@ -13,9 +13,6 @@ SELECT * FROM playlist;
 selectArtworkByName:
 SELECT artwork FROM playlist WHERE name = ?;
 
-selectByName:
-SELECT * FROM playlist WHERE name = ?;
-
 insert:
 INSERT INTO playlist(name, artwork, state, created_at, updated_at) VALUES(?, ?, ?, ?, ?);
 
@@ -23,4 +20,5 @@ deleteByName:
 DELETE FROM playlist WHERE name = ?;
 
 search:
-SELECT name, artwork, duration, state, created_at, updated_at FROM playlist WHERE name LIKE '%' || :query || '%';
+SELECT * FROM playlist WHERE name LIKE '%' || :query || '%'
+    OR name IN (SELECT playlist_name FROM playlist_song WHERE song_path LIKE '%' || :query || '%');

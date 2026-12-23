@@ -319,19 +319,6 @@ object Player {
         }
     }
 
-    fun onIsPlayingChanged(isPlaying: Boolean) {
-        setState {
-            copy(
-                isPlaying = isPlaying
-            )
-        }
-        if (isPlaying) {
-            onResumeCommand()
-        } else {
-            onPauseCommand()
-        }
-    }
-
     fun onPauseCommand() = if (remote) {
         NetworkManager.send(PauseCommand)
     } else {
@@ -386,8 +373,9 @@ object Player {
             val original = originalOrder ?: songs
             originalOrder = null
             val position = original.indexOf(songs.getOrNull(current)).coerceAtLeast(0)
+            val alreadyPlayed = played.toHashSet()
             (original.drop(position + 1) + original.take(position)).filter {
-                it !in played
+                it !in alreadyPlayed
             }
         }
         setState {

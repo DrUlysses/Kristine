@@ -33,18 +33,30 @@ internal suspend inline fun <reified T> getJson(
             "$url: over its limit"
         }
     }
-    val response = http.get(url) {
-        block()
-    }
-    check(response.status.isSuccess()) {
-        "$url: ${response.status}"
-    }
-    val body = response.bodyAsText()
+    val body = getText(
+        HttpRequestBuilder().apply {
+            url(url)
+            block()
+        }
+    )
     // Deezer answers its errors with 200
     check(!body.startsWith("{\"error\"")) {
         "$url: $body"
     }
     return json.decodeFromString(body)
+}
+
+/**
+ * The answer to [request]; the web app asks Deezer in another way.
+ */
+internal expect suspend fun getText(request: HttpRequestBuilder): String
+
+internal suspend fun getTextOverHttp(request: HttpRequestBuilder): String {
+    val response = http.get(request)
+    check(response.status.isSuccess()) {
+        "${request.url.buildString()}: ${response.status}"
+    }
+    return response.bodyAsText()
 }
 
 /**

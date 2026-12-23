@@ -109,8 +109,8 @@ private fun naturalOrder(
                 numberB,
                 String::length,
                 {
-it
-}
+                    it
+                }
             )
             if (byValue != 0) {
                 return byValue

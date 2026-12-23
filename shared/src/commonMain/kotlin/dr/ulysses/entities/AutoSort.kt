@@ -109,15 +109,17 @@ object AutoSort {
             } + sorted.filter {
                 albumToKeep(it) == null
             }
-            val known = localState.value.matches.filter { proposal ->
-                songs.any {
-                    it.path == proposal.song.path
-                }
+            val paths = songs.mapTo(HashSet()) {
+                it.path
             }
-            val toCheck = songs.filter { song ->
-                known.none {
-                    it.song.path == song.path
-                }
+            val known = localState.value.matches.filter {
+                it.song.path in paths
+            }
+            val knownPaths = known.mapTo(HashSet()) {
+                it.song.path
+            }
+            val toCheck = songs.filter {
+                it.path !in knownPaths
             }
             val library = MetadataSearch.candidates(
                 // A song without an album would find itself
@@ -217,16 +219,17 @@ object AutoSort {
                     val ownAlbum = albumToKeep(song)
                     // A sorted song only gets its album: its title and artist were chosen already
                     val isSorted = song.state == Song.State.Sorted
-                    val artwork = song.artwork.takeIf {
-                        ownAlbum != null
-                    } ?: match.artworkUrl?.let { url ->
-                        runCatching {
-                            MetadataSearch.downloadArtwork(url)
-                        }.onFailure {
-                            currentCoroutineContext().ensureActive()
-                        }.getOrNull()
-                    }
                     runCatching {
+                        val ownArtwork = ownAlbum?.let {
+                            SongRepository.getArtwork(song.path)
+                        }
+                        val artwork = ownArtwork ?: match.artworkUrl?.let { url ->
+                            runCatching {
+                                MetadataSearch.downloadArtwork(url)
+                            }.onFailure {
+                                currentCoroutineContext().ensureActive()
+                            }.getOrNull()
+                        }
                         MainViewModel.saveSong(
                             inLibrarySpelling(
                                 song = song.copy(
@@ -241,8 +244,7 @@ object AutoSort {
                                         match.artist
                                     },
                                     album = ownAlbum ?: match.album,
-                                    // The library's copy has no artwork; saving it without would erase the stored one
-                                    artwork = artwork ?: song.artwork ?: SongRepository.getArtwork(song.path)
+                                    artwork = artwork
                                 ),
                                 library = library
                             )

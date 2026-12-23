@@ -31,6 +31,16 @@ import kotlin.use
 private val serverPort = System.getenv("KRISTINE_PORT")?.toIntOrNull() ?: SERVER_PORT
 private val discoveryPort = System.getenv("KRISTINE_DISCOVERY_PORT")?.toIntOrNull() ?: DISCOVERY_PORT
 
+private const val WEB_APP_ORIGIN = "https://drulysses.github.io"
+
+// Also a web app built and served on the user's own machine
+private fun isWebApp(origin: String) = origin == WEB_APP_ORIGIN || parseUrl(origin)?.host in LOCAL_HOSTS
+
+private val LOCAL_HOSTS = setOf(
+    "localhost",
+    "127.0.0.1"
+)
+
 actual class NetworkServer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var broadcastJob: Job? = null
@@ -121,14 +131,20 @@ actual class NetworkServer {
             install(WebSockets) {
                 contentConverter = KotlinxWebsocketSerializationConverter(Json)
             }
-            // The web app is served from another origin
+            // The web app is served from another origin. Any other website open in a browser here must not reach the
+            // library through it, which has no login; the apps send no origin
             install(
-                createApplicationPlugin("AllowAnyOrigin") {
+                createApplicationPlugin("AllowWebApp") {
                     onCall { call ->
-                        call.response.header(
-                            name = HttpHeaders.AccessControlAllowOrigin,
-                            value = "*"
-                        )
+                        val origin = call.request.header(HttpHeaders.Origin) ?: return@onCall
+                        if (isWebApp(origin)) {
+                            call.response.header(
+                                name = HttpHeaders.AccessControlAllowOrigin,
+                                value = origin
+                            )
+                        } else {
+                            call.respond(HttpStatusCode.Forbidden)
+                        }
                     }
                 }
             )
@@ -244,10 +260,7 @@ actual class NetworkServer {
                         HttpStatusCode.LengthRequired
                     )
                     // A Windows client's path has backslashes
-                    val name = song.fileName.substringAfterLast('\\').replace(
-                        regex = SongDownloader.UNSAFE_IN_FILE_NAME,
-                        replacement = "_"
-                    )
+                    val name = SongDownloader.safeFileName(song.fileName.substringAfterLast('\\'))
                     // E.g. a folder another program owns, like a cloud's; every song would fail the same way
                     if (!File(localFilePath(root)).canWrite()) {
                         return@post call.respondText(

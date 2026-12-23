@@ -21,7 +21,4 @@ countBySong:
 SELECT COUNT(*) FROM playlist_song WHERE song_path = ?;
 
 selectSongsByPlaylist:
-SELECT path, title, artist, album, state FROM song JOIN playlist_song ON song.path = playlist_song.song_path WHERE playlist_song.playlist_name = ? ORDER BY playlist_song.position, playlist_song.rowid;
-
-search:
-SELECT playlist_name, song_path FROM playlist_song WHERE playlist_name LIKE '%' || :query || '%' OR song_path LIKE '%' || :query || '%';
+SELECT path, title, artist, album, duration, state FROM song JOIN playlist_song ON song.path = playlist_song.song_path WHERE playlist_song.playlist_name = ? ORDER BY playlist_song.position, playlist_song.rowid;

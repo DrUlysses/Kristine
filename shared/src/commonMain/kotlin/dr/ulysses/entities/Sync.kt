@@ -809,8 +809,8 @@ object Sync {
                 title = server.title,
                 artist = server.artist,
                 album = server.album,
-                // The lists come without artwork: without this fallback, the stored cover would be erased
-                artwork = server.artwork ?: SongRepository.getArtwork(match.own.path)
+                // Null keeps this device's own cover
+                artwork = server.artwork
             ),
             onThisDevice = true
         )
@@ -908,10 +908,6 @@ object Sync {
     }
 
     /**
-     * Applies each pair's strategy on the sides [direction] changes, with both libraries read anew so the songs
-     * copied just now count; returns how many songs were left out as the receiving side doesn't have them.
-     */
-    /**
      * For each song sorted on both sides, the user's own tag edits go to the side [direction] changes, and a side
      * without tags here takes the server's. The server tags its own songs, so the AI's words aren't sent there.
      */
@@ -990,6 +986,10 @@ object Sync {
         }
     }
 
+    /**
+     * Applies each pair's strategy on the sides [direction] changes, with both libraries read anew so the songs
+     * copied just now count; returns how many songs were left out as the receiving side doesn't have them.
+     */
     private suspend fun syncPlaylists(
         playlists: List<Pair<PlaylistPair, PlaylistStrategy>>,
         direction: Direction,

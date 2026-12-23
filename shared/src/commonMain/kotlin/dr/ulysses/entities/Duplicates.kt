@@ -4,7 +4,6 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import dr.ulysses.Logger
 import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
-import dr.ulysses.api.external.rawFingerprint
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.LibraryTasks
 import dr.ulysses.api.internal.isRemote
@@ -45,9 +44,7 @@ data class Recording(
 /** The copy with the most complete tags and the cleanest file name. */
 private fun bestOf(copies: List<Song>): Song = copies.maxBy(::completeness)
 
-// Kept for the app session, so another visit doesn't decode every file and ask the catalogs again.
-// shortcut: in memory and by path; a file replaced under the same path keeps its old fingerprint until a restart
-private val fingerprints = HashMap<String, IntArray?>()
+// Kept for the app session, so another visit doesn't ask the catalogs again
 private val matches = HashMap<String, MetadataCandidate?>()
 
 /**
@@ -137,11 +134,9 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
         it.state != Song.State.NotDownloaded
     }
     val candidates = sameNameOrTags(songs)
-    val toCompare = candidates.flatten().filter {
-        it.path !in fingerprints
-    }
+    val toCompare = candidates.flatten()
     // Each print decodes two minutes of audio; a few at a time keep the machine responsive
-    toCompare.mapParallel(
+    val prints = toCompare.mapParallel(
         parallel = PARALLEL_FINGERPRINTS,
         onDone = { done ->
             onProgress("Comparing the sound of", done, toCompare.size)
@@ -151,14 +146,12 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
             // The stored print when there is one: a later search decodes nothing again
             SongFingerprints.of(song.path)
         }
-    }.forEach { (path, print) ->
-        fingerprints[path] = print
-    }
+    }.toMap()
     val bySound = candidates.map { group ->
         // A song that only shares its album and length and sounds different is another track: no catalog lookup
         sameSound(
             group = group,
-            prints = fingerprints
+            prints = prints
         ).filter { copies ->
             copies.size > 1 || sharesName(
                 song = copies.single(),

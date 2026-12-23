@@ -243,10 +243,7 @@ object NameMerger {
             return
         }
         MainViewModel.saveSong(
-            // The library's copy has no artwork; saving it without would erase the stored one
-            song = edited.copy(
-                artwork = SongRepository.getArtwork(song.path)
-            ),
+            song = edited,
             sort = false
         )
     }

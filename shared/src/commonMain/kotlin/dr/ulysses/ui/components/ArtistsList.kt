@@ -59,6 +59,7 @@ fun ArtistsList(
     ) {
         LazyColumn(
             state = listState,
+            contentPadding = LIST_END_PADDING,
             modifier = Modifier.fillMaxSize()
         ) {
             items(

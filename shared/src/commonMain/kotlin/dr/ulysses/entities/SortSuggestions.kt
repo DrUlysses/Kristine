@@ -3,6 +3,7 @@ package dr.ulysses.entities
 import dr.ulysses.api.external.Catalog
 import dr.ulysses.api.external.LanguageModel
 import dr.ulysses.api.external.json
+import dr.ulysses.ui.elements.songs
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
@@ -270,12 +271,6 @@ object SortSuggestions {
         Triple(ALBUM, match.own.album.orEmpty(), match.server.album.orEmpty())
     ).filter {
         it.second != it.third
-    }
-
-    private fun songs(count: Int) = if (count == 1) {
-        "1 song"
-    } else {
-        "$count songs"
     }
 
     @Serializable

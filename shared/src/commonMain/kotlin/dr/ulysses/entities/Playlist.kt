@@ -1,4 +1,3 @@
-
 package dr.ulysses.entities
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
@@ -13,6 +12,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Clock
 import kotlin.time.Instant
+import dr.ulysses.database.Playlist as PlaylistRow
 
 @Serializable
 data class Playlist(
@@ -143,14 +143,7 @@ object PlaylistRepository : KoinComponent {
         }
         return sharedDatabase { appDatabase ->
             appDatabase.playlistQueries.selectAll().awaitAsList().map {
-                Playlist(
-                    name = it.name,
-                    songs = emptyList(),
-                    artwork = it.artwork,
-                    state = Playlist.State.fromString(it.state),
-                    createdAt = Instant.parse(it.created_at),
-                    updatedAt = Instant.parse(it.updated_at),
-                )
+                it.toPlaylist()
             }
         }
     }
@@ -163,15 +156,10 @@ object PlaylistRepository : KoinComponent {
             return LibraryClient.playlistSongs(playlistName)
         }
         return sharedDatabase { appDatabase ->
-            appDatabase.playlistSongQueries.selectSongsByPlaylist(playlistName).awaitAsList().map {
-                Song(
-                    path = it.path,
-                    title = it.title,
-                    album = it.album,
-                    artist = it.artist,
-                    state = Song.State.fromString(it.state),
-                )
-            }
+            appDatabase.playlistSongQueries.selectSongsByPlaylist(
+                playlist_name = playlistName,
+                mapper = SongRepository::listedSong
+            ).awaitAsList()
         }
     }
 
@@ -190,26 +178,17 @@ object PlaylistRepository : KoinComponent {
         }
         return sharedDatabase { appDatabase ->
             appDatabase.playlistQueries.search(input).awaitAsList().map {
-                Playlist(
-                    name = it.name,
-                    songs = emptyList(),
-                    artwork = it.artwork,
-                    state = Playlist.State.fromString(it.state),
-                    createdAt = Instant.parse(it.created_at),
-                    updatedAt = Instant.parse(it.updated_at),
-                )
-            } + appDatabase.playlistSongQueries.search(input).awaitAsList().flatMap { playlistSong ->
-                appDatabase.playlistQueries.selectByName(playlistSong.playlist_name).awaitAsList().map {
-                    Playlist(
-                        name = it.name,
-                        songs = emptyList(),
-                        artwork = it.artwork,
-                        state = Playlist.State.fromString(it.state),
-                        createdAt = Instant.parse(it.created_at),
-                        updatedAt = Instant.parse(it.updated_at),
-                    )
-                }
+                it.toPlaylist()
             }
-        }.distinct()
+        }
     }
+
+    // Without its songs, which are read when it's opened
+    private fun PlaylistRow.toPlaylist() = Playlist(
+        name = name,
+        artwork = artwork,
+        state = Playlist.State.fromString(state),
+        createdAt = Instant.parse(created_at),
+        updatedAt = Instant.parse(updated_at),
+    )
 }

@@ -1,3 +1,8 @@
+// The dev server serves the project folder, with the database and the certificate's key: only to this computer
+if (config.devServer) {
+    config.devServer.host = "localhost";
+}
+
 const TerserPlugin = require("terser-webpack-plugin");
 
 config.optimization = config.optimization || {};
