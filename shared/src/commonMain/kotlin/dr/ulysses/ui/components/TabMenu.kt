@@ -109,6 +109,10 @@ fun TabMenu(
                                 Text(
                                     text = title,
                                     style = MaterialTheme.typography.bodySmall,
+                                    // On small phones a long name reaches into the space beside it instead of breaking
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Visible
                                 )
                             }
                         )

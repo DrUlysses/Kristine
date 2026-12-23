@@ -1,11 +1,7 @@
 package dr.ulysses.ui.views
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -20,10 +16,10 @@ import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
+import dr.ulysses.network.canPlayServerSongsHere
 import dr.ulysses.ui.elements.RadioRow
 import dr.ulysses.ui.elements.SwitchRow
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -113,7 +109,13 @@ fun Settings(
                 note = null
             )
         }
-        items(DEVICE_KEYS) { key ->
+        items(
+            if (canPlayServerSongsHere) {
+                DEVICE_KEYS
+            } else {
+                WEB_KEYS
+            }
+        ) { key ->
             SettingRow(
                 key = key,
                 value = device[key].orEmpty(),
@@ -296,15 +298,6 @@ private fun SettingDialog(
             text = it
         }
     }
-    val filePicker = rememberFilePickerLauncher(
-        directory = text.substringBeforeLast('/').ifBlank {
-            null
-        }?.let(::pickerFolder)
-    ) { file ->
-        file?.path?.let {
-            text = it
-        }
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -377,15 +370,6 @@ private fun SettingDialog(
                         Text("Choose folder")
                     }
                 }
-                if (hasFiles && key in FILE_KEYS) {
-                    TextButton(
-                        onClick = {
-                            filePicker.launch()
-                        }
-                    ) {
-                        Text("Choose file")
-                    }
-                }
             }
         },
         confirmButton = {
@@ -416,22 +400,21 @@ private val FOLDER_KEYS = setOf(
     SettingKey.PlaylistPath
 )
 
-private val FILE_KEYS = setOf(SettingKey.YtDlpPath)
-
 private const val MAX_AMPLIFY_DELAY_MS = 500f
 
 // Without those the app keeps itself, and the switch below them
 private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers - SettingKey.LastQueue - SettingKey.KeepRunning
 
-// Which server to connect to, and how this device's speaker lags, are this device's own
-private val SERVER_KEYS = DEVICE_KEYS - SettingKey.DefaultServerAddress - SettingKey.AmplifyDelayMs
+// A browser has no files, plays nothing itself and can't listen to a song to identify it
+private val WEB_KEYS = DEVICE_KEYS - FOLDER_KEYS - SettingKey.AmplifyDelayMs - SettingKey.AcoustIdApiKey
+
+// How this device's speaker lags is this device's own
+private val SERVER_KEYS = DEVICE_KEYS - SettingKey.AmplifyDelayMs
 
 private fun label(key: SettingKey) = when (key) {
     SettingKey.SongsPath -> "Music folder"
     SettingKey.PlaylistPath -> "Playlist folder"
-    SettingKey.DefaultServerAddress -> "Default server"
     SettingKey.AcoustIdApiKey -> "AcoustID key"
-    SettingKey.YtDlpPath -> "yt-dlp program"
     SettingKey.RecentServers -> "Recent servers"
     SettingKey.LastQueue -> "Last queue"
     SettingKey.AmplifyDelayMs -> "Amplify delay"
@@ -443,9 +426,7 @@ private fun label(key: SettingKey) = when (key) {
 private fun description(key: SettingKey) = when (key) {
     SettingKey.SongsPath -> "Where the library's songs are. Sorted songs are filed here; empty uses the music folder in Kristine's own folder."
     SettingKey.PlaylistPath -> "Where playlists are kept."
-    SettingKey.DefaultServerAddress -> "The server to connect to."
     SettingKey.AcoustIdApiKey -> "Identifies songs by their sound. A free application key from acoustid.org."
-    SettingKey.YtDlpPath -> "Downloads missing songs. Empty uses yt-dlp from the PATH."
     SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
     SettingKey.AiServer -> "A local model server (llama.cpp, LM Studio or Ollama) that tags songs, builds playlists and helps sort. On a server, the address the server uses."
     SettingKey.AiModel -> "Which of the AI server's models to use. Empty uses its first."

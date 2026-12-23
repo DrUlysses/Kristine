@@ -44,6 +44,7 @@ data class Song(
     @Transient
     val fileName = path.substringAfterLast('/').substringBeforeLast('.')
 
+    @Serializable
     enum class State {
         Downloaded,
         Sorted,
@@ -459,6 +460,9 @@ object SongRepository : KoinComponent {
         }?.first
     }
 
+    /**
+     * Stores [song]; without artwork, a stored one stays.
+     */
     suspend fun upsert(song: Song) = sharedDatabase { db ->
         db.songQueries.transaction {
             db.songQueries.insertOrIgnore(song)
@@ -478,7 +482,16 @@ object SongRepository : KoinComponent {
         if (isRemote) {
             return LibraryTasks.maintenance(RemoveMissingSongsCommand)
         }
-        return forEachSong { db, song ->
+        return forEachSong(
+            songs = {
+                // An unmounted drive would otherwise take the whole library with it
+                if (musicFolder() == null) {
+                    emptyList()
+                } else {
+                    ownSongs()
+                }
+            }
+        ) { db, song ->
             val missing = isLocalFile(song.path) && !fileExists(song.path)
             if (missing) {
                 db.songQueries.deleteByPath(song.path)
@@ -491,25 +504,28 @@ object SongRepository : KoinComponent {
         if (isRemote) {
             return LibraryTasks.maintenance(UpdateDurationsCommand)
         }
-        return forEachSong { db, song ->
-            if ((song.duration ?: 0L) != 0L || !isLocalFile(song.path) || !fileExists(song.path)) {
+        return forEachSong(::ownSongs) { db, (val path, val duration1 = duration) ->
+            if ((duration1 ?: 0) != 0 || !isLocalFile(path) || !fileExists(path)) {
                 return@forEachSong false
             }
-            val duration = getDurationFromMetadata(song.path) ?: return@forEachSong false
-            db.songQueries.update(
-                song.toSong().copy(
-                    duration = duration
-                )
+            val duration = getDurationFromMetadata(path) ?: return@forEachSong false
+            db.songQueries.updateDuration(
+                duration = duration.toLong(),
+                path = path
             )
             true
         }
     }
 
-    private fun forEachSong(action: suspend (Database, SongRow) -> Boolean): Flow<Progress> = flow {
+    // Not flow {}: the database runs its block in another context, where that one may not emit
+    private fun forEachSong(
+        songs: suspend () -> List<Song>,
+        action: suspend (Database, Song) -> Boolean,
+    ): Flow<Progress> = channelFlow {
+        val songs = songs()
         sharedDatabase { db ->
-            val songs = db.songQueries.selectAll().awaitAsList()
             var changed = 0
-            emit(
+            send(
                 Progress(
                     total = songs.size
                 )
@@ -518,7 +534,7 @@ object SongRepository : KoinComponent {
                 if (action(db, song)) {
                     changed++
                 }
-                emit(
+                send(
                     Progress(
                         processed = index + 1,
                         total = songs.size,
@@ -526,7 +542,7 @@ object SongRepository : KoinComponent {
                     )
                 )
             }
-            emit(
+            send(
                 Progress(
                     processed = songs.size,
                     total = songs.size,
@@ -555,16 +571,7 @@ object SongRepository : KoinComponent {
      * This device's songs without artwork, also while connected to a server.
      */
     suspend fun ownSongs(): List<Song> = sharedDatabase { db ->
-        db.songQueries.selectAllSongs().awaitAsList().map {
-            Song(
-                path = it.path,
-                title = it.title,
-                artist = it.artist,
-                album = it.album,
-                duration = it.duration?.toInt(),
-                state = Song.State.fromString(it.state),
-            )
-        }
+        db.songQueries.selectAllSongs(::listedSong).awaitAsList()
     }
 
     suspend fun fingerprint(path: String): IntArray? = sharedDatabase { db ->
@@ -594,8 +601,8 @@ object SongRepository : KoinComponent {
     }
 
     /**
-     * The song's stored cover, else the one in its file (Android's scan doesn't read covers), else the catalog's;
-     * a cover found is stored for next time.
+     * The song's stored cover, else the one in its file (scans leave it there), else the catalog's; a cover found is
+     * stored for next time.
      */
     suspend fun getArtwork(path: String): ByteArray? {
         val row = sharedDatabase { db ->
@@ -627,35 +634,25 @@ object SongRepository : KoinComponent {
             return LibraryClient.searchSongs(query)
         }
         return sharedDatabase { db ->
-            val bySong = db.songQueries.search(query).awaitAsList().map {
-                Song(
-                    path = it.path,
-                    title = it.title,
-                    artist = it.artist,
-                    album = it.album,
-                    duration = it.duration?.toInt(),
-                    state = Song.State.fromString(it.state),
-                )
-            }
-            val byPlaylist = db.playlistSongQueries.search(query).awaitAsList().flatMap {
-                db.songQueries.selectByPath(it.song_path).awaitAsList().map { row ->
-                    row.toSong().copy(
-                        artwork = null
-                    )
-                }
-            }
-            (bySong + byPlaylist).distinct()
+            db.songQueries.search(
+                query = query,
+                mapper = ::listedSong
+            ).awaitAsList()
         }
     }
 
+    /**
+     * The songs not in [notState], without artwork like every list.
+     */
     suspend fun getByNotState(notState: Song.State): List<Song> {
         if (isRemote) {
             return LibraryClient.songsByNotState(notState)
         }
         return sharedDatabase { db ->
-            db.songQueries.selectByNotState(notState.name).awaitAsList().map {
-                it.toSong()
-            }
+            db.songQueries.selectByNotState(
+                state = notState.name,
+                mapper = ::listedSong
+            ).awaitAsList()
         }
     }
 
@@ -667,6 +664,25 @@ object SongRepository : KoinComponent {
             db.songQueries.getOrNull(path).awaitAsOneOrNull()?.toSong()
         }
     }
+
+    /**
+     * A row of the list queries, which leave the artwork out.
+     */
+    internal fun listedSong(
+        path: String,
+        title: String,
+        artist: String,
+        album: String?,
+        duration: Long?,
+        state: String?,
+    ) = Song(
+        path = path,
+        title = title,
+        artist = artist,
+        album = album,
+        duration = duration?.toInt(),
+        state = Song.State.fromString(state),
+    )
 
     private fun SongRow.toSong() = Song(
         path = path,
@@ -742,7 +758,7 @@ expect suspend fun refreshSongs(): List<Song>
 expect fun fileExists(path: String): Boolean
 
 /**
- * The cover embedded in the file at [path], for platforms whose scan doesn't store it; null without one.
+ * The cover embedded in the file at [path]; null without one.
  */
 expect suspend fun artworkFromFile(path: String): ByteArray?
 

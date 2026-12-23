@@ -20,6 +20,7 @@ import dr.ulysses.entities.PlaylistMaker
 import dr.ulysses.entities.PlaylistRepository
 import dr.ulysses.entities.Tagger
 import dr.ulysses.network.NetworkManager
+import dr.ulysses.ui.elements.LIST_END_PADDING
 import dr.ulysses.ui.elements.PlaylistFromTextDialog
 import dr.ulysses.ui.elements.PlaylistListEntry
 import kotlinx.coroutines.launch
@@ -88,6 +89,7 @@ fun PlaylistsList(
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             state = listState,
+            contentPadding = LIST_END_PADDING,
             modifier = Modifier
                 .fillMaxSize()
                 .overscroll(rememberOverscrollEffect()),

@@ -18,6 +18,8 @@ private val DRIFT_CHECK_INTERVAL = 2.seconds
 
 private val BUSY_RETRY_INTERVAL = 2.seconds
 
+private val RECONNECT_INTERVAL = 5.seconds
+
 // Over this the answer's timing is too uncertain to correct by
 private const val MAX_ROUND_TRIP_MS = 200L
 
@@ -123,6 +125,7 @@ object NetworkManager {
     private var lastWindow: QueueWindowUpdate? = null
     private var followJob: Job? = null
     private var driftJob: Job? = null
+    private var reconnectJob: Job? = null
 
     // This device's own clock for timing round trips to the server
     private val clockStart = TimeSource.Monotonic.markNow()
@@ -155,6 +158,16 @@ object NetworkManager {
                 currentCoroutineContext().ensureActive()
             }.getOrNull()
                 .orEmpty()
+            // The web app has no library of its own, so it goes back to its server
+            recentServers.value.firstOrNull().takeIf {
+                !canPlayServerSongsHere
+            }?.let {
+                dial(
+                    address = it.address,
+                    port = it.port,
+                    keepTrying = true
+                )
+            }
         }
     }
 
@@ -207,6 +220,7 @@ object NetworkManager {
      */
     private suspend fun endPrevious(job: Job?) {
         endRequested = true
+        reconnectJob?.cancelAndJoin()
         job?.cancelAndJoin()
         client.disconnectAndWait()
         endRequested = false
@@ -219,6 +233,23 @@ object NetworkManager {
         port: Int,
     ) = scope.launch {
         endPrevious(mpdJob)
+        dial(
+            address = address,
+            port = port
+        )
+    }
+
+    /**
+     * Connects to a Kristine server. With [keepTrying], also a first attempt that fails is repeated in the web app,
+     * [quietly] without telling the user again.
+     */
+    private suspend fun dial(
+        address: String,
+        port: Int,
+        keepTrying: Boolean = false,
+        quietly: Boolean = false,
+    ) {
+        var wasConnected = false
         serverType.value = ServerType.Kristine
         currentServer.value = address to port
         client.connect(
@@ -241,6 +272,8 @@ object NetworkManager {
             onConnectionChanged = { connected ->
                 isConnected.value = connected
                 if (connected) {
+                    wasConnected = true
+                    connectionError.value = null
                     if (playOn.value == PlayOn.Here) {
                         send(PlayHereCommand(true))
                     }
@@ -255,12 +288,31 @@ object NetworkManager {
                     )
                 }
                 if (!connected) {
-                    currentServer.value = null
                     stopFollowing()
                     Sync.reset()
                     // A changed certificate has its own card
-                    if (!endRequested && connectionError.value == null && certificateChange.value == null) {
-                        connectionError.value = "The connection to $address ended"
+                    val isLost = !endRequested && certificateChange.value == null
+                    // Other devices fall back to their own library, which the web app doesn't have
+                    val reconnects = isLost && !canPlayServerSongsHere && (wasConnected || keepTrying)
+                    if (isLost && wasConnected && connectionError.value == null) {
+                        connectionError.value = if (reconnects) {
+                            "The connection to $address ended, reconnecting"
+                        } else {
+                            "The connection to $address ended"
+                        }
+                    }
+                    if (reconnects) {
+                        reconnectJob = scope.launch {
+                            delay(RECONNECT_INTERVAL)
+                            dial(
+                                address = address,
+                                port = port,
+                                keepTrying = true,
+                                quietly = true
+                            )
+                        }
+                    } else {
+                        currentServer.value = null
                     }
                 }
                 Player.setRemote(connected)
@@ -282,7 +334,7 @@ object NetworkManager {
                 )
             },
             onFailed = { reason ->
-                if (!endRequested) {
+                if (!endRequested && !quietly) {
                     connectionError.value = "The connection to $address failed: $reason"
                 }
             },
@@ -433,6 +485,7 @@ object NetworkManager {
 
     fun disconnect() {
         endRequested = true
+        reconnectJob?.cancel()
         client.disconnect()
         mpdJob?.cancel()
         isConnected.value = false

@@ -17,9 +17,7 @@ import org.koin.core.component.inject
 enum class SettingKey {
     SongsPath,
     PlaylistPath,
-    DefaultServerAddress,
     AcoustIdApiKey, // free application key from acoustid.org, for identifying songs by their sound
-    YtDlpPath, // desktop: the yt-dlp program, when it isn't on the PATH
     RecentServers, // the servers connected to lately, as JSON; not shown in Settings
     AmplifyDelayMs, // how much later this device's speaker sounds than the server's, while amplifying
     LastQueue, // the local queue, its current song and position, as JSON, restored when the app starts; not shown in Settings
@@ -78,5 +76,11 @@ object SettingsRepository : KoinComponent {
             key = setting.key.name,
             value_ = setting.value
         )
+        keepSetting(setting)
     }
 }
+
+/**
+ * Keeps [setting] where the DB ends with the app: the web app's is only in memory.
+ */
+internal expect fun keepSetting(setting: Setting)

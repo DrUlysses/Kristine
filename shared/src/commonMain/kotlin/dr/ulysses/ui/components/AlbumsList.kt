@@ -13,10 +13,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
-import dr.ulysses.ui.elements.Cover
-import dr.ulysses.ui.elements.CoverRow
-import dr.ulysses.ui.elements.ListScrollbar
-import dr.ulysses.ui.elements.songs
+import dr.ulysses.ui.elements.*
 import dr.ulysses.ui.views.AlbumRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -67,6 +64,7 @@ fun AlbumsList(
     ) {
         LazyColumn(
             state = listState,
+            contentPadding = LIST_END_PADDING,
             modifier = Modifier.fillMaxSize()
         ) {
             items(

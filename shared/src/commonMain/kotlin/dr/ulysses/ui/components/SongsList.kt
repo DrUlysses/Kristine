@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Song
+import dr.ulysses.ui.elements.LIST_END_PADDING
 import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.SongDownloadButton
 import dr.ulysses.ui.elements.SongListEntry
@@ -101,6 +102,7 @@ fun SongsList(
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             state = listState,
+            contentPadding = LIST_END_PADDING,
             modifier = modifier
                 .fillMaxSize()
                 .overscroll(rememberOverscrollEffect())

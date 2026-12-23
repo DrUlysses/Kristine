@@ -12,7 +12,6 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -58,15 +57,6 @@ internal object LanguageModel {
     suspend fun isReachable(): Boolean = baseUrl()?.let {
         !probe(it).isNullOrEmpty()
     } == true
-
-    /**
-     * Waits until the model server answers, checking each minute; queued jobs wait here while it's off.
-     */
-    suspend fun awaitReachable() {
-        while (!isReachable()) {
-            delay(1.minutes)
-        }
-    }
 
     /**
      * The model's answer to [prompt], without a leading thinking block; null when no server is set or it can't be

@@ -26,16 +26,118 @@ import dr.ulysses.SUPPORTED_EXTENSIONS
 import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
 import dr.ulysses.entities.*
+import dr.ulysses.models.MainViewModel
 import dr.ulysses.player.Player
+import dr.ulysses.ui.elements.LoadingIndicator
 import dr.ulysses.ui.elements.RemoveSongsButton
 import dr.ulysses.ui.elements.SongTags
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+
+/**
+ * Edits the selected song, then the unsorted ones one after another; [onDone] after the last.
+ *
+ * @param scope Outlives this screen: the last song is still being saved when it closes
+ */
+@Composable
+fun ManageSongs(
+    scope: CoroutineScope,
+    onDone: () -> Unit,
+) {
+    var unsortedSongs by remember {
+        mutableStateOf(emptyList<Song>())
+    }
+    LaunchedEffect(Unit) {
+        val opened = MainViewModel.state.selectedSong
+        // Only songs with their file; the others wait in Missing files
+        val unsorted = SongRepository.getByNotState(Song.State.Sorted)
+            .filter {
+                it.state != Song.State.NotDownloaded
+            }
+        // A song opened from the player may be sorted already: it comes first, then the unsorted ones
+        unsortedSongs = if (
+            opened == null ||
+            unsorted.any {
+                it.path == opened.path
+            }
+        ) {
+            unsorted
+        } else {
+            listOf(opened) + unsorted
+        }
+    }
+    val currentSong = MainViewModel.state.selectedSong
+    // By path: the selected song is a draft whose title/artist may differ from the list's copy
+    val currentSongIndex = unsortedSongs.indexOfFirst {
+        it.path == currentSong?.path
+    }
+
+    // Another song takes the screen, so the one being left leaves the queue if it plays
+    fun showSong(index: Int) {
+        if (currentSong != null && Player.state.currentSong?.path == currentSong.path) {
+            Player.onRemoveFromQueueCommand(currentSong)
+        }
+        val next = unsortedSongs.getOrNull(index)
+        if (next == null) {
+            // Past the last song there is nothing left to manage
+            MainViewModel.setSelectedSong(null)
+            onDone()
+            return
+        }
+        MainViewModel.setSelectedSong(next)
+    }
+    if (currentSong != null && unsortedSongs.isNotEmpty()) {
+        ManageUnsortedSong(
+            song = currentSong,
+            unsortedSongs = unsortedSongs,
+            onSongEdited = MainViewModel::setSelectedSong,
+            onSave = { saved ->
+                scope.launch {
+                    // At its new path once filed in its Artist / Album folder
+                    val filed = MainViewModel.saveSong(saved)
+                    unsortedSongs = unsortedSongs.map {
+                        if (it.path == saved.path) {
+                            filed
+                        } else {
+                            it
+                        }
+                    }
+                    if (MainViewModel.state.selectedSong?.path == saved.path) {
+                        MainViewModel.setSelectedSong(filed)
+                    }
+                }
+            },
+            onNextSong = {
+                showSong(currentSongIndex + 1)
+            },
+            onPreviousSong = {
+                showSong(currentSongIndex - 1)
+            },
+            // The song is gone: the next one takes its place, as after Save & Next
+            onRemoved = {
+                if (Player.state.currentSong?.path == currentSong.path) {
+                    Player.onRemoveFromQueueCommand(currentSong)
+                }
+                unsortedSongs = unsortedSongs.filter {
+                    it.path != currentSong.path
+                }
+                val next = unsortedSongs.getOrNull(currentSongIndex)
+                MainViewModel.setSelectedSong(next)
+                if (next == null) {
+                    onDone()
+                }
+            }
+        )
+    } else {
+        LoadingIndicator()
+    }
+}
 
 /**
  * Edits one unsorted song. Edits only change [song] (a draft held by the caller); [onSave] writes it.
@@ -162,7 +264,13 @@ fun ManageUnsortedSong(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            // The last row can scroll above the floating button
+            .padding(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 88.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BoxWithConstraints {

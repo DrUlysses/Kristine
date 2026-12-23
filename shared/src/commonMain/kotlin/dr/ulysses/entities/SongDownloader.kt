@@ -11,6 +11,7 @@ import io.ktor.http.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 
@@ -148,7 +149,50 @@ object SongDownloader {
         "youtu.be"
     )
 
-    internal val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
+    private val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
+
+    internal fun safeFileName(name: String) = name.replace(
+        regex = UNSAFE_IN_FILE_NAME,
+        replacement = "_"
+    )
+
+    /**
+     * Runs [download] in the background as [key] in [status], unless that runs already, then reloads the lists.
+     */
+    private fun launchAs(
+        key: String,
+        name: String,
+        download: suspend () -> Unit,
+    ) {
+        // Checked and claimed in one step: two taps, or two clients of a server, start one download
+        val before = localStatus.getAndUpdate {
+            it + (key to Status.Running)
+        }
+        if (before[key] == Status.Running) {
+            return
+        }
+        scope.launch {
+            val result = runCatching {
+                download()
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Downloading $name failed"
+                }
+            }
+            localStatus.update { status ->
+                result.fold(
+                    onSuccess = {
+                        status - key
+                    },
+                    onFailure = {
+                        status + (key to Status.Failed(it.message.orEmpty()))
+                    }
+                )
+            }
+            MainViewModel.loadSongs()
+        }
+    }
 
     fun download(song: Song) {
         if (isRemote) {
@@ -156,61 +200,44 @@ object SongDownloader {
             return
         }
         // A song that has its file must never be replaced by a download
-        if (song.state != Song.State.NotDownloaded || localStatus.value[song.path] == Status.Running) {
+        if (song.state != Song.State.NotDownloaded) {
             return
         }
-        localStatus.update {
-            it + (song.path to Status.Running)
-        }
-        scope.launch {
-            val result = runCatching {
-                val title = MetadataSearch.clean(song.title)
-                // A bare number like a track number says less than the file name
-                val query = if (title.isBlank() || title.all(Char::isDigit)) {
-                    MetadataSearch.clean(song.fileName)
-                } else {
-                    "${MetadataSearch.clean(song.artist)} $title"
-                }
-                val path = tracked(
-                    start = Progress(
-                        name = song.title
-                    )
-                ) { onProgress ->
-                    downloadAudio(
-                        query = "ytsearch1:$query",
-                        // The old file's name, so a later scan recognizes the file; it often says more than a title
-                        // like "3"
-                        fileName = song.fileName.replace(
-                            regex = UNSAFE_IN_FILE_NAME,
-                            replacement = "_"
-                        ),
-                        onProgress = onProgress
-                    )
-                }
-                SongRepository.relink(
-                    oldPath = song.path,
-                    newPath = path
+        launchAs(
+            key = song.path,
+            name = "${song.artist} - ${song.title}"
+        ) {
+            val title = MetadataSearch.clean(song.title)
+            // A bare number like a track number says less than the file name
+            val query = if (title.isBlank() || title.all(Char::isDigit)) {
+                MetadataSearch.clean(song.fileName)
+            } else {
+                "${MetadataSearch.clean(song.artist)} $title"
+            }
+            val path = tracked(
+                start = Progress(
+                    name = song.title
                 )
-                // The file gets this entry's metadata, so a later scan keeps the entry as it is
-                onSongSave(
-                    song.copy(
-                        path = path,
-                        artwork = SongRepository.getArtwork(path)
-                    )
-                ).getOrThrow()
-            }.onFailure {
-                Logger.e(it) {
-                    "Downloading ${song.artist} - ${song.title} failed"
-                }
+            ) { onProgress ->
+                downloadAudio(
+                    query = "ytsearch1:$query",
+                    // The old file's name, so a later scan recognizes the file; it often says more than a title
+                    // like "3"
+                    fileName = safeFileName(song.fileName),
+                    onProgress = onProgress
+                )
             }
-            localStatus.update {
-                if (result.isSuccess) {
-                    it - song.path
-                } else {
-                    it + (song.path to Status.Failed(result.exceptionOrNull()?.message.orEmpty()))
-                }
-            }
-            MainViewModel.loadSongs()
+            SongRepository.relink(
+                oldPath = song.path,
+                newPath = path
+            )
+            // The file gets this entry's metadata, so a later scan keeps the entry as it is
+            val _ = onSongSave(
+                song.copy(
+                    path = path,
+                    artwork = SongRepository.getArtwork(path)
+                )
+            ).getOrThrow()
         }
     }
 
@@ -251,59 +278,41 @@ object SongDownloader {
             )
             return
         }
-        val key = linkKey(
-            album = album,
-            title = title
-        )
-        if (!isYouTubeLink(link) || localStatus.value[key] == Status.Running) {
+        if (!isYouTubeLink(link)) {
             return
         }
-        localStatus.update {
-            it + (key to Status.Running)
-        }
-        scope.launch {
-            val result = runCatching {
-                val path = tracked(
-                    start = Progress(
-                        name = title
-                    )
-                ) { onProgress ->
-                    downloadAudio(
-                        query = link.trim(),
-                        fileName = "$artist - $title".replace(
-                            regex = UNSAFE_IN_FILE_NAME,
-                            replacement = "_"
-                        ),
-                        onProgress = onProgress
-                    )
-                }
-                val song = inLibrarySpelling(
-                    song = Song(
-                        path = path,
-                        title = title,
-                        album = album.title,
-                        artist = artist,
-                        artwork = Catalog.cover(album),
-                        duration = getDurationFromMetadata(path),
-                        state = Song.State.Sorted
-                    ),
-                    library = SongRepository.getAllSongs()
+        launchAs(
+            key = linkKey(
+                album = album,
+                title = title
+            ),
+            name = "$artist - $title from $link"
+        ) {
+            val path = tracked(
+                start = Progress(
+                    name = title
                 )
-                // Tagged and filed in its Artist / Album folder like any sorted song
-                MainViewModel.saveSong(song)
-            }.onFailure {
-                Logger.e(it) {
-                    "Downloading $artist - $title from $link failed"
-                }
+            ) { onProgress ->
+                downloadAudio(
+                    query = link.trim(),
+                    fileName = safeFileName("$artist - $title"),
+                    onProgress = onProgress
+                )
             }
-            localStatus.update {
-                if (result.isSuccess) {
-                    it - key
-                } else {
-                    it + (key to Status.Failed(result.exceptionOrNull()?.message.orEmpty()))
-                }
-            }
-            MainViewModel.loadSongs()
+            val song = inLibrarySpelling(
+                song = Song(
+                    path = path,
+                    title = title,
+                    album = album.title,
+                    artist = artist,
+                    artwork = Catalog.cover(album),
+                    duration = getDurationFromMetadata(path),
+                    state = Song.State.Sorted
+                ),
+                library = SongRepository.getAllSongs()
+            )
+            // Tagged and filed in its Artist / Album folder like any sorted song
+            MainViewModel.saveSong(song)
         }
     }
 
@@ -370,105 +379,87 @@ object SongDownloader {
             return
         }
         val key = link.trim()
-        if (!isYouTubeLink(key) || localStatus.value[key] == Status.Running) {
+        if (!isYouTubeLink(key)) {
             return
         }
-        localStatus.update {
-            it + (key to Status.Running)
-        }
-        scope.launch {
-            val result = runCatching {
-                val videos = youTubeVideos(key)
-                val playlistName = playlist?.ifBlank {
-                    videos.firstOrNull()?.let {
-                        it.playlist.ifBlank {
-                            it.name
-                        }
+        launchAs(
+            key = key,
+            name = "from $key"
+        ) {
+            val videos = youTubeVideos(key)
+            val playlistName = playlist?.ifBlank {
+                videos.firstOrNull()?.let {
+                    it.playlist.ifBlank {
+                        it.name
                     }
                 }
-                val library = if (playlistName == null) {
-                    emptyList()
-                } else {
-                    SongRepository.getAllSongs()
-                }
-                // One by one: yt-dlp's own playlist downloads get refused by YouTube on Android
-                val downloaded = videos.count { video ->
-                    val name = video.name.replace(
-                        regex = UNSAFE_IN_FILE_NAME,
-                        replacement = "_"
+            }
+            val library = if (playlistName == null) {
+                emptyList()
+            } else {
+                SongRepository.getAllSongs()
+            }
+            // One by one: yt-dlp's own playlist downloads get refused by YouTube on Android
+            val downloaded = videos.count { video ->
+                val name = safeFileName(video.name)
+                // Downloaded before: its file still has the name, or its tags the "Channel - Title"
+                val known = library.find {
+                    it.fileName == name || "${it.artist} - ${it.title}".equals(
+                        other = video.name,
+                        ignoreCase = true
                     )
-                    // Downloaded before: its file still has the name, or its tags the "Channel - Title"
-                    val known = library.find {
-                        it.fileName == name || "${it.artist} - ${it.title}".equals(
-                            other = video.name,
-                            ignoreCase = true
+                }
+                if (known != null && playlistName != null) {
+                    addToPlaylist(
+                        name = playlistName,
+                        song = known
+                    )
+                    return@count true
+                }
+                // YouTube refuses a download now and then (403); the second try usually gets it
+                retryOnce {
+                    tracked(
+                        start = Progress(
+                            name = name,
+                            number = videos.indexOf(video) + 1,
+                            total = videos.size
+                        )
+                    ) { onProgress ->
+                        downloadAudio(
+                            query = video.url,
+                            fileName = name,
+                            onProgress = onProgress
                         )
                     }
-                    if (known != null && playlistName != null) {
-                        addToPlaylist(
-                            name = playlistName,
-                            song = known
+                }
+                    // Removed or private, or a song the library has already
+                    .onFailure {
+                        Logger.w(it) {
+                            "Downloading ${video.url} of $key failed"
+                        }
+                    }.onSuccess { path ->
+                        // "Channel - Title" until the song is sorted
+                        val song = Song(
+                            path = path,
+                            title = name.substringAfter(" - "),
+                            artist = name.substringBefore(
+                                delimiter = " - ",
+                                missingDelimiterValue = ""
+                            ),
+                            duration = getDurationFromMetadata(path)
                         )
-                        return@count true
-                    }
-                    // YouTube refuses a download now and then (403); the second try usually gets it
-                    retryOnce {
-                        tracked(
-                            start = Progress(
-                                name = name,
-                                number = videos.indexOf(video) + 1,
-                                total = videos.size
-                            )
-                        ) { onProgress ->
-                            downloadAudio(
-                                query = video.url,
-                                fileName = name,
-                                onProgress = onProgress
+                        SongRepository.upsert(song)
+                        playlistName?.let {
+                            addToPlaylist(
+                                name = it,
+                                song = song
                             )
                         }
-                    }
-                        // Removed or private, or a song the library has already
-                        .onFailure {
-                            Logger.w(it) {
-                                "Downloading ${video.url} of $key failed"
-                            }
-                        }.onSuccess { path ->
-                            // "Channel - Title" until the song is sorted
-                            val song = Song(
-                                path = path,
-                                title = name.substringAfter(" - "),
-                                artist = name.substringBefore(
-                                    delimiter = " - ",
-                                    missingDelimiterValue = ""
-                                ),
-                                duration = getDurationFromMetadata(path)
-                            )
-                            SongRepository.upsert(song)
-                            playlistName?.let {
-                                addToPlaylist(
-                                    name = it,
-                                    song = song
-                                )
-                            }
-                        }.isSuccess
-                }
-                check(downloaded > 0) {
-                    "None of the ${videos.size} videos could be downloaded: they failed, or are here already"
-                }
-            }.onFailure {
-                currentCoroutineContext().ensureActive()
-                Logger.e(it) {
-                    "Downloading from $key failed"
-                }
+                    }.isSuccess
             }
-            localStatus.update {
-                if (result.isSuccess) {
-                    it - key
-                } else {
-                    it + (key to Status.Failed(result.exceptionOrNull()?.message.orEmpty()))
-                }
+            check(downloaded > 0) {
+                "None of the ${videos.size} videos could be downloaded: they failed, or are here already"
             }
-            MainViewModel.loadSongs()
         }
     }
 }

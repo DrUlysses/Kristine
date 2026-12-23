@@ -75,11 +75,8 @@ private suspend fun ytDlp(
     vararg arguments: String,
     onLine: (String) -> Unit = {},
 ): Pair<Int, String> = withContext(Dispatchers.IO) {
-    val ytDlp = SettingsRepository.get(SettingKey.YtDlpPath)?.value?.takeIf {
-        it.isNotBlank()
-    } ?: "yt-dlp"
     val process = ProcessBuilder(
-        ytDlp,
+        "yt-dlp",
         // A network with broken IPv6 otherwise hangs on the first request; YouTube serves IPv4 everywhere
         "--force-ipv4",
         "--socket-timeout", "30",

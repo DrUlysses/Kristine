@@ -25,13 +25,13 @@ internal fun Route.libraryApi() {
         SongRepository.getAllSongs()
     }
     serve(LibraryRoutes.SONGS_BY_NOT_STATE) { state: Song.State ->
-        SongRepository.getByNotState(state).withoutArtwork()
+        SongRepository.getByNotState(state)
     }
     serve(LibraryRoutes.SONG_BY_PATH) { path: String ->
         SongRepository.getByPathOrNull(path)
     }
     serve(LibraryRoutes.SONGS_SEARCH) { query: String ->
-        SongRepository.search(query).withoutArtwork()
+        SongRepository.search(query)
     }
     serve(LibraryRoutes.SONG_REMOVE) { request: RemoveRequest ->
         // Only a song of this library, which the request names by its path here
@@ -44,14 +44,11 @@ internal fun Route.libraryApi() {
         )
     }
     serve(LibraryRoutes.SONG_SAVE) { request: SaveRequest ->
-        val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
+        requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
             "Not in the library"
         }
-        // The lists' copies come without artwork; saving one without would erase the stored artwork
         MainViewModel.saveSong(
-            song = request.song.copy(
-                artwork = request.song.artwork ?: stored.artwork
-            ),
+            song = request.song,
             sort = request.sort
         )
     }
@@ -89,7 +86,7 @@ internal fun Route.libraryApi() {
         PlaylistRepository.getAllPlaylists()
     }
     serve(LibraryRoutes.PLAYLIST_SONGS) { name: String ->
-        PlaylistRepository.getPlaylistSongs(name).withoutArtwork()
+        PlaylistRepository.getPlaylistSongs(name)
     }
     serve(LibraryRoutes.PLAYLIST_ARTWORK) { name: String ->
         PlaylistRepository.getArtwork(name)
@@ -161,20 +158,7 @@ internal fun Route.libraryApi() {
         // Every client sees the state of the long tasks, whoever started them
         launch {
             AutoSort.state.collect { state ->
-                send(
-                    AutoSortUpdate(
-                        state.copy(
-                            matches = state.matches.map {
-                                Proposal(
-                                    song = it.song.copy(
-                                        artwork = null
-                                    ),
-                                    match = it.match
-                                )
-                            }
-                        )
-                    )
-                )
+                send(AutoSortUpdate(state))
                 // A state flow drops the states missed while waiting: hundreds of lookups a minute become a few states a second
                 delay(UPDATE_INTERVAL)
             }
@@ -280,12 +264,6 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
 private suspend fun WebSocketServerSession.send(update: TaskUpdate) = send(frame(update))
 
 private fun frame(update: TaskUpdate) = Frame.Text(Json.encodeToString(update))
-
-private fun List<Song>.withoutArtwork() = map {
-    it.copy(
-        artwork = null
-    )
-}
 
 /**
  * A POST route that runs [handle] on the JSON body and answers with its result as JSON.
