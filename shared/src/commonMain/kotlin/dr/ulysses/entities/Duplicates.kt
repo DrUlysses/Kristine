@@ -623,6 +623,6 @@ private const val MAX_SHIFT = 10
 
 // About 15 seconds: copies from different sources may start with more or less silence. Only for a few copies; a
 // print compared with a whole library keeps MAX_SHIFT, as each frame of shift costs a pass over every print
-private const val MAX_COPY_SHIFT = 120
+internal const val MAX_COPY_SHIFT = 120
 private const val MIN_OVERLAP = 50 // frames, about 6 seconds
-private const val MAX_DURATION_DIFFERENCE = 2 // seconds
+internal const val MAX_DURATION_DIFFERENCE = 2 // seconds

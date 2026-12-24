@@ -12,4 +12,6 @@ actual object AudioTagger {
     actual suspend fun install(): Boolean = false
 
     actual suspend fun words(path: String): List<String>? = null
+
+    actual suspend fun close() = Unit
 }

@@ -34,7 +34,7 @@ data class NameGroup(
     val id = if (isAlbum) {
         "album|${nameKey(artist)}|${nameKey(albumTitleOf(songs.first())!!)}"
     } else {
-        "artist|${nameKey(artist)}"
+        "artist|${artistKey(artist)}"
     }
 }
 
@@ -43,7 +43,7 @@ data class NameGroup(
  */
 fun findNameGroups(library: List<Song>): List<NameGroup> {
     val artists = library.groupBy {
-        nameKey(artistOf(it))
+        artistKey(artistOf(it))
     }.filterKeys {
         it.isNotEmpty()
     }.values
@@ -93,6 +93,17 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
         it.songs.size
     }
 }
+
+/**
+ * [nameKey] that also ignores a leading "The" and reads "$" as "s". Different artists can share it, so it only finds
+ * names to ask about.
+ */
+private fun artistKey(name: String) = nameKey(
+    name.lowercase().removePrefix("the ").replace(
+        oldChar = '$',
+        newChar = 's'
+    )
+)
 
 /**
  * Writes merged names into the songs' tags in the background, so leaving the screen doesn't stop it halfway. The songs
@@ -165,29 +176,38 @@ object NameMerger {
     }
 
     /**
-     * Gives [songs] the album [album], for spellings the rules don't catch.
+     * Gives [songs] the album [album] or the main artist [artist], for spellings the rules don't catch. Null keeps
+     * what they have.
      */
     fun mergeInto(
         songs: List<Song>,
-        album: String,
+        album: String? = null,
+        artist: String? = null,
     ) {
         if (isRemote) {
             LibraryTasks.send(
                 MergeIntoCommand(
                     songs = songs,
-                    album = album
+                    album = album,
+                    artist = artist
                 )
             )
             return
         }
-        run(listOf(album)) {
+        run(listOf(artist ?: album)) {
             allowChanges(songs.map {
                 it.path
             })
             songs.forEach { song ->
                 retag(song) {
                     copy(
-                        album = album
+                        title = if (artist == null) {
+                            title
+                        } else {
+                            titleWithFeatured(song)
+                        },
+                        artist = artist ?: this.artist,
+                        album = album ?: this.album
                     )
                 }
             }

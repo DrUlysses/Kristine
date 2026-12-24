@@ -403,10 +403,21 @@ private val FOLDER_KEYS = setOf(
 private const val MAX_AMPLIFY_DELAY_MS = 500f
 
 // Without those the app keeps itself, and the switch below them
-private val DEVICE_KEYS = SettingKey.entries - SettingKey.RecentServers - SettingKey.LastQueue - SettingKey.KeepRunning
+private val DEVICE_KEYS = buildList {
+    addAll(SettingKey.entries)
+    remove(SettingKey.RecentServers)
+    remove(SettingKey.LastQueue)
+    remove(SettingKey.KeepRunning)
+}
 
 // A browser has no files, plays nothing itself and can't listen to a song to identify it
-private val WEB_KEYS = DEVICE_KEYS - FOLDER_KEYS - SettingKey.AmplifyDelayMs - SettingKey.AcoustIdApiKey
+private val WEB_KEYS = buildList {
+    addAll(DEVICE_KEYS)
+    removeAll(FOLDER_KEYS)
+    remove(SettingKey.AmplifyDelayMs)
+    remove(SettingKey.AcoustIdApiKey)
+    remove(SettingKey.DiscogsToken)
+}
 
 // How this device's speaker lags is this device's own
 private val SERVER_KEYS = DEVICE_KEYS - SettingKey.AmplifyDelayMs
@@ -415,6 +426,7 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.SongsPath -> "Music folder"
     SettingKey.PlaylistPath -> "Playlist folder"
     SettingKey.AcoustIdApiKey -> "AcoustID key"
+    SettingKey.DiscogsToken -> "Discogs token"
     SettingKey.RecentServers -> "Recent servers"
     SettingKey.LastQueue -> "Last queue"
     SettingKey.AmplifyDelayMs -> "Amplify delay"
@@ -427,6 +439,7 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.SongsPath -> "Where the library's songs are. Sorted songs are filed here; empty uses the music folder in Kristine's own folder."
     SettingKey.PlaylistPath -> "Where playlists are kept."
     SettingKey.AcoustIdApiKey -> "Identifies songs by their sound. A free application key from acoustid.org."
+    SettingKey.DiscogsToken -> "Finds the albums of rare songs in Auto-sort. A free personal access token from discogs.com, under Settings, Developers."
     SettingKey.AmplifyDelayMs -> "While amplifying, how much later this device's speaker sounds than the server's, e.g. about 200 ms over Bluetooth. Raise it when this device sounds behind the server, lower it when it sounds ahead."
     SettingKey.AiServer -> "A local model server (llama.cpp, LM Studio or Ollama) that tags songs, builds playlists and helps sort. On a server, the address the server uses."
     SettingKey.AiModel -> "Which of the AI server's models to use. Empty uses its first."
@@ -437,7 +450,7 @@ private fun description(key: SettingKey) = when (key) {
         -> ""
 }
 
-private fun isSecret(key: SettingKey) = key == SettingKey.AcoustIdApiKey
+private fun isSecret(key: SettingKey) = key == SettingKey.AcoustIdApiKey || key == SettingKey.DiscogsToken
 
 /**
  * Off and the model servers found on this device and the LAN; a server's own setting leaves out this device's

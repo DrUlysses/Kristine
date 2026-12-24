@@ -3,10 +3,7 @@ package dr.ulysses.entities
 import dr.ulysses.Logger
 import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
-import dr.ulysses.api.internal.LibraryTasks
-import dr.ulysses.api.internal.SortProposalsCommand
-import dr.ulysses.api.internal.StartAutoSortCommand
-import dr.ulysses.api.internal.isRemote
+import dr.ulysses.api.internal.*
 import dr.ulysses.models.MainViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,13 +14,18 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
 
 /**
- * An unsorted song and the catalog match it can take without a manual look.
+ * An unsorted song and the catalog match it can take without a manual look; one found by looking further
+ * ([isFurther]) needs that look unless the sound matched.
  */
 @Serializable
 data class Proposal(
     val song: Song,
     val match: MetadataCandidate,
-)
+    val isFurther: Boolean = false,
+) {
+    // A function: a stored value would have to pass the serializer
+    fun isSure() = !isFurther || match.soundMatch != null
+}
 
 /**
  * Looks up every unsorted song in the background, keeping the ones whose best match is close enough to sort in bulk.
@@ -43,13 +45,18 @@ object AutoSort {
          * Songs sorted and to sort while sorting; null otherwise.
          */
         val sorting: Pair<Int, Int>? = null,
+        /**
+         * Songs done and to look further for while that runs; null otherwise.
+         */
+        val further: Pair<Int, Int>? = null,
     ) {
         val proposals
             get() = matches.filter {
-                isConfident(
-                    song = it.song,
-                    match = it.match
-                )
+                it.isFurther ||
+                        isConfident(
+                            song = it.song,
+                            match = it.match
+                        )
             }
     }
 
@@ -103,12 +110,7 @@ object AutoSort {
         }
         job = scope.launch {
             val sorted = SongRepository.ownSortedSongs()
-            // Sorted songs without a real album too: they only get the album, and its cover
-            val songs = SongRepository.getByNotState(Song.State.Sorted).filter {
-                it.state != Song.State.NotDownloaded
-            } + sorted.filter {
-                albumToKeep(it) == null
-            }
+            val songs = songsToSort(sorted)
             val paths = songs.mapTo(HashSet()) {
                 it.path
             }
@@ -181,6 +183,90 @@ object AutoSort {
                     isRunning = false
                 )
             }
+        }
+    }
+
+    /**
+     * The unsorted songs, and the sorted ones without a real album: those only get the album, and its cover.
+     */
+    private suspend fun songsToSort(sorted: List<Song>) =
+        SongRepository.getByNotState(Song.State.Sorted).filter {
+            it.state != Song.State.NotDownloaded
+        } + sorted.filter {
+            albumToKeep(it) == null
+        }
+
+    /**
+     * Searches the songs without a proposal one by one with [RareSongs], a minute or so each, and adds what it finds
+     * to the proposals; unless a lookup is running.
+     */
+    fun lookFurther() {
+        if (isRemote) {
+            LibraryTasks.send(LookFurtherCommand(true))
+            return
+        }
+        if (job?.isActive == true) {
+            return
+        }
+        job = scope.launch {
+            val state = localState.value
+            val proposed = state.proposals.mapTo(HashSet()) {
+                it.song.path
+            }
+            val matches = state.matches.associateBy {
+                it.song.path
+            }
+            val songs = songsToSort(SongRepository.ownSortedSongs()).filter {
+                it.path !in proposed
+            }
+            try {
+                songs.forEachIndexed { index, song ->
+                    localState.update {
+                        it.copy(
+                            further = index to songs.size
+                        )
+                    }
+                    val found = runCatching {
+                        RareSongs.find(
+                            song = song,
+                            known = listOfNotNull(matches[song.path]?.match)
+                        )
+                    }.onFailure {
+                        currentCoroutineContext().ensureActive()
+                        Logger.w(it) {
+                            "Looking further for ${song.path} failed"
+                        }
+                    }.getOrNull() ?: return@forEachIndexed
+                    localState.update { state ->
+                        state.copy(
+                            matches = state.matches.filter {
+                                it.song.path != song.path
+                            } + Proposal(
+                                song = song,
+                                match = found,
+                                isFurther = true
+                            )
+                        )
+                    }
+                }
+            } finally {
+                localState.update {
+                    it.copy(
+                        further = null
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Ends [lookFurther]; what it found stays.
+     */
+    fun stopLookingFurther() {
+        if (isRemote) {
+            LibraryTasks.send(LookFurtherCommand(false))
+        } else if (localState.value.further != null) {
+            job?.cancel()
         }
     }
 
@@ -298,19 +384,16 @@ object AutoSort {
         ) {
             return false
         }
-        // The file's artist counts too: an uploader named after a version keyword marks that version
-        val ownVersions = versions(bracketed(song.fileName) + bracketed(song.title) + " " + song.artist)
-        // Catalogs also write the version after a dash: "Title - Radio Edit"
-        val matchVersions = versions(bracketed(match.title) + " " + match.title.substringAfter(" - ", ""))
-        if (ownVersions != matchVersions) {
+        if (
+            !isSameVersion(
+                song = song,
+                match = match
+            )
+        ) {
             return false
         }
         val ownArtist = words(song.artist)
-        val isArtistKnown = ownArtist.isNotEmpty() && !song.artist.trim().equals(
-            other = "Unknown artist",
-            ignoreCase = true
-        )
-        if (!isArtistKnown) {
+        if (ownArtist.isEmpty() || MetadataSearch.knownArtist(song) == null) {
             // Nothing to compare: the sound or the file name found it
             return true
         }
@@ -359,6 +442,20 @@ object AutoSort {
                 it.length > 1 && it in ownWords
             }
         }
+    }
+
+    /**
+     * No live, acoustic or remix version where the file has none, and the other way round.
+     */
+    internal fun isSameVersion(
+        song: Song,
+        match: MetadataCandidate,
+    ): Boolean {
+        // The file's artist counts too: an uploader named after a version keyword marks that version
+        val ownVersions = versions(bracketed(song.fileName) + bracketed(song.title) + " " + song.artist)
+        // Catalogs also write the version after a dash: "Title - Radio Edit"
+        val matchVersions = versions(bracketed(match.title) + " " + match.title.substringAfter(" - ", ""))
+        return ownVersions == matchVersions
     }
 
     /**

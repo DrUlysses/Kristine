@@ -352,7 +352,10 @@ private suspend fun deezerSpelling(group: NameGroup) = runCatching {
             title = albumTitleOf(group.songs.first())!!
         )?.title
     } else {
-        Catalog.artistName(group.artist)
+        // Deezer finds an artist only by a spelling close to its own
+        group.spellings.firstNotNullOfOrNull { [name] ->
+            Catalog.artistName(name)
+        }
     }
 }.onFailure {
     currentCoroutineContext().ensureActive()

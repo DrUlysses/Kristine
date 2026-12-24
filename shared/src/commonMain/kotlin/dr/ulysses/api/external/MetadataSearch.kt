@@ -67,19 +67,23 @@ expect suspend fun rawFingerprint(path: String): IntArray?
  * Every result is ranked by title/artist similarity, sound match, track number and duration.
  */
 object MetadataSearch {
-    private data class Guess(
+    @Serializable
+    internal data class Guess(
         val title: String,
-        val artist: String,
+        val artist: String = "",
     )
 
     // "(6).mp3", "06 - Title.mp3", "6. Title.mp3": the position on the album
     private val leadingNumber = Regex("""^\(?(\d{1,3})\)?(?:[\s.\-_]|$)""")
 
     // Half the words in common, e.g. "Some Title" and "Some Title (Live)"
-    private const val MIN_TITLE_SIMILARITY = 0.5
+    internal const val MIN_TITLE_SIMILARITY = 0.5
 
     // Seconds two releases of one recording may differ by; a live or extended version differs more
-    private const val MAX_SAME_LENGTH_GAP = 10
+    internal const val MAX_SAME_LENGTH_GAP = 10
+
+    // Editions of a release list the same tracks
+    private const val MAX_DISCOGS_RELEASES = 3
 
     private val noiseInBrackets = Regex(
         pattern = """\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|feat|ft\.|\bhd\b|\bhq\b|\d{3,4}p|edition|bonus|deluxe)[^)\]]*[)\]]""",
@@ -91,6 +95,9 @@ object MetadataSearch {
     // "01 - Song", "01. Song", "05 Song"; not the number that starts a title like "12 Words"
     private val trackNumber = Regex("""^(?:\d{1,3}\s*[.\-_]+|0\d\s+)\s*""")
     private val whitespace = Regex("""\s+""")
+
+    // Discogs numbers artists of one name, "Artist (2)", and marks other spellings, "Artist*"
+    private val discogsMark = Regex("""\s*(\(\d+\)|\*)$""")
     private val featuring = Regex(
         pattern = """\s+(feat\.?|ft\.?|featuring)\s.*$""",
         option = RegexOption.IGNORE_CASE
@@ -210,7 +217,7 @@ object MetadataSearch {
      * [candidate] with the album of the same recording among [others] when it has none: AcoustID often knows a song
      * without its album, which a catalog has.
      */
-    private fun withAlbum(
+    internal fun withAlbum(
         candidate: MetadataCandidate,
         others: List<MetadataCandidate>,
     ): MetadataCandidate {
@@ -287,16 +294,19 @@ object MetadataSearch {
         }
     }.bodyAsBytes()
 
-    private fun knownArtist(
+    internal fun knownArtist(
         song: Song,
-    ) = song.artist.takeUnless {
-        it.isBlank() || it.equals(
-            other = "Unknown artist",
-            ignoreCase = true
-        )
+    ) = song.artist.trim().takeUnless {
+        // Android's name for a file without an artist
+        it.isEmpty() ||
+                it == "<unknown>" ||
+                it.equals(
+                    other = "Unknown artist",
+                    ignoreCase = true
+                )
     }
 
-    private fun Song.guesses(): List<Guess> = buildList {
+    internal fun Song.guesses(): List<Guess> = buildList {
         val tagArtist = knownArtist(this@guesses)?.let(::clean).orEmpty()
         if (title.isNotBlank()) {
             add(
@@ -407,14 +417,14 @@ object MetadataSearch {
         ).trim()
     }
 
-    private fun tokens(
+    internal fun tokens(
         text: String?,
     ) = normalize(text).split(' ').filter {
         it.isNotEmpty()
     }.toSet()
 
     // Dice coefficient over words: 1 for the same words, 0 for none in common
-    private fun similarity(
+    internal fun similarity(
         a: String?,
         b: String?,
     ): Double {
@@ -426,25 +436,25 @@ object MetadataSearch {
         return 2.0 * ta.intersect(tb).size / (ta.size + tb.size)
     }
 
-    private fun score(
+    internal fun score(
         candidate: MetadataCandidate,
         guesses: List<Guess>,
         song: Song,
-        trackHint: Int?,
+        trackHint: Int? = null,
     ): Double {
-        val text = guesses.maxOfOrNull { guess ->
-            if (guess.artist.isBlank()) {
+        val text = guesses.maxOfOrNull { (val title, val artist) ->
+            if (artist.isBlank()) {
                 similarity(
                     a = "${candidate.artist} ${candidate.title}",
-                    b = guess.title
+                    b = title
                 )
             } else {
                 0.6 * similarity(
                     a = candidate.title,
-                    b = guess.title
+                    b = title
                 ) + 0.4 * similarity(
                     a = candidate.artist,
-                    b = guess.artist
+                    b = artist
                 )
             }
         } ?: 0.0
@@ -583,6 +593,118 @@ object MetadataSearch {
     }
 
     /**
+     * MusicBrainz's recordings like [guess]: it lists rare releases the shops don't have, in their own script. Of the
+     * same title by the same artist, the recording closest to [duration] seconds.
+     */
+    internal suspend fun musicBrainz(
+        guess: Guess,
+        duration: Int?,
+    ): List<MetadataCandidate> {
+        val title = normalize(clean(guess.title))
+        val artist = normalize(clean(guess.artist))
+        // A name of symbols only would be read as search syntax
+        if (!title.any(Char::isLetterOrDigit) || !artist.any(Char::isLetterOrDigit)) {
+            return emptyList()
+        }
+        return getJson<MusicBrainzRecordings>("https://musicbrainz.org/ws/2/recording") {
+            nameClient()
+            parameter(
+                key = "query",
+                // Any of the words, the best first: a quoted name would miss a typo
+                value = "recording:($title) AND artist:($artist)"
+            )
+            parameter(
+                key = "fmt",
+                value = "json"
+            )
+            parameter(
+                key = "limit",
+                value = 50
+            )
+        }.recordings.map {
+            0.0 to it.toRecording()
+        }.sortedBy { [_, recording] ->
+            if (duration == null || recording.duration == null) {
+                Double.MAX_VALUE
+            } else {
+                abs(recording.duration - duration)
+            }
+        }.let {
+            candidatesOf(
+                recordings = it,
+                source = "MusicBrainz"
+            )
+        }.map {
+            it.copy(
+                soundMatch = null
+            )
+        }
+    }
+
+
+    /**
+     * The tracks like [guess] of Discogs's releases; empty without the token of [SettingKey.DiscogsToken].
+     */
+    internal suspend fun discogs(guess: Guess): List<MetadataCandidate> {
+        val token = SettingsRepository.get(SettingKey.DiscogsToken)?.value?.trim()?.ifEmpty {
+            null
+        } ?: return emptyList()
+        val found = getJson<DiscogsResults>("https://api.discogs.com/database/search") {
+            nameClient()
+            header(
+                key = HttpHeaders.Authorization,
+                value = "Discogs token=$token"
+            )
+            parameter(
+                key = "type",
+                value = "release"
+            )
+            parameter(
+                key = "artist",
+                value = guess.artist
+            )
+            parameter(
+                key = "track",
+                value = clean(guess.title)
+            )
+            parameter(
+                key = "per_page",
+                value = 25
+            )
+        }.results
+        return found.filter { release ->
+            "Compilation" !in release.format
+        }.distinctBy {
+            normalize(it.title)
+        }.take(MAX_DISCOGS_RELEASES).flatMap { result ->
+            (val title, val artists, val tracklist) = getJson<DiscogsRelease>("https://api.discogs.com/releases/${result.id}") {
+                nameClient()
+                header(
+                    key = HttpHeaders.Authorization,
+                    value = "Discogs token=$token"
+                )
+            }
+            tracklist.map { track ->
+                MetadataCandidate(
+                    title = track.title,
+                    artist = track.artists.ifEmpty {
+                        artists
+                    }.joinToString(", ") {
+                        it.name.replace(
+                            regex = discogsMark,
+                            replacement = ""
+                        )
+                    },
+                    album = title,
+                    artworkUrl = result.coverImage,
+                    durationSeconds = track.seconds,
+                    source = "Discogs"
+                )
+            }
+        }
+    }
+
+    /**
      * Why identifying [song] by its sound gave nothing, for when no match was found at all: the setup that is
      * missing, AcoustID's error, or that AcoustID doesn't know the recording.
      */
@@ -644,23 +766,35 @@ object MetadataSearch {
         check(response.status.isSuccess()) {
             "AcoustID: ${response.status} $body"
         }
-        // AcoustID often lists one song as several recordings, even in several results of about the same score, with
-        // the studio album on one and compilations on another: they are one candidate here
-        return json.decodeFromString<AcoustIdResponse>(body).results
-            .flatMap { result ->
-                result.recordings.filter {
-                    it.title != null
-                }.map {
+        return candidatesOf(
+            recordings = json.decodeFromString<AcoustIdResponse>(body).results.flatMap { result ->
+                result.recordings.map {
                     result.score to it
                 }
-            }.groupBy { (_, recording) ->
-                // Without spaces: "The Band" is "TheBand"
-                (recording.title + recording.artists.joinToString("") {
-                    it.name
-                }).let(::normalize).replace(" ", "")
-            }.values
+            },
+            source = "AcoustID"
+        )
+    }
+
+    /**
+     * [recordings] with their scores as candidates. AcoustID and MusicBrainz often list one song as several
+     * recordings, even with about the same score, with the studio album on one and compilations on another: they are
+     * one candidate here.
+     */
+    private fun candidatesOf(
+        recordings: List<Pair<Double, AcoustIdRecording>>,
+        source: String,
+    ): List<MetadataCandidate> =
+        recordings.filter { [_, recording] ->
+            recording.title != null
+        }.groupBy { [_, recording] ->
+            // Without spaces: "The Band" is "TheBand"
+            (recording.title + recording.artists.joinToString("") {
+                it.name
+            }).let(::normalize).replace(" ", "")
+        }.values
             .map { same ->
-                val (score, recording) = same.maxBy {
+                val [score, recording] = same.maxBy {
                     it.first
                 }
                 // The studio album rather than a compilation, live recording or soundtrack that has the song too
@@ -701,10 +835,91 @@ object MetadataSearch {
                         "https://coverartarchive.org/release-group/${it.id}/front-500"
                     },
                     durationSeconds = recording.duration?.roundToInt(),
-                    source = "AcoustID",
+                    source = source,
                     soundMatch = score,
                 )
             }
+
+    @Serializable
+    private data class MusicBrainzRecordings(val recordings: List<MusicBrainzRecording> = emptyList())
+
+    @Serializable
+    private data class MusicBrainzRecording(
+        val title: String? = null,
+        // Milliseconds
+        val length: Long? = null,
+        @SerialName("artist-credit") val artists: List<AcoustIdName> = emptyList(),
+        val releases: List<MusicBrainzRelease> = emptyList(),
+    ) {
+        fun toRecording() = AcoustIdRecording(
+            title = title,
+            duration = length?.div(1000.0),
+            artists = artists,
+            releasegroups = releases.mapNotNull { (val title1 = title, val artists1 = artists, val group) ->
+                group?.let { (val id, val title2 = title, val type, val secondaryTypes) ->
+                    AcoustIdReleaseGroup(
+                        id = id,
+                        title = title2 ?: title1,
+                        type = type,
+                        secondarytypes = secondaryTypes.orEmpty(),
+                        // Named only where they aren't the recording's
+                        artists = artists1 ?: artists
+                    )
+                }
+            }
+        )
+    }
+
+    @Serializable
+    private data class MusicBrainzRelease(
+        val title: String? = null,
+        @SerialName("artist-credit") val artists: List<AcoustIdName>? = null,
+        @SerialName("release-group") val group: MusicBrainzGroup? = null,
+    )
+
+    @Serializable
+    private data class MusicBrainzGroup(
+        val id: String,
+        val title: String? = null,
+        @SerialName("primary-type") val type: String? = null,
+        @SerialName("secondary-types") val secondaryTypes: List<String>? = null,
+    )
+
+    @Serializable
+    private data class DiscogsResults(val results: List<DiscogsResult> = emptyList())
+
+    @Serializable
+    private data class DiscogsResult(
+        val id: Long,
+        val title: String = "",
+        val format: List<String> = emptyList(),
+        @SerialName("cover_image") val coverImage: String? = null,
+    )
+
+    @Serializable
+    private data class DiscogsRelease(
+        val title: String,
+        val artists: List<AcoustIdName> = emptyList(),
+        val tracklist: List<DiscogsTrack> = emptyList(),
+    )
+
+    @Serializable
+    private data class DiscogsTrack(
+        val title: String = "",
+        // "3:45", empty when nobody entered it
+        val duration: String = "",
+        val artists: List<AcoustIdName> = emptyList(),
+    ) {
+        @Transient
+        val seconds = duration.split(':').map {
+            it.toIntOrNull()
+        }.reduce { total, part ->
+            if (total == null || part == null) {
+                null
+            } else {
+                total * 60 + part
+            }
+        }
     }
 
     @Serializable

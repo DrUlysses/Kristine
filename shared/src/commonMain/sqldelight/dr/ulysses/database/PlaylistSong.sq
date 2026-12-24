@@ -17,6 +17,9 @@ UPDATE OR IGNORE playlist_song SET song_path = :newPath WHERE song_path = :oldPa
 deleteByPlaylist:
 DELETE FROM playlist_song WHERE playlist_name = ?;
 
+selectNamesAndPaths:
+SELECT playlist_name, song_path FROM playlist_song;
+
 countBySong:
 SELECT COUNT(*) FROM playlist_song WHERE song_path = ?;
 

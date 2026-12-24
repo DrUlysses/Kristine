@@ -778,6 +778,18 @@ object Sync {
         songs: List<Song>,
         sorted: List<Song>,
     ): Map<String, Song> {
+        SongFingerprints.fillInFor(
+            songs = songs,
+            library = sorted
+        ) { done, total ->
+            state.update {
+                it.copy(
+                    step = "Comparing the sound of",
+                    done = done,
+                    total = total
+                )
+            }
+        }
         progress(
             step = "Comparing the sound of the server's",
             total = songs.size

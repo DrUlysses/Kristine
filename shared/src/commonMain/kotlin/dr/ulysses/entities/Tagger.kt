@@ -56,7 +56,11 @@ object Tagger {
         )
         scope.launch {
             runCatching {
-                tagAll()
+                try {
+                    tagAll()
+                } finally {
+                    AudioTagger.close()
+                }
             }.onFailure {
                 currentCoroutineContext().ensureActive()
                 Logger.e(it) {

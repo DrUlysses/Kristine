@@ -247,8 +247,9 @@ fun AlbumView(
         )
     }
     if (isRenaming) {
-        RenameAlbumDialog(
-            album = album,
+        RenameDialog(
+            kind = "Album",
+            current = album.title,
             onDismiss = {
                 isRenaming = false
             },
@@ -553,67 +554,6 @@ private fun LinkDialog(
                 }
             ) {
                 Text("Download")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-/**
- * A new name for [album], written into the tags of its songs.
- */
-@Composable
-private fun RenameAlbumDialog(
-    album: AlbumRef,
-    onDismiss: () -> Unit,
-    onRename: (String) -> Unit,
-) {
-    var name by remember {
-        mutableStateOf(album.title)
-    }
-    val isChanged = name.isNotBlank() && name.trim() != album.title
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Outlined.Edit,
-                contentDescription = null
-            )
-        },
-        title = {
-            Text("Rename album")
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("Every song of ${album.title} gets the new name, written into its tags.")
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                    },
-                    label = {
-                        Text("Album")
-                    },
-                    singleLine = true
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = isChanged,
-                onClick = {
-                    onRename(name.trim())
-                }
-            ) {
-                Text("Rename")
             }
         },
         dismissButton = {

@@ -629,15 +629,38 @@ object SongRepository : KoinComponent {
         return found
     }
 
+    /**
+     * The songs that match [query], then the other songs of playlists of that name. Compared here, not in SQL: SQLite's
+     * LIKE ignores case only for Latin letters.
+     */
     suspend fun search(query: String): List<Song> {
         if (isRemote) {
             return LibraryClient.searchSongs(query)
         }
         return sharedDatabase { db ->
-            db.songQueries.search(
-                query = query,
-                mapper = ::listedSong
-            ).awaitAsList()
+            val [matching, others] = db.songQueries.selectAllSongs(::listedSong).awaitAsList()
+                .partition { (val title, val album, val artist) ->
+                    listOfNotNull(title, artist, album).any {
+                        it.contains(
+                            other = query,
+                            ignoreCase = true
+                        )
+                    }
+                }
+            val inPlaylists = db.playlistSongQueries.selectNamesAndPaths().awaitAsList().filter {
+                it.playlist_name.contains(
+                    other = query,
+                    ignoreCase = true
+                ) || it.song_path.contains(
+                    other = query,
+                    ignoreCase = true
+                )
+            }.map {
+                it.song_path
+            }.toSet()
+            matching + others.filter {
+                it.path in inPlaylists
+            }
         }
     }
 

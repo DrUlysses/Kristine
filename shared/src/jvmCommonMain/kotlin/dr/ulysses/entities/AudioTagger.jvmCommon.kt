@@ -25,6 +25,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
+/**
+ * Gives freed native memory back to the system where the C library would keep it.
+ */
+internal expect fun returnFreedMemory()
+
 actual object AudioTagger {
     private val installedState = MutableStateFlow(
         TAGGER_FILES.all {
@@ -96,6 +101,12 @@ actual object AudioTagger {
         }
     }
 
+    actual suspend fun close() = lock.withLock {
+        model?.session?.close()
+        model = null
+        returnFreedMemory()
+    }
+
     /**
      * The mean of the model's tag probabilities over all 8 s windows of [samples]; a last part of at least 4 s is
      * padded with silence, and a shorter song is one padded window.
@@ -160,7 +171,9 @@ actual object AudioTagger {
                 Json.decodeFromString<List<String>>(it.readString())
             }
             Model(
-                session = OrtEnvironment.getEnvironment().createSession(file(TAGGER_FILES[0]).toString(), options),
+                session = options.use {
+                    OrtEnvironment.getEnvironment().createSession(file(TAGGER_FILES[0]).toString(), it)
+                },
                 labels = labels
             )
         }.onFailure {
@@ -178,7 +191,7 @@ actual object AudioTagger {
     private const val WINDOW = 8 * 16000
 
     // Windows per model run: few enough to keep the phone's memory small
-    private const val BATCH = 8
+    private const val BATCH = 2
 
     // Longer files (mixes) are tagged by their first 10 minutes
     private const val MAX_SECONDS = 600

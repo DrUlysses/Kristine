@@ -199,6 +199,12 @@ internal fun Route.libraryApi() {
 private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
     when (command) {
         is StartAutoSortCommand -> AutoSort.start(command.clientLibrary)
+        is LookFurtherCommand -> if (command.isOn) {
+            AutoSort.lookFurther()
+        } else {
+            AutoSort.stopLookingFurther()
+        }
+
         is SortProposalsCommand -> AutoSort.sort(AutoSort.state.value.matches.filter {
             it.song.path in command.paths
         })
@@ -229,7 +235,8 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
             songs = command.songs.mapNotNull {
                 SongRepository.getByPathOrNull(it.path)
             },
-            album = command.album
+            album = command.album,
+            artist = command.artist
         )
 
         // This library's entry, so a client can't make it replace a file that's there

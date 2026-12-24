@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /**
@@ -45,19 +47,26 @@ internal fun downloadProgressOf(line: String): Pair<Int, String?>? {
 private val DOWNLOAD_PROGRESS = Regex("""\[download]\s+(\d+(?:\.\d+)?)%(?:.*?\bat\s+(\S+/s))?""")
 
 /**
- * A video of a YouTube link: its page, its name, "Channel - Title", and the title of the playlist the link names,
- * empty for a single video.
+ * A video of a YouTube link: its page, its name, "Channel - Title", the title of the playlist the link names, empty
+ * for a single video, and its length in seconds.
  */
 data class YouTubeVideo(
     val url: String,
     val name: String,
     val playlist: String,
+    val duration: Int?,
 )
 
 /**
  * The YouTube video at [link], or every video of the playlist there, without downloading them.
  */
 expect suspend fun youTubeVideos(link: String): List<YouTubeVideo>
+
+/**
+ * The sound print of the YouTube video at [link], as [dr.ulysses.api.external.rawFingerprint]; its audio is only
+ * downloaded for that, never into the music folder.
+ */
+expect suspend fun youTubeFingerprint(link: String): IntArray?
 
 /**
  * Gets the file of a song whose file is missing ([Song.State.NotDownloaded]) with yt-dlp.
@@ -151,10 +160,27 @@ object SongDownloader {
 
     private val UNSAFE_IN_FILE_NAME = Regex("""[/\\:*?"<>|%]""")
 
-    internal fun safeFileName(name: String) = name.replace(
-        regex = UNSAFE_IN_FILE_NAME,
-        replacement = "_"
-    )
+    // File systems take 255 bytes, a Russian title up to 200 of them; yt-dlp adds endings like ".webm.part"
+    private const val MAX_FILE_NAME_BYTES = 230
+
+    internal fun safeFileName(name: String): String {
+        val safe = name.replace(
+            regex = UNSAFE_IN_FILE_NAME,
+            replacement = "_"
+        )
+        val bytes = safe.encodeToByteArray()
+        return if (bytes.size <= MAX_FILE_NAME_BYTES) {
+            safe
+        } else {
+            // A character cut in half reads as U+FFFD
+            bytes.decodeToString(
+                endIndex = MAX_FILE_NAME_BYTES
+            ).trimEnd('\uFFFD', ' ')
+        }
+    }
+
+    // Two links downloaded into one playlist would otherwise overwrite each other's song
+    private val playlistMutex = Mutex()
 
     /**
      * Runs [download] in the background as [key] in [status], unless that runs already, then reloads the lists.
@@ -322,7 +348,7 @@ object SongDownloader {
     private suspend fun addToPlaylist(
         name: String,
         song: Song,
-    ) {
+    ) = playlistMutex.withLock {
         val stored = PlaylistRepository.getAllPlaylists().find {
             it.name == name
         }
@@ -336,7 +362,7 @@ object SongDownloader {
                 it.path == song.path
             }
         ) {
-            return
+            return@withLock
         }
         val target = stored ?: Playlist(
             name = name
