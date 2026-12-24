@@ -42,7 +42,7 @@ fun Search(
 
     // Restarted per keystroke, so a slow earlier search can't overwrite newer results
     LaunchedEffect(searchQuery) {
-        // An empty query would match everything ('%' || '' || '%')
+        // An empty query would match everything
         entries = if (searchQuery.isBlank()) {
             emptyList()
         } else {

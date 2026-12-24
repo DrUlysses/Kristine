@@ -21,14 +21,15 @@ import dr.ulysses.ui.elements.songs
 const val AUTO_SORT = "Auto-sort"
 
 /**
- * The unsorted songs that match the catalog closely, all checked, to sort at once; the rest stay for a manual look.
+ * The unsorted songs that match the catalog closely, all checked, to sort at once; the rest can be looked up further,
+ * and those finds are checked only when the sound matched, or stay for a manual look.
  */
 @Composable
 fun AutoSortView() {
     val state by AutoSort.state.collectAsState()
-    // By path: unchecking is the exception
-    var unchecked by remember {
-        mutableStateOf(emptySet<String>())
+    // What the user chose, by path, over the default
+    var choices by remember {
+        mutableStateOf(emptyMap<String, Boolean>())
     }
     LaunchedEffect(Unit) {
         AutoSort.start()
@@ -38,7 +39,7 @@ fun AutoSortView() {
         state.proposals
     }
     val selected = proposals.filter {
-        it.song.path !in unchecked
+        choices[it.song.path] ?: it.isSure()
     }
     val listState = rememberLazyListState()
 
@@ -62,6 +63,19 @@ fun AutoSortView() {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            state.further?.let { [done, total] ->
+                Text(
+                    text = "Looking further: $done of ${songs(total)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LinearProgressIndicator(
+                    progress = {
+                        done / total.coerceAtLeast(1).toFloat()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             Text(
                 text = "${songs(proposals.size)} match the catalog closely. Uncheck any that are wrong; " +
                         "sorting gives the others the shown title and artist, keeps their album, and files them in " +
@@ -69,20 +83,44 @@ fun AutoSortView() {
                         "Songs not listed stay in Manage Library for a manual look.",
                 style = MaterialTheme.typography.bodyMedium
             )
-            val sorting = state.sorting
-            Button(
-                enabled = selected.isNotEmpty() && sorting == null,
-                onClick = {
-                    AutoSort.sort(selected)
-                }
-            ) {
+            if (!state.isRunning && state.further == null && proposals.size < state.total) {
                 Text(
-                    if (sorting != null) {
-                        "Sorting ${sorting.first} of ${sorting.second}…"
-                    } else {
-                        "Sort ${songs(selected.size)}"
-                    }
+                    text = "Look further searches more catalogs for those and listens on YouTube, about a minute " +
+                            "per song. It checks only what sounds the same.",
+                    style = MaterialTheme.typography.bodyMedium
                 )
+            }
+            val sorting = state.sorting
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    enabled = selected.isNotEmpty() && sorting == null,
+                    onClick = {
+                        AutoSort.sort(selected)
+                    }
+                ) {
+                    Text(
+                        if (sorting != null) {
+                            "Sorting ${sorting.first} of ${sorting.second}…"
+                        } else {
+                            "Sort ${songs(selected.size)}"
+                        }
+                    )
+                }
+                if (state.further != null) {
+                    OutlinedButton(
+                        onClick = AutoSort::stopLookingFurther
+                    ) {
+                        Text("Stop looking")
+                    }
+                } else if (!state.isRunning && proposals.size < state.total) {
+                    OutlinedButton(
+                        onClick = AutoSort::lookFurther
+                    ) {
+                        Text("Look further")
+                    }
+                }
             }
         }
         HorizontalDivider()
@@ -99,8 +137,8 @@ fun AutoSortView() {
                         it.song.path
                     }
                 ) { proposal ->
-                    val match = proposal.match
-                    val isChecked = proposal.song.path !in unchecked
+                    (val title, val artist, val album, val soundMatch) = proposal.match
+                    val isChecked = choices[proposal.song.path] ?: proposal.isSure()
                     ListItem(
                         leadingContent = {
                             Checkbox(
@@ -119,9 +157,9 @@ fun AutoSortView() {
                         supportingContent = {
                             Text(
                                 text = listOfNotNull(
-                                    match.artist,
-                                    AutoSort.albumToKeep(proposal.song) ?: match.album,
-                                    if (match.soundMatch != null) {
+                                    artist,
+                                    AutoSort.albumToKeep(proposal.song) ?: album,
+                                    if (soundMatch != null) {
                                         "same sound"
                                     } else {
                                         "same name"
@@ -136,16 +174,12 @@ fun AutoSortView() {
                             enabled = state.sorting == null,
                             role = Role.Checkbox,
                             onValueChange = { checked ->
-                                unchecked = if (checked) {
-                                    unchecked - proposal.song.path
-                                } else {
-                                    unchecked + proposal.song.path
-                                }
+                                choices = choices + (proposal.song.path to checked)
                             }
                         )
                     ) {
                         Text(
-                            text = match.title,
+                            text = title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

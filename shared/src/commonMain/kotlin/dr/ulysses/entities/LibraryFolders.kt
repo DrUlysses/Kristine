@@ -2,6 +2,7 @@ package dr.ulysses.entities
 
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
+import dr.ulysses.player.Player
 import io.github.vinceglb.filekit.PlatformFile
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
@@ -255,7 +256,7 @@ private fun parkingPath(
 }
 
 /**
- * Moves the file and its entry on this device; false when the file can't be moved.
+ * Moves the file, its entry and its place in the player's queue on this device; false when the file can't be moved.
  */
 private suspend fun moveHere(move: Move): Boolean {
     val moved = moveSongFile(
@@ -267,6 +268,12 @@ private suspend fun moveHere(move: Move): Boolean {
             oldPath = move.song.path,
             newPath = move.target
         )
+        withContext(Dispatchers.Main) {
+            Player.onSongFileChanged(
+                song = move.song,
+                newPath = move.target
+            )
+        }
     }
     return moved
 }

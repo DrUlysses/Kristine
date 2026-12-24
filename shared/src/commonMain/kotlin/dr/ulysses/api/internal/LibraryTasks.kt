@@ -20,6 +20,12 @@ internal data class StartAutoSortCommand(
 ) : TaskCommand
 
 /**
+ * [AutoSort.lookFurther], or an end to it.
+ */
+@Serializable
+internal data class LookFurtherCommand(val isOn: Boolean) : TaskCommand
+
+/**
  * Sorts the server's own proposals for these songs, which still have their artwork.
  */
 @Serializable
@@ -37,7 +43,8 @@ internal data class MergeNamesCommand(
 @Serializable
 internal data class MergeIntoCommand(
     val songs: List<Song>,
-    val album: String,
+    val album: String? = null,
+    val artist: String? = null,
 ) : TaskCommand
 
 @Serializable

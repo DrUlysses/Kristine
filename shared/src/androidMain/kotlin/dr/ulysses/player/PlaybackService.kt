@@ -31,6 +31,9 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
 
+    // Songs in a row that couldn't be played
+    private var failedInARow = 0
+
     // The player must be called on the main thread
     private val scope = MainScope()
     private val callback by lazy {
@@ -56,13 +59,21 @@ class PlaybackService : MediaLibraryService() {
             addListener(object : MediaPlayer.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     super.onPlayerError(error)
-                    if (error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
+                    // A missing, broken or unsupported file is skipped, until none of the queue could be played
+                    // The codes before the audio output's: reading, parsing, decoding, and getting stuck in a file
+                    val isFile = error.errorCode < PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+                    if (isFile && hasNextMediaItem() && ++failedInARow < mediaItemCount) {
                         playNextOnDevice()
+                    } else {
+                        failedInARow = 0
                     }
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     super.onIsPlayingChanged(isPlaying)
+                    if (isPlaying) {
+                        failedInARow = 0
+                    }
                     onIsPlayingChangedOnDevice(isPlaying)
                 }
 

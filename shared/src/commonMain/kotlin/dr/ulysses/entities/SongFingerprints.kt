@@ -45,6 +45,34 @@ object SongFingerprints {
     }
 
     /**
+     * Computes the missing prints of the songs in [library] about as long as one of [songs], the only ones that can
+     * sound the same: Android keeps no prints of filed songs until they are compared.
+     */
+    suspend fun fillInFor(
+        songs: List<Song>,
+        library: List<Song>,
+        onProgress: (Int, Int) -> Unit = { _, _ -> },
+    ) {
+        val lengths = songs.mapNotNull {
+            it.duration
+        }.flatMapTo(HashSet()) {
+            it - MAX_DURATION_DIFFERENCE..it + MAX_DURATION_DIFFERENCE
+        }
+        val withoutPrint = SongRepository.pathsWithoutFingerprint().toSet()
+        val missing = library.filter {
+            it.duration in lengths && it.path in withoutPrint
+        }
+        missing.mapParallel(
+            parallel = PARALLEL_FINGERPRINTS,
+            onDone = {
+                onProgress(it, missing.size)
+            }
+        ) {
+            of(it.path)
+        }
+    }
+
+    /**
      * The song in [songs] that sounds like [print], by the prints in [stored], or null.
      */
     fun sameSound(
@@ -95,6 +123,10 @@ object SongFingerprints {
         } else {
             of(song.path)
         } ?: return emptyMap()
+        fillInFor(
+            songs = listOf(song),
+            library = songs
+        )
         return sameSoundScores(
             print = print,
             songs = songs,

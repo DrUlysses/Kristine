@@ -145,11 +145,13 @@ object MainViewModel {
         } else {
             song.path
         }
-        // While connected, the player's queue is the server's
-        if (path != song.path && !isRemote) {
-            // Its old path is gone
+        if (path == song.path) {
+            // A moved file has told the player already
             withContext(Dispatchers.Main) {
-                Player.onRemoveFromQueueCommand(song)
+                Player.onSongFileChanged(
+                    song = sorted,
+                    newPath = path
+                )
             }
         }
         sorted.copy(

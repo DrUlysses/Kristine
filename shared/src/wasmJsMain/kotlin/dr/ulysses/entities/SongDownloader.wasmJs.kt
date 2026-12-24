@@ -12,3 +12,5 @@ actual suspend fun downloadAudio(
 
 actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> =
     throw UnsupportedOperationException("Downloading songs isn't possible in the browser")
+
+actual suspend fun youTubeFingerprint(link: String): IntArray? = null

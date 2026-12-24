@@ -67,6 +67,19 @@ actual fun removeFromPlayListOnDevice(index: Int) {
     }
 }
 
+actual fun replaceInPlayListOnDevice(
+    index: Int,
+    song: Song,
+) {
+    playlist = playlist.mapIndexed { i, path ->
+        if (i == index) {
+            song.path
+        } else {
+            path
+        }
+    }
+}
+
 actual fun pauseCurrentSongOnDevice() {
     audioElement?.pause()
 }

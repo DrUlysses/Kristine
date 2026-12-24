@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import dr.ulysses.api.internal.isRemote
 import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
-import dr.ulysses.player.Player
 import dr.ulysses.ui.components.ToolChip
 import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.count
@@ -138,10 +137,6 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                     onClick = {
                         isMoving = true
                         scope.launch {
-                            // Their old paths are gone after the move
-                            current.moves.forEach {
-                                Player.onRemoveFromQueueCommand(it.song)
-                            }
                             failed = organize(current.moves)
                             isMoving = false
                             MainViewModel.loadSongs()

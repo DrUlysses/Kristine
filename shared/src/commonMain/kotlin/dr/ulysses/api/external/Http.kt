@@ -1,6 +1,7 @@
 package dr.ulysses.api.external
 
 import io.ktor.client.*
+import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -13,7 +14,20 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-internal val http = HttpClient()
+internal val http = HttpClient {
+    // MusicBrainz is often busy and then answers about half of the requests with 503, also within the limit
+    install(HttpRequestRetry) {
+        maxRetries = 8
+        retryIf { _, response ->
+            response.status == HttpStatusCode.ServiceUnavailable
+        }
+        // It also drops connections then
+        retryOnExceptionIf(maxRetries = 2) { request, _ ->
+            request.url.host == "musicbrainz.org"
+        }
+        constantDelay(2.seconds.inWholeMilliseconds)
+    }
+}
 internal val json = Json {
     ignoreUnknownKeys = true
 }
@@ -32,6 +46,9 @@ internal suspend inline fun <reified T> getJson(
         url.startsWith("https://itunes.apple.com/") -> check(ITUNES_LIMIT.tryAcquire()) {
             "$url: over its limit"
         }
+
+        url.startsWith("https://musicbrainz.org/") -> MUSICBRAINZ_LIMIT.acquire()
+        url.startsWith("https://api.discogs.com/") -> DISCOGS_LIMIT.acquire()
     }
     val body = getText(
         HttpRequestBuilder().apply {
@@ -45,6 +62,14 @@ internal suspend inline fun <reified T> getJson(
     }
     return json.decodeFromString(body)
 }
+
+/**
+ * MusicBrainz, Discogs and LRCLIB ask clients to name themselves.
+ */
+internal fun HttpRequestBuilder.nameClient() = header(
+    key = HttpHeaders.UserAgent,
+    value = "Kristine music player"
+)
 
 /**
  * The answer to [request]; the web app asks Deezer in another way.
@@ -104,6 +129,18 @@ internal val DEEZER_LIMIT = RateLimit(
 )
 internal val ITUNES_LIMIT = RateLimit(
     count = 20,
+    window = 60.seconds
+)
+
+// MusicBrainz blocks an address that asks more than once a second on average
+internal val MUSICBRAINZ_LIMIT = RateLimit(
+    count = 1,
+    window = 1.2.seconds
+)
+
+// Discogs allows 60 a minute with a token
+internal val DISCOGS_LIMIT = RateLimit(
+    count = 50,
     window = 60.seconds
 )
 internal val ACOUSTID_LIMIT = RateLimit(

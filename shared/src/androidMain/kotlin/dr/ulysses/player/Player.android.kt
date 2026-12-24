@@ -59,6 +59,24 @@ actual fun removeFromPlayListOnDevice(index: Int) = onMain {
 }
 
 @UnstableApi
+actual fun replaceInPlayListOnDevice(
+    index: Int,
+    song: Song,
+) = onMain {
+    val item = song.toMediaItem()
+    if (index != currentMediaItemIndex) {
+        replaceMediaItem(index, item)
+        return@onMain
+    }
+    // New tags may have shifted the sound in the open file, so the player opens it again where it was. The new entry
+    // comes first: replacing the current one would start it from the beginning
+    val positionMs = currentPosition
+    addMediaItem(index + 1, item)
+    seekTo(index + 1, positionMs)
+    removeMediaItem(index)
+}
+
+@UnstableApi
 actual fun pauseCurrentSongOnDevice() = onMain {
     pause()
 }
@@ -66,6 +84,10 @@ actual fun pauseCurrentSongOnDevice() = onMain {
 @UnstableApi
 actual fun resumeCurrentSongOnDevice() = onMain {
     if (!isPlaying) {
+        // After the queue's end play alone does nothing
+        if (playbackState == MediaPlayer.STATE_ENDED) {
+            seekToDefaultPosition()
+        }
         prepare()
         play()
     }

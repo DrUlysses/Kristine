@@ -5,6 +5,7 @@ import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery
 import uk.co.caprica.vlcj.media.MediaRef
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
+import uk.co.caprica.vlcj.player.base.State
 import uk.co.caprica.vlcj.player.component.AudioListPlayerComponent
 import uk.co.caprica.vlcj.player.list.ListApi
 import uk.co.caprica.vlcj.player.list.MediaListPlayer
@@ -28,9 +29,35 @@ object PlayerObject {
     // The queue as the app gave it; VLC reports URL-encoded MRLs, which differ from these paths
     var paths: List<String> = emptyList()
 
+    // The current song's file was rewritten after VLC opened it
+    @Volatile
+    var fileChanged = false
+
+    // Songs in a row that couldn't be played
+    private var failedInARow = 0
+
     private val playerListener = object : MediaPlayerEventAdapter() {
+        // Says which track VLC really plays; it is mapped back by position in the queue. Not the list player's
+        // nextItem: after play(index) that one names the track before
+        override fun mediaChanged(
+            mediaPlayer: MediaPlayer,
+            media: MediaRef,
+        ) {
+            fileChanged = false
+            val changed = media.duplicateMedia()
+            onVlcThread {
+                val mrl = changed.info().mrl()
+                changed.release()
+                val index = (0 until playerList.media().count()).firstOrNull {
+                    playerList.media().mrl(it) == mrl
+                }
+                onMediaChanged(index?.let(paths::getOrNull))
+            }
+        }
+
         override fun playing(mediaPlayer: MediaPlayer) {
             onVlcThread {
+                failedInARow = 0
                 onMediaStateChanged(true)
             }
         }
@@ -47,33 +74,21 @@ object PlayerObject {
             }
         }
 
-        // An unplayable file is skipped
+        // A missing or broken file is skipped, until none of the queue could be played
         override fun error(mediaPlayer: MediaPlayer) {
             onVlcThread {
-                if (!mediaPlayer.status().isPlayable) {
-                    playNextOnDevice()
+                if (
+                    !mediaPlayer.status().isPlayable &&
+                    (++failedInARow >= playerList.media().count() || !player.controls().playNext())
+                ) {
+                    failedInARow = 0
+                    onMediaStateChanged(false)
                 }
             }
         }
     }
 
     private val listListener = object : MediaListPlayerEventAdapter() {
-        // The only event that says which track VLC really plays; it is mapped back by position in the queue
-        override fun nextItem(
-            mediaListPlayer: MediaListPlayer,
-            item: MediaRef,
-        ) {
-            val media = item.duplicateMedia()
-            onVlcThread {
-                val mrl = media.info().mrl()
-                media.release()
-                val index = (0 until playerList.media().count()).firstOrNull {
-                    playerList.media().mrl(it) == mrl
-                }
-                onMediaChanged(index?.let(paths::getOrNull))
-            }
-        }
-
         override fun stopped(mediaListPlayer: MediaListPlayer) {
             onVlcThread {
                 onMediaStateChanged(false)
@@ -111,13 +126,73 @@ actual fun removeFromPlayListOnDevice(index: Int) {
     PlayerObject.playerList.media().remove(index)
 }
 
+actual fun replaceInPlayListOnDevice(
+    index: Int,
+    song: Song,
+) {
+    PlayerObject.paths = PlayerObject.paths.mapIndexed { i, path ->
+        if (i == index) {
+            song.path
+        } else {
+            path
+        }
+    }
+    replaceMedia(
+        index = index,
+        path = song.path
+    )
+    if (index == Player.state.currentTrackNum) {
+        // Paused, the song waits for that until it plays again
+        PlayerObject.fileChanged = true
+        if (PlayerObject.mediaPlayer.status().isPlaying) {
+            reopenCurrentSong()
+        }
+    }
+}
+
+// New tags shift the sound in the file VLC has open, and an m4a goes silent: VLC opens the file again where it was
+private fun reopenCurrentSong() {
+    val index = Player.state.currentTrackNum
+    val path = PlayerObject.paths.getOrNull(index) ?: return
+    replaceMedia(
+        index = index,
+        path = path,
+        options = listOf(":start-time=${PlayerObject.mediaPlayer.status().time() / 1000.0}")
+    )
+    PlayerObject.player.controls().play(index)
+    // The start time is only for now
+    replaceMedia(
+        index = index,
+        path = path
+    )
+}
+
+// VLC keeps its place in the list by index
+private fun replaceMedia(
+    index: Int,
+    path: String,
+    options: List<String> = emptyList(),
+) {
+    val media = PlayerObject.playerList.media()
+    media.insert(
+        index,
+        path,
+        *options.toTypedArray()
+    )
+    media.remove(index + 1)
+}
+
 actual fun pauseCurrentSongOnDevice() {
     PlayerObject.player.controls().pause()
     PlayerObject.onMediaStateChanged(false)
 }
 
 actual fun resumeCurrentSongOnDevice() {
-    PlayerObject.player.controls().play()
+    if (PlayerObject.fileChanged && PlayerObject.mediaPlayer.status().state() == State.PAUSED) {
+        reopenCurrentSong()
+    } else {
+        PlayerObject.player.controls().play()
+    }
     PlayerObject.onMediaStateChanged(true)
 }
 
@@ -142,11 +217,6 @@ actual fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit) {
 
 actual fun playTrackOnDevice(trackNum: Int) {
     PlayerObject.player.controls().play(trackNum)
-}
-
-// The device skipping on its own (unplayable file); the app reacts to the resulting nextItem event
-internal fun playNextOnDevice() {
-    PlayerObject.player.controls().playNext()
 }
 
 actual fun setUpcomingOnDevice(

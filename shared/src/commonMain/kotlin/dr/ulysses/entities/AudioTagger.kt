@@ -30,4 +30,9 @@ expect object AudioTagger {
      * The tag words for the song at [path] from its sound; null when it can't be decoded or the model can't run.
      */
     suspend fun words(path: String): List<String>?
+
+    /**
+     * Unloads the model, which gives its memory back; the next [words] loads it again.
+     */
+    suspend fun close()
 }

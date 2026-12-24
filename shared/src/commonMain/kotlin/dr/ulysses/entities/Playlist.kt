@@ -172,12 +172,28 @@ object PlaylistRepository : KoinComponent {
         }
     }
 
+    /**
+     * The playlists that match [input] by name or by a song's path.
+     */
     suspend fun search(input: String): List<Playlist> {
         if (isRemote) {
             return LibraryClient.searchPlaylists(input)
         }
         return sharedDatabase { appDatabase ->
-            appDatabase.playlistQueries.search(input).awaitAsList().map {
+            val withSong = appDatabase.playlistSongQueries.selectNamesAndPaths().awaitAsList().filter {
+                it.song_path.contains(
+                    other = input,
+                    ignoreCase = true
+                )
+            }.map {
+                it.playlist_name
+            }.toSet()
+            appDatabase.playlistQueries.selectAll().awaitAsList().filter {
+                it.name in withSong || it.name.contains(
+                    other = input,
+                    ignoreCase = true
+                )
+            }.map {
                 it.toPlaylist()
             }
         }

@@ -136,7 +136,8 @@ internal fun mediaItems(paths: List<String>): Map<String, MediaItem> {
             arrayOf(
                 MediaStore.Audio.Media._ID,
                 MediaStore.Audio.Media.DATA,
-                MediaStore.Audio.Media.OWNER_PACKAGE_NAME
+                MediaStore.Audio.Media.OWNER_PACKAGE_NAME,
+                MediaStore.Files.FileColumns.MEDIA_TYPE
             ),
             "${MediaStore.Audio.Media.DATA} IN (${chunk.joinToString { "?" }})",
             chunk.toTypedArray(),
@@ -144,8 +145,14 @@ internal fun mediaItems(paths: List<String>): Map<String, MediaItem> {
         )?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
+                    // Android's dialog refuses the whole batch over one address that only says "file"
+                    val typed = if (cursor.getInt(3) == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO) {
+                        MediaStore.Audio.Media.getContentUri("external")
+                    } else {
+                        collection
+                    }
                     val item = MediaItem(
-                        uri = ContentUris.withAppendedId(collection, cursor.getLong(0)),
+                        uri = ContentUris.withAppendedId(typed, cursor.getLong(0)),
                         path = cursor.getString(1),
                         owner = cursor.getString(2)
                     )
@@ -221,18 +228,19 @@ internal actual fun editSongFile(
         return
     }
     val copy = File.createTempFile("edit", ".${file.extension}", context().cacheDir)
-    try {
+    val output = try {
         file.copyTo(
             target = copy,
             overwrite = true
         )
         edit(copy)
+        // Refused by the user, the song is still whole and its copy not needed
+        context().contentResolver.openOutputStream(item.uri, "wt") ?: error("Can't write ${item.uri}")
     } catch (e: Exception) {
         copy.delete()
         throw e
     }
     runCatching {
-        val output = context().contentResolver.openOutputStream(item.uri, "wt") ?: error("Can't write ${item.uri}")
         output.use {
             copy.inputStream().use { input ->
                 input.copyTo(it)

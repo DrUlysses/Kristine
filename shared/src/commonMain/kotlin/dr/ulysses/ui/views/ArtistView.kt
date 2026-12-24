@@ -6,10 +6,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +56,10 @@ fun ArtistView(
     }
     val playable = bySong.filter {
         it.state != Song.State.NotDownloaded
+    }
+    val merging by NameMerger.progress.collectAsState()
+    var isRenaming by remember(artist) {
+        mutableStateOf(false)
     }
     // Null while loading
     var discography by remember(artist) {
@@ -112,6 +115,20 @@ fun ArtistView(
                             name = artist,
                             onRemoved = onRemoved
                         )
+                        if (canManageLibrary() && bySong.isNotEmpty()) {
+                            IconButton(
+                                // One merge runs at a time
+                                enabled = merging == null,
+                                onClick = {
+                                    isRenaming = true
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Rename artist"
+                                )
+                            }
+                        }
                         Spacer(Modifier.weight(1f))
                         if (playable.isNotEmpty()) {
                             PlayButton(
@@ -228,6 +245,26 @@ fun ArtistView(
         }
         ListScrollbar(
             state = listState
+        )
+    }
+
+    if (isRenaming) {
+        RenameDialog(
+            kind = "Artist",
+            current = artist,
+            onDismiss = {
+                isRenaming = false
+            },
+            onRename = { name ->
+                isRenaming = false
+                NameMerger.mergeInto(
+                    songs = bySong,
+                    artist = name
+                )
+                // The page then shows the artist of the new name
+                MainViewModel.setCurrentArtist(name)
+                MainViewModel.setTopBarText(name)
+            }
         )
     }
 }

@@ -20,6 +20,7 @@ import io.ktor.server.websocket.*
 import io.ktor.utils.io.core.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -47,14 +48,17 @@ actual class NetworkServer {
     private var httpServer: EmbeddedServer<*, *>? = null
     private var tlsFront: TlsFront? = null
     private var server = ServerInfo(0)
-    private val sessions = MutableStateFlow(emptySet<DefaultWebSocketSession>())
+
+    // Each client gets the windows in their order; one that lags behind skips to the latest, and one that connects
+    // later gets it right away
+    private val windows = MutableSharedFlow<String>(
+        replay = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
     // The clients that play the songs themselves; this device is silent while there are any
     private val playingHere = MutableStateFlow(emptySet<DefaultWebSocketSession>())
 
-    // A client that connects later gets the window right away
-    @Volatile
-    private var lastWindow: String? = null
 
     // Only these songs can be downloaded: the ones clients were told about
     @Volatile
@@ -165,13 +169,13 @@ actual class NetworkServer {
                 }
                 libraryApi()
                 webSocket("/player") {
-                    sessions.update {
-                        it + this
-                    }
-                    try {
-                        lastWindow?.let {
+                    // Ends with the connection
+                    launch {
+                        windows.collect {
                             send(Frame.Text(it))
                         }
+                    }
+                    try {
                         for (frame in incoming) {
                             if (frame !is Frame.Text) {
                                 continue
@@ -194,9 +198,6 @@ actual class NetworkServer {
                             }
                         }
                     } finally {
-                        sessions.update {
-                            it - this
-                        }
                         // A client that left plays nothing anymore: the sound comes back here
                         scope.launch(Dispatchers.Main) {
                             setPlayingHere(
@@ -399,33 +400,16 @@ actual class NetworkServer {
     }
 
     actual fun sendPlayerUpdate(update: PlayerUpdate) {
-        val json = Json.encodeToString<PlayerUpdate>(update)
         when (update) {
             is QueueWindowUpdate -> {
-                lastWindow = json
                 windowPaths = update.songs.mapTo(HashSet()) {
                     it.path
                 }
+                windows.tryEmit(Json.encodeToString<PlayerUpdate>(update))
             }
 
             // Only sent to the client that asked
             is PositionUpdate -> Unit
-        }
-        val clients = sessions.value
-        if (clients.isEmpty()) {
-            return
-        }
-        scope.launch {
-            clients.forEach { session ->
-                try {
-                    session.send(Frame.Text(json))
-                } catch (e: Exception) {
-                    ensureActive()
-                    Logger.e(e) {
-                        "Failed to send update to a client"
-                    }
-                }
-            }
         }
     }
 }

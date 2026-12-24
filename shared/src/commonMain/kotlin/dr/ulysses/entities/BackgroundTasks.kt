@@ -100,6 +100,13 @@ object BackgroundTasks {
                         done = done,
                         total = total
                     )
+                } ?: autoSort.further?.let { [done, total] ->
+                    RunningTask(
+                        name = "Auto-sort: looking further",
+                        screen = TaskScreen.AutoSort,
+                        done = done,
+                        total = total
+                    )
                 } ?: RunningTask(
                     name = "Auto-sort: looking up",
                     screen = TaskScreen.AutoSort,

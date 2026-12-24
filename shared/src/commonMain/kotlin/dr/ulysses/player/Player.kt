@@ -11,6 +11,8 @@ import dr.ulysses.ui.views.getCurrentPositionMs
 import dr.ulysses.ui.views.getVolume
 import dr.ulysses.ui.views.setVolume
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
@@ -58,8 +60,9 @@ private data class LastQueue(
 )
 
 object Player {
-    // One write at a time, so an older queue never overwrites a newer one
-    private val saving = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    // Written one after the other, so an older queue never overwrites a newer one
+    private val queueToSave = MutableStateFlow<LastQueue?>(null)
+    private val saving = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private var snapshotState by mutableStateOf(PlayerState())
 
@@ -110,6 +113,11 @@ object Player {
     private var requestedTrack: Int? = null
 
     init {
+        saving.launch {
+            queueToSave.filterNotNull().collect {
+                writeQueue(it)
+            }
+        }
         isPlayingChangedOnDevice { isPlaying ->
             if (!remote) {
                 setState {
@@ -735,6 +743,56 @@ object Player {
         }
     }
 
+    /**
+     * [song]'s file has new tags and is at [newPath] now, maybe where it was: the local queue follows, and if the song
+     * plays, it plays on.
+     */
+    fun onSongFileChanged(
+        song: Song,
+        newPath: String,
+    ) {
+        if (remote) {
+            return
+        }
+        val moved = song.copy(
+            path = newPath
+        )
+
+        fun List<Song>.followed() = map {
+            if (it.path == song.path) {
+                moved
+            } else {
+                it
+            }
+        }
+        originalOrder = originalOrder?.followed()
+        val songs = state.currentPlaylist.songs
+        val indices = songs.indices.filter {
+            songs[it].path == song.path
+        }
+        if (indices.isEmpty()) {
+            return
+        }
+        setState {
+            copy(
+                currentPlaylist = currentPlaylist.copy(
+                    songs = songs.followed()
+                ),
+                currentSong = if (currentSong?.path == song.path) {
+                    moved
+                } else {
+                    currentSong
+                }
+            )
+        }
+        indices.forEach {
+            replaceInPlayListOnDevice(
+                index = it,
+                song = moved
+            )
+        }
+    }
+
     // A missing file must never reach the device player: VLC errors on it and the skip chain can crash it
     private fun Song.isPlayable() = state != Song.State.NotDownloaded
 
@@ -776,30 +834,38 @@ object Player {
             currentTrackNum = index,
             currentSong = songs[index]
         )
+        // Also for clients that connect before anything plays
+        NetworkManager.sendPlayerUpdate(
+            state.window().copy(
+                position = (saved.positionMs / 1000).toInt(),
+                volume = reportedVolume()
+            )
+        )
         return saved.positionMs
     }
 
     private fun saveQueue() {
-        val queue = LastQueue(
+        queueToSave.value = LastQueue(
             paths = state.currentPlaylist.songs.map {
                 it.path
             },
             index = state.currentTrackNum,
             positionMs = getCurrentPositionMs()
         )
-        saving.launch {
-            runCatching {
-                SettingsRepository.upsert(
-                    Setting(
-                        key = SettingKey.LastQueue,
-                        value = Json.encodeToString(queue)
-                    )
+    }
+
+    private suspend fun writeQueue(queue: LastQueue) {
+        runCatching {
+            SettingsRepository.upsert(
+                Setting(
+                    key = SettingKey.LastQueue,
+                    value = Json.encodeToString(queue)
                 )
-            }.onFailure {
-                currentCoroutineContext().ensureActive()
-                Logger.e(it) {
-                    "Saving the queue failed"
-                }
+            )
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.e(it) {
+                "Saving the queue failed"
             }
         }
     }
@@ -867,6 +933,12 @@ expect fun setRepeatOnDevice(mode: RepeatMode)
 
 /** Removes the queue entry at [index] without interrupting the song that plays. */
 expect fun removeFromPlayListOnDevice(index: Int)
+
+/** Gives the queue entry at [index] the path and tags of [song], the same song after a move; if it plays, it plays on. */
+expect fun replaceInPlayListOnDevice(
+    index: Int,
+    song: Song,
+)
 
 /** Starts playing the queue at [trackNum] in one step; a separate resume could race the switch and play another track. */
 expect fun playTrackOnDevice(trackNum: Int)

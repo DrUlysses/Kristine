@@ -18,7 +18,3 @@ INSERT INTO playlist(name, artwork, state, created_at, updated_at) VALUES(?, ?, 
 
 deleteByName:
 DELETE FROM playlist WHERE name = ?;
-
-search:
-SELECT * FROM playlist WHERE name LIKE '%' || :query || '%'
-    OR name IN (SELECT playlist_name FROM playlist_song WHERE song_path LIKE '%' || :query || '%');

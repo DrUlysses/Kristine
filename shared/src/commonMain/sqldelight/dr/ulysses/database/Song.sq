@@ -61,13 +61,3 @@ SELECT path, fingerprint FROM song WHERE fingerprint IS NOT NULL;
 
 updateFingerprint:
 UPDATE song SET fingerprint = :fingerprint WHERE path = :path;
-
--- Also the songs of playlists of that name, after the songs that match themselves
-search:
-SELECT path, title, artist, album, duration, state FROM song
-WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%' OR album LIKE '%' || :query || '%'
-    OR path IN (
-        SELECT song_path FROM playlist_song
-        WHERE playlist_name LIKE '%' || :query || '%' OR song_path LIKE '%' || :query || '%'
-    )
-ORDER BY title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%' OR album LIKE '%' || :query || '%' DESC;

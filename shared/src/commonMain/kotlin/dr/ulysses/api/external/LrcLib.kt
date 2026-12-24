@@ -85,11 +85,7 @@ internal object LrcLib {
         block: HttpRequestBuilder.() -> Unit,
     ): String? {
         val response = http.get(url) {
-            // LRCLIB asks clients to name themselves
-            header(
-                key = HttpHeaders.UserAgent,
-                value = "Kristine music player"
-            )
+            nameClient()
             block()
         }
         if (response.status == HttpStatusCode.NotFound) {

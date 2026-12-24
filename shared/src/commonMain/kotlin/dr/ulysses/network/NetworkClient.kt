@@ -228,7 +228,8 @@ class NetworkClient {
 
     fun send(command: WebSocketCommand) {
         val session = session ?: return
-        scope.launch {
+        // Started right here, so the commands leave in the order they were given
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 session.sendSerialized<WebSocketCommand>(command)
             } catch (e: Exception) {
@@ -242,7 +243,7 @@ class NetworkClient {
 
     internal fun sendTask(command: TaskCommand) {
         val session = tasksSession ?: return
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 session.send(Frame.Text(Json.encodeToString(command)))
             } catch (e: Exception) {
