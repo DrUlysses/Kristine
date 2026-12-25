@@ -18,7 +18,12 @@ import kotlin.time.Duration.Companion.seconds
  * Kristine as a client of an MPD server, like `mpc`: it plays and browses MPD's library and follows MPD's one queue,
  * which every client of the server shares. Songs are MPD's, by their path in MPD's music folder.
  */
-internal class MpdClient {
+internal class MpdClient(
+    /**
+     * A command needs a password, or one that allows more.
+     */
+    private val onDenied: () -> Unit,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // One command at a time on the command connection; the other connection only waits for changes
@@ -28,10 +33,11 @@ internal class MpdClient {
     private var library: List<Song>? = null
     private var queue: List<Song> = emptyList()
     private var playState = "stop"
+    private var onPosition: (PositionUpdate) -> Unit = {}
 
     /**
-     * Connects and reports MPD's queue with [onWindow] whenever it changes, until the connection ends or the caller
-     * is canceled.
+     * Connects and reports MPD's queue with [onWindow] whenever it changes, and its position with [onPosition] when
+     * asked, until the connection ends or the caller is canceled.
      */
     suspend fun connect(
         address: String,
@@ -39,7 +45,9 @@ internal class MpdClient {
         password: String?,
         onConnected: () -> Unit,
         onWindow: (QueueWindowUpdate) -> Unit,
+        onPosition: (PositionUpdate) -> Unit,
     ) {
+        this.onPosition = onPosition
         val commandSocket = openMpdSocket(
             address = address,
             port = port
@@ -107,6 +115,9 @@ internal class MpdClient {
                 Logger.e(e) {
                     "MPD: ${command::class.simpleName} failed"
                 }
+                if (e is MpdException && e.isDenied) {
+                    onDenied()
+                }
             }
         }
     }
@@ -125,7 +136,9 @@ internal class MpdClient {
             )
 
             is PlaySongCommand -> {
-                val position = queue.indexOfFirst {
+                val position = command.index?.takeIf {
+                    queue.getOrNull(it)?.path == command.song.path
+                } ?: queue.indexOfFirst {
                     it.path == command.song.path
                 }
                 if (position >= 0) {
@@ -137,6 +150,14 @@ internal class MpdClient {
                             "play ${queue.size}"
                         )
                     )
+                }
+            }
+
+            // Another client may have changed the queue meanwhile
+            is MoveInQueueCommand -> {
+                val song = songs(command("playlistinfo ${command.from}")).singleOrNull()
+                if (song?.path == command.path) {
+                    command("move ${command.from} ${command.to}")
                 }
             }
 
@@ -164,9 +185,17 @@ internal class MpdClient {
             PreviousCommand -> command("previous")
             // MPD only plays on its own outputs
             is PlayHereCommand -> Unit
+            is AnswerApprovalCommand -> Unit
             // MPD has no tags to pick by
             is RadioCommand -> Unit
-            is PositionCommand -> Unit
+            is PositionCommand -> command("status").toMap()["elapsed"]?.toDoubleOrNull()?.let {
+                onPosition(
+                    PositionUpdate(
+                        sentAtMs = command.sentAtMs,
+                        positionMs = (it * 1000).toLong()
+                    )
+                )
+            }
         }
     }
 
@@ -298,6 +327,7 @@ internal class MpdClient {
             },
             isPlaying = playState == "play",
             queue = queue,
+            currentIndex = position,
             position = status["elapsed"]?.toDoubleOrNull()?.toInt(),
             // -1 where MPD has no mixer to set
             volume = status["volume"]?.toIntOrNull()?.takeIf {
@@ -371,5 +401,9 @@ internal class MpdClient {
         return songs
     }
 
-    private fun quote(argument: String) = "\"" + argument.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    // A line break, e.g. pasted with a password, would end the command early
+    private fun quote(argument: String) =
+        "\"" + argument.replace("\\", "\\\\").replace("\"", "\\\"").filterNot {
+            it == '\n' || it == '\r'
+        } + "\""
 }

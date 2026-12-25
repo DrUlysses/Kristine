@@ -20,3 +20,20 @@ internal actual fun returnFreedMemory() {
         }
     }
 }
+
+/**
+ * ONNX Runtime sends usage data to Microsoft on Linux and macOS, and its own setting doesn't stop that. It reads this
+ * variable when it loads, so call this before the first model is opened.
+ */
+fun stopUsageData() {
+    if (Platform.isWindows()) {
+        return
+    }
+    runCatching {
+        NativeLibrary.getInstance("c").getFunction("setenv").invokeInt(arrayOf<Any>("ORT_DISABLE_TELEMETRY", "1", 1))
+    }.onFailure {
+        Logger.e(it) {
+            "Turning off ONNX Runtime's usage data failed"
+        }
+    }
+}

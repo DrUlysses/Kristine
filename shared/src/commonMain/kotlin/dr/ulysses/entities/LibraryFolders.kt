@@ -6,14 +6,26 @@ import dr.ulysses.player.Player
 import io.github.vinceglb.filekit.PlatformFile
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * The folder sorted songs are filed in; null where song files can't be moved (the browser).
+ * The folder sorted songs are filed in; null where song files can't be moved (some browsers).
  */
 expect suspend fun musicFolder(): String?
+
+/**
+ * Whether this device's song files can be changed: always, except in the browser, where it takes an open music folder and
+ * a browser that can write to it.
+ */
+internal expect val canChangeFiles: StateFlow<Boolean>
+
+/**
+ * Lets the user pick the web app's music folder; other devices set its path in Settings.
+ */
+expect fun chooseMusicFolder()
 
 /**
  * Where a file picker opens for [path], a plain file path; null in the browser, whose pickers have no folders.
@@ -53,12 +65,12 @@ expect suspend fun writeSongFile(
 expect fun readSongFile(path: String): SongContent?
 
 /**
- * The playlist files (.m3u, .m3u8) in the folder [root] and below; empty in the browser.
+ * The playlist files (.m3u, .m3u8) in the folder [root] and below.
  */
 internal expect suspend fun playlistFiles(root: String): List<String>
 
 /**
- * The text of the file at [path], a plain file path; null when it can't be read, and in the browser.
+ * The text of the file at [path], a plain file path; null when it can't be read.
  */
 internal expect suspend fun readTextFile(path: String): String?
 
@@ -82,7 +94,8 @@ data class Move(
 
 /**
  * What organizing would do: the moves into [root], and the songs it leaves where they are, with why; the playlist
- * files it imports as playlists, and how many empty folders it deletes.
+ * files it imports as playlists, those that stay as none of their songs are in the library, and how many empty folders
+ * it deletes.
  */
 @Serializable
 data class OrganizePlan(
@@ -90,6 +103,7 @@ data class OrganizePlan(
     val moves: List<Move>,
     val skipped: List<Pair<Song, String>>,
     val playlistFiles: List<String> = emptyList(),
+    val unmatchedPlaylistFiles: List<String> = emptyList(),
     val emptyFolders: Int = 0,
 ) {
     @Transient
@@ -105,7 +119,14 @@ suspend fun planOrganize(): OrganizePlan? {
         return LibraryClient.organizePlan()
     }
     val root = musicFolder() ?: return null
-    val moves = SongRepository.getAllSongs()
+    val library = SongRepository.getAllSongs()
+    val (playlistFiles, unmatched) = playlistFiles(root).partition {
+        playlistFileSongs(
+            file = it,
+            library = library
+        ).isNotEmpty()
+    }
+    val moves = library
         .filter {
             it.state == Song.State.Sorted
         }.map {
@@ -133,7 +154,8 @@ suspend fun planOrganize(): OrganizePlan? {
     }
     return OrganizePlan(
         root = root,
-        playlistFiles = playlistFiles(root),
+        playlistFiles = playlistFiles,
+        unmatchedPlaylistFiles = unmatched,
         emptyFolders = emptyFolders(
             root = root,
             delete = false

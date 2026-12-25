@@ -21,7 +21,7 @@ fun RemoveSongsButton(
     name: String,
     onRemoved: () -> Unit,
 ) {
-    if (!canManageLibrary() || songs.isEmpty()) {
+    if (songs.isEmpty()) {
         return
     }
     var isExpanded by remember {
@@ -39,6 +39,7 @@ fun RemoveSongsButton(
     val isOne = songs.size == 1
     Box {
         IconButton(
+            enabled = canManageLibrary(),
             onClick = {
                 isExpanded = true
             }

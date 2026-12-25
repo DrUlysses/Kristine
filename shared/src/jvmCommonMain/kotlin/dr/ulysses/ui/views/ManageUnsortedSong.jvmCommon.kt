@@ -2,20 +2,47 @@ package dr.ulysses.ui.views
 
 import dr.ulysses.entities.Song
 import dr.ulysses.entities.editSongFile
+import dr.ulysses.entities.opusTagsOf
+import dr.ulysses.fingerprint.saveOpusTags
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.id3.valuepair.ImageFormats
-import org.jaudiotagger.tag.images.ArtworkFactory
+import org.jaudiotagger.tag.images.StandardArtwork
 import org.jaudiotagger.tag.reference.PictureTypes
 import java.io.File
 
+/**
+ * FLAC and Ogg Vorbis want the picture's size, which jaudiotagger reads with javax.imageio: Android has none, and it
+ * knows no WebP. 0 stands for an unknown size.
+ */
+private class TagArtwork : StandardArtwork() {
+    override fun setImageFromData(): Boolean {
+        runCatching {
+            super.setImageFromData()
+        }
+        return true
+    }
+}
+
 /** Writes the edited metadata into the audio file's tags. */
-actual fun onSongSave(song: Song): Result<Song> = runCatching {
+actual suspend fun onSongSave(song: Song): Result<Song> = runCatching {
     val file = File(song.path.substringAfter("file:///"))
     require(file.exists()) {
         "Song file $file doesn't exist"
     }
     editSongFile(file) { editable ->
+        if (opusTagsOf(editable) != null) {
+            saveOpusTags(
+                path = editable.path,
+                title = song.title,
+                artist = song.artist,
+                album = song.album.orEmpty(),
+                artwork = song.artwork
+            )?.let {
+                error(it)
+            }
+            return@editSongFile
+        }
         AudioFileIO.read(editable).apply {
             tagOrCreateAndSetDefault.apply {
                 setField(FieldKey.TITLE, song.title)
@@ -25,9 +52,10 @@ actual fun onSongSave(song: Song): Result<Song> = runCatching {
                     deleteArtworkField()
                     // Without its type and role, MP3 players don't show the picture
                     setField(
-                        ArtworkFactory.getNew().apply {
+                        TagArtwork().apply {
                             binaryData = artwork
-                            mimeType = ImageFormats.getMimeTypeForBinarySignature(artwork)
+                            // jaudiotagger knows every common type but WebP
+                            mimeType = ImageFormats.getMimeTypeForBinarySignature(artwork) ?: "image/webp"
                             pictureType = PictureTypes.DEFAULT_ID
                         }
                     )

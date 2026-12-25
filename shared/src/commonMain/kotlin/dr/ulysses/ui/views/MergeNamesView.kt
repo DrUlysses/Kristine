@@ -26,8 +26,8 @@ import kotlinx.coroutines.ensureActive
 const val MERGE_NAMES = "Merge names"
 
 /**
- * The artists and albums spelled more than one way, each to merge into one spelling. Those with one spelling to merge
- * into come first, to merge all at once.
+ * The artists and albums spelled more than one way, and names with track numbers or release notes, each to merge into
+ * one spelling. Those with one spelling to merge into come first, to merge all at once.
  */
 @Composable
 fun MergeNamesView() {
@@ -104,15 +104,16 @@ fun MergeNamesView() {
                 )
 
                 shown.isEmpty() -> Text(
-                    text = "Every artist and album is spelled one way.",
+                    text = "Every name is spelled one way, without track numbers or edition notes.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
                 else -> {
                     Text(
-                        text = "${shown.size} names are spelled more than one way. Merging writes one spelling into " +
-                                "the songs' tags and moves sorted songs to its folder. Featured artists move to " +
-                                "the song titles, so only the main artist remains.",
+                        text = "${shown.size} names are spelled more than one way or carry a track number or a " +
+                                "note like \"(Deluxe)\". Merging writes the chosen name into the songs' tags and " +
+                                "moves sorted songs to its folder. Featured artists move to the song titles, so " +
+                                "only the main artist remains.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     when {
@@ -187,7 +188,7 @@ fun MergeNamesView() {
             },
             text = {
                 Text(
-                    "These artists and albums have one spelling to merge into. It's written into the tags of " +
+                    "These artists, albums and titles have one spelling to merge into. It's written into the tags of " +
                             "their ${songs(oneChoice.sumOf { it.songs.size })}, and sorted ones move to its folder."
                 )
             },
@@ -242,7 +243,7 @@ private fun GroupCard(
         }
     )
     val featured = group.songs.firstOrNull {
-        featuredOf(it).isNotEmpty()
+        group.kind == NameGroup.Kind.Artist && featuredOf(it).isNotEmpty()
     }
 
     OutlinedCard(
@@ -254,10 +255,9 @@ private fun GroupCard(
             )
         ) {
             Text(
-                text = if (group.isAlbum) {
-                    "Album · ${group.artist} · ${songs(group.songs.size)}"
-                } else {
-                    "Artist · ${songs(group.songs.size)}"
+                text = when (group.kind) {
+                    NameGroup.Kind.Artist -> "Artist · ${songs(group.songs.size)}"
+                    else -> "${group.kind.name} · ${group.artist} · ${songs(group.songs.size)}"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -265,10 +265,10 @@ private fun GroupCard(
             )
             Text(
                 text = "Now: " + group.songs.map { song ->
-                    if (group.isAlbum) {
-                        albumOf(song).orEmpty()
-                    } else {
-                        song.artist.trim()
+                    when (group.kind) {
+                        NameGroup.Kind.Artist -> song.artist.trim()
+                        NameGroup.Kind.Album -> albumOf(song).orEmpty()
+                        NameGroup.Kind.Title -> song.title.trim()
                     }
                 }.distinct().joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -343,19 +343,21 @@ private fun GroupCard(
 }
 
 /**
- * How Deezer spells the group's artist or album; null when it doesn't know it or can't be reached.
+ * How Deezer spells the group's artist or album; null for a title, and when it doesn't know it or can't be reached.
  */
 private suspend fun deezerSpelling(group: NameGroup) = runCatching {
-    if (group.isAlbum) {
-        Catalog.album(
-            artist = group.artist,
-            title = albumTitleOf(group.songs.first())!!
-        )?.title
-    } else {
+    when (group.kind) {
         // Deezer finds an artist only by a spelling close to its own
-        group.spellings.firstNotNullOfOrNull { [name] ->
+        NameGroup.Kind.Artist -> group.spellings.firstNotNullOfOrNull { [name] ->
             Catalog.artistName(name)
         }
+
+        NameGroup.Kind.Album -> Catalog.album(
+            artist = group.artist,
+            title = albumTitleOf(group.songs.first())!!
+        )?.title?.let(::plainAlbum)
+
+        NameGroup.Kind.Title -> null
     }
 }.onFailure {
     currentCoroutineContext().ensureActive()

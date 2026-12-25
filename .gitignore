@@ -15,7 +15,8 @@ captures
 /kristine.log*
 # The desktop server's private key (ServerCertificate)
 /*.keystore
-pebbleApp/src/nativeInterop/cinterop/*.def
+# An old experiment for the Pebble watch, kept only on this PC
+/pebbleApp/
 graphify-out
 kotlin-js-store
 .kotlin
@@ -23,4 +24,6 @@ kotlin-js-store
 /fingerprint/target/
 /ml/*
 /docs/*
+# The trial of a server without Java, with its tests; needs this PC's files
+/graalvm/
 Plan.md

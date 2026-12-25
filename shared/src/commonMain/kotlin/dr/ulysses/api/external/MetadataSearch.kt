@@ -3,9 +3,8 @@ package dr.ulysses.api.external
 import dr.ulysses.Logger
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
-import dr.ulysses.entities.SettingKey
-import dr.ulysses.entities.SettingsRepository
-import dr.ulysses.entities.Song
+import dr.ulysses.entities.*
+import dr.ulysses.network.canPlayServerSongsHere
 import io.ktor.client.request.*
 import io.ktor.client.request.forms.*
 import io.ktor.client.statement.*
@@ -34,7 +33,8 @@ data class MetadataCandidate(
 )
 
 /**
- * Audio fingerprint from Chromaprint, or null where the file can't be decoded (WMA, Opus) and in the browser.
+ * Audio fingerprint from Chromaprint, or null where the file can't be decoded (WMA needs ffmpeg, and
+ * doesn't work on Android) and in the browser.
  */
 @Serializable
 data class AudioFingerprint(
@@ -58,6 +58,17 @@ private suspend fun fingerprintOf(path: String): AudioFingerprint? = if (isRemot
  * [audioFingerprint] is.
  */
 expect suspend fun rawFingerprint(path: String): IntArray?
+
+/**
+ * What the hidden game follows in a song; null where [audioFingerprint] is.
+ */
+expect suspend fun rhythm(path: String): Rhythm?
+
+/**
+ * As [rhythm], but with the beats and bars a neural network hears, which takes seconds to minutes; without beats when
+ * it isn't sure of them. Null when this device can't run it, or not now.
+ */
+expect suspend fun betterRhythm(path: String): Rhythm?
 
 /**
  * Finds metadata for a song whose tags may be empty or wrong, the way Picard and beets do:
@@ -201,7 +212,8 @@ object MetadataSearch {
                 }
             }.sortedByDescending {
                 it.score
-            }.toList()
+            }.map(::withPlainNames)
+            .toList()
         ranked.distinctBy {
             normalize(it.title) to normalize(it.artist)
         }.take(3)
@@ -212,6 +224,14 @@ object MetadataSearch {
                 )
             }
     }
+
+    /**
+     * [candidate] as its names are written into the library: catalogs add "(Deluxe Edition)" or "(2011 Remaster)".
+     */
+    internal fun withPlainNames(candidate: MetadataCandidate) = candidate.copy(
+        title = plainTitle(candidate.title),
+        album = candidate.album?.let(::plainAlbum)
+    )
 
     /**
      * [candidate] with the album of the same recording among [others] when it has none: AcoustID often knows a song
@@ -262,21 +282,16 @@ object MetadataSearch {
     }
 
     /**
-     * The catalog's cover for a song whose file has none: a track with its title by its artist, from its own album
-     * when the catalog has that one; null when nothing matches.
+     * The catalog's cover for a song whose file has none, from its own album when the catalog has that one; null when
+     * nothing is clearly the same song, as nobody looks at it before it's stored.
      */
     suspend fun cover(song: Song): ByteArray? {
         val title = clean(song.title)
         val url = deezer("${song.artist} $title").filter {
-            it.artworkUrl != null &&
-                    similarity(
-                        a = it.artist,
-                        b = song.artist
-                    ) >= MIN_TITLE_SIMILARITY &&
-                    similarity(
-                        a = it.title,
-                        b = title
-                    ) >= MIN_TITLE_SIMILARITY
+            it.artworkUrl != null && AutoSort.isSameSong(
+                song = song,
+                match = it
+            )
         }.maxByOrNull {
             similarity(
                 a = it.album,
@@ -709,12 +724,16 @@ object MetadataSearch {
      * missing, AcoustID's error, or that AcoustID doesn't know the recording.
      */
     suspend fun whyNoSoundMatch(song: Song): String {
+        if (!canPlayServerSongsHere && !isRemote) {
+            return "A browser can't identify songs by their sound. The desktop app or a server can."
+        }
         if (acoustIdKey() == null) {
             return "To identify songs by their sound, set AcoustIdApiKey in Settings: a free application key " +
                     "from acoustid.org."
         }
         if (fingerprintOf(song.path) == null) {
-            return "Couldn't fingerprint this file: its format can't be decoded for that (WMA, Opus), or it can't be read."
+            return "Couldn't fingerprint this file: it can't be read or decoded. " +
+                    "WMA needs FFmpeg on the computer that has the file, and isn't supported on Android."
         }
         return runCatching {
             bySound(song)

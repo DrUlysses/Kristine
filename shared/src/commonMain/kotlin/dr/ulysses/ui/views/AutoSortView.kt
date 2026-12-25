@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.AutoSort
+import dr.ulysses.entities.plainAlbum
 import dr.ulysses.ui.elements.ListScrollbar
 import dr.ulysses.ui.elements.songs
 
@@ -158,7 +159,7 @@ fun AutoSortView() {
                             Text(
                                 text = listOfNotNull(
                                     artist,
-                                    AutoSort.albumToKeep(proposal.song) ?: album,
+                                    (AutoSort.albumToKeep(proposal.song) ?: album)?.let(::plainAlbum),
                                     if (soundMatch != null) {
                                         "same sound"
                                     } else {

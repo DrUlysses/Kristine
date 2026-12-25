@@ -25,7 +25,19 @@ enum class SettingKey {
     AiServer, // a local model server (OpenAI chat API) for tags, playlists and sorting; empty is off
     AiModel, // which of the AI server's models to use; empty uses its first
     KeepRunning, // Android: a notification keeps the app running in the background; "true" is on
+    OwnLibrary, // the web app: "true" when it was last used without a server, so it doesn't go back to one; not shown in Settings
+    ServerKeys, // this device's key for each server that approved it, as JSON; never shown or sent
+    GameBestScore, // of the hidden game; not shown in Settings
+    MpdPasswords, // the passwords of recent MPD servers, as JSON; never shown or sent
 }
+
+/**
+ * Secrets only this device knows: neither listed in Settings nor given to its clients.
+ */
+internal val DEVICE_SECRETS = setOf(
+    SettingKey.ServerKeys,
+    SettingKey.MpdPasswords
+)
 
 @Serializable
 data class Setting(
@@ -82,6 +94,6 @@ object SettingsRepository : KoinComponent {
 }
 
 /**
- * Keeps [setting] where the DB ends with the app: the web app's is only in memory.
+ * Keeps [setting] where the DB may end with the app: some browsers have it only in memory.
  */
 internal expect fun keepSetting(setting: Setting)

@@ -2,6 +2,7 @@ package dr.ulysses.network
 
 import dr.ulysses.Logger
 import dr.ulysses.SUPPORTED_EXTENSIONS
+import dr.ulysses.api.internal.LibraryRoutes
 import dr.ulysses.api.internal.libraryApi
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
@@ -13,10 +14,12 @@ import io.ktor.serialization.kotlinx.*
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
+import io.ktor.server.plugins.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
+import io.ktor.util.*
 import io.ktor.utils.io.core.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
@@ -26,6 +29,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.net.InetAddress
 import java.net.NetworkInterface
+import kotlin.time.Duration.Companion.seconds
 import kotlin.use
 
 // A container sets these when the usual ports are taken; clients must use the same discovery port
@@ -51,7 +55,7 @@ actual class NetworkServer {
 
     // Each client gets the windows in their order; one that lags behind skips to the latest, and one that connects
     // later gets it right away
-    private val windows = MutableSharedFlow<String>(
+    private val windows = MutableSharedFlow<QueueWindowUpdate>(
         replay = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
@@ -136,7 +140,7 @@ actual class NetworkServer {
                 contentConverter = KotlinxWebsocketSerializationConverter(Json)
             }
             // The web app is served from another origin. Any other website open in a browser here must not reach the
-            // library through it, which has no login; the apps send no origin
+            // server through it; the apps send no origin
             install(
                 createApplicationPlugin("AllowWebApp") {
                     onCall { call ->
@@ -152,7 +156,49 @@ actual class NetworkServer {
                     }
                 }
             )
+            // After the origin's check, whose header the browser needs to read a refusal
+            install(
+                createApplicationPlugin("ApprovedDevices") {
+                    onCall { call ->
+                        // The browser's question before a cross-origin call carries no key
+                        if (
+                            call.response.isCommitted ||
+                            call.request.path() == PAIR_ROUTE ||
+                            call.request.httpMethod == HttpMethod.Options
+                        ) {
+                            return@onCall
+                        }
+                        val device = call.deviceKey()?.let {
+                            DeviceAccess.deviceOf(it)
+                        }
+                        if (device == null) {
+                            call.respond(HttpStatusCode.Unauthorized)
+                        } else {
+                            call.attributes[DEVICE] = device
+                        }
+                    }
+                }
+            )
             routing {
+                get(DEVICE_ROUTE) {
+                    call.respond(HttpStatusCode.OK)
+                }
+                webSocket(
+                    path = PAIR_ROUTE,
+                    protocol = SOCKET_PROTOCOL
+                ) {
+                    pair(tlsFront?.clientAddress(call.request.origin.remotePort).orEmpty())
+                }
+                post(LibraryRoutes.DEVICES) {
+                    call.respondText(
+                        text = Json.encodeToString(
+                            DeviceAccess.devices.first().map {
+                                it.copy(isThis = it.id == call.attributes[DEVICE].id)
+                            }
+                        ),
+                        contentType = ContentType.Application.Json
+                    )
+                }
                 // The web app's JSON calls are cross-origin: the browser asks first, and refuses them on no answer
                 options("{...}") {
                     call.response.header(
@@ -168,11 +214,40 @@ actual class NetworkServer {
                     call.respond(HttpStatusCode.NoContent)
                 }
                 libraryApi()
-                webSocket("/player") {
+                webSocket(
+                    path = "/player",
+                    protocol = SOCKET_PROTOCOL
+                ) {
+                    closeOnRemoval()
                     // Ends with the connection
                     launch {
-                        windows.collect {
-                            send(Frame.Text(it))
+                        // The whole queue may be long, so it only goes out when it changed
+                        var sentQueue: List<Song>? = null
+                        windows.collect { window ->
+                            val queue = window.queue.takeIf {
+                                it !== sentQueue
+                            }
+                            send(
+                                Frame.Text(
+                                    Json.encodeToString<PlayerUpdate>(
+                                        window.copy(
+                                            queue = queue?.map {
+                                                it.copy(
+                                                    artwork = null
+                                                )
+                                            }
+                                        )
+                                    )
+                                )
+                            )
+                            sentQueue = window.queue
+                        }
+                    }
+                    launch {
+                        DeviceAccess.asApprover {
+                            DeviceAccess.requests.collect {
+                                send(Frame.Text(Json.encodeToString<PlayerUpdate>(ApprovalRequestsUpdate(it))))
+                            }
                         }
                     }
                     try {
@@ -336,11 +411,20 @@ actual class NetworkServer {
         command: WebSocketCommand,
         session: DefaultWebSocketSession,
     ) {
-        // Anyone on the LAN can send commands, so only songs from this library are played; a client sends its own
-        // copies, which are looked up here
+        // Only songs from this library are played; a client sends its own copies, which are looked up here
         when (command) {
-            is PlaySongCommand -> SongRepository.findMatch(command.song)?.let {
-                Player.onPlaySongCommand(it)
+            is PlaySongCommand -> {
+                val index = command.index
+                if (
+                    index != null &&
+                    Player.state.currentPlaylist.songs.getOrNull(index)?.path == command.song.path
+                ) {
+                    Player.onPlayInQueueCommand(index)
+                } else {
+                    SongRepository.findMatch(command.song)?.let {
+                        Player.onPlaySongCommand(it)
+                    }
+                }
             }
 
             is SetPlaylistCommand -> {
@@ -357,6 +441,16 @@ actual class NetworkServer {
                 }
             }
 
+            is MoveInQueueCommand -> {
+                val song = Player.state.currentPlaylist.songs.getOrNull(command.from)
+                if (song?.path == command.path) {
+                    Player.onMoveInQueueCommand(
+                        from = command.from,
+                        to = command.to
+                    )
+                }
+            }
+
             PauseCommand -> Player.onPauseCommand()
             is SeekCommand -> Player.onSeekCommand(command.position)
             is SetVolumeCommand -> Player.onVolumeCommand(command.volume)
@@ -369,6 +463,11 @@ actual class NetworkServer {
             is PlayHereCommand -> setPlayingHere(
                 session = session,
                 enabled = command.enabled
+            )
+
+            is AnswerApprovalCommand -> DeviceAccess.answer(
+                requestId = command.requestId,
+                number = command.number
             )
 
             // The answer goes out right away, so its delay stays in the round trip
@@ -405,14 +504,74 @@ actual class NetworkServer {
                 windowPaths = update.songs.mapTo(HashSet()) {
                     it.path
                 }
-                windows.tryEmit(Json.encodeToString<PlayerUpdate>(update))
+                windows.tryEmit(update)
             }
 
             // Only sent to the client that asked
             is PositionUpdate -> Unit
+
+            // Every client's connection sends them itself
+            is ApprovalRequestsUpdate -> Unit
         }
     }
 }
+
+private val DEVICE = AttributeKey<ApprovedDevice>("ApprovedDevice")
+
+/** The key the device sent: in a header, or as a WebSocket's second protocol. */
+private fun ApplicationCall.deviceKey(): String? =
+    request.header(HttpHeaders.Authorization)?.removePrefix("Bearer ")
+        ?: request.headers.getAll(HttpHeaders.SecWebSocketProtocol)?.flatMap {
+            it.split(',')
+        }?.map(String::trim)?.lastOrNull()
+
+/** Ends the connection once its device isn't approved anymore. */
+internal fun DefaultWebSocketServerSession.closeOnRemoval() {
+    val id = call.attributes[DEVICE].id
+    launch {
+        DeviceAccess.devices.first { devices ->
+            devices.none {
+                it.id == id
+            }
+        }
+        close(
+            CloseReason(
+                code = CloseReason.Codes.VIOLATED_POLICY,
+                message = "Removed"
+            )
+        )
+        // A client that doesn't answer the close could go on sending
+        this@closeOnRemoval.cancel()
+    }
+}
+
+private suspend fun DefaultWebSocketServerSession.pair(address: String) {
+    suspend fun receive(): PairCommand? {
+        while (true) {
+            val frame = incoming.receiveCatching().getOrNull() ?: return null
+            if (frame is Frame.Text) {
+                return runCatching {
+                    Json.decodeFromString<PairCommand>(frame.readText())
+                }.getOrNull()
+            }
+        }
+    }
+
+    // It has to say its name at once, and not keep an unapproved connection open
+    val hello = withTimeoutOrNull(HELLO_TIME) {
+        receive()
+    } as? PairHello ?: return
+    DeviceAccess.pair(
+        deviceName = hello.name,
+        address = address,
+        send = {
+            send(Frame.Text(Json.encodeToString<PairUpdate>(it)))
+        },
+        receive = ::receive
+    )
+}
+
+private val HELLO_TIME = 10.seconds
 
 /** This device's LAN addresses, the one other devices most likely reach first. */
 // shortcut: Ktor has no API to list network interfaces, so this one call stays on java.net

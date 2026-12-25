@@ -22,10 +22,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import dr.ulysses.api.internal.isRemote
-import dr.ulysses.entities.Playlist
-import dr.ulysses.entities.Song
-import dr.ulysses.entities.SongRepository
-import dr.ulysses.entities.canDownloadSongs
+import dr.ulysses.entities.*
 import dr.ulysses.ui.components.SongsList
 import dr.ulysses.ui.elements.canManageLibrary
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -331,7 +328,7 @@ fun ManagePlaylist(
                                 )
                             }
                         },
-                        action = { song ->
+                        action = { _, song ->
                             if (song.path in paths) {
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
@@ -360,15 +357,17 @@ fun ManagePlaylist(
                     SongsList(
                         modifier = Modifier.fillMaxSize(),
                         songs = playlist.songs,
-                        onSongsChanged = { songs ->
+                        onMove = { from, to ->
                             onPlaylistChanged(
                                 playlist.copy(
-                                    songs = songs
+                                    songs = playlist.songs.moved(
+                                        from = from,
+                                        to = to
+                                    )
                                 )
                             )
                         },
-                        rearrangeable = true,
-                        action = { song ->
+                        action = { _, song ->
                             IconButton(
                                 onClick = {
                                     onPlaylistChanged(

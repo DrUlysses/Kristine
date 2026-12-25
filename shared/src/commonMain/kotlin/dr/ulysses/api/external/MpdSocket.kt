@@ -34,4 +34,9 @@ internal expect suspend fun openMpdSocket(
 /**
  * The server refused a command, e.g. a wrong password or an unknown song.
  */
-internal class MpdException(message: String) : Exception(message)
+internal class MpdException(message: String) : Exception(message) {
+    /**
+     * A wrong password (3), or something that needs a password or another one (4).
+     */
+    val isDenied = message.startsWith("ACK [3@") || message.startsWith("ACK [4@")
+}

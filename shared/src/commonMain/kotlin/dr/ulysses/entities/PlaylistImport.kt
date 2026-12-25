@@ -20,22 +20,16 @@ internal suspend fun importPlaylistFiles(root: String): Int {
     ).associateBy {
         it.name
     }
-    return files.count { file ->
-        val entries = playlistEntries(
+    val imported = files.filter { file ->
+        val songs = playlistFileSongs(
             file = file,
-            text = readTextFile(file) ?: return@count false
-        )
-        val songs = SongRepository.findMatches(
-            songs = entries,
             library = library
-        ).filterNotNull().distinctBy {
-            it.path
-        }
+        )
         if (songs.isEmpty()) {
             Logger.w {
-                "None of the ${entries.size} songs of $file are in the library; it stays"
+                "None of the songs of $file are in the library; it stays"
             }
-            return@count false
+            return@filter false
         }
         val name = file.substringAfterLast('/').substringBeforeLast('.')
         val existing = playlists[name]
@@ -66,10 +60,30 @@ internal suspend fun importPlaylistFiles(root: String): Int {
                 onThisDevice = true
             )
         }
-        allowChanges(listOf(file))
-        deleteSongFile(file)
         true
     }
+    // All at once, or Android asks for each file
+    allowChanges(imported)
+    imported.forEach {
+        deleteSongFile(it)
+    }
+    return imported.size
+}
+
+/**
+ * The songs of [library] that the playlist file [file] lists; empty when it can't be read.
+ */
+internal suspend fun playlistFileSongs(
+    file: String,
+    library: List<Song>,
+): List<Song> = SongRepository.findMatches(
+    songs = playlistEntries(
+        file = file,
+        text = readTextFile(file) ?: return emptyList()
+    ),
+    library = library
+).filterNotNull().distinctBy {
+    it.path
 }
 
 /**

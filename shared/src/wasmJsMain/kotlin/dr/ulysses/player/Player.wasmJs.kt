@@ -1,137 +1,322 @@
 package dr.ulysses.player
 
+import dr.ulysses.Logger
+import dr.ulysses.entities.MusicFolder
 import dr.ulysses.entities.Song
+import dr.ulysses.entities.moved
 import kotlinx.browser.document
+import kotlinx.browser.localStorage
+import kotlinx.browser.window
+import kotlinx.coroutines.*
 import org.w3c.dom.HTMLAudioElement
+import org.w3c.dom.url.URL
+import kotlin.js.Promise
 
-private var audioElement: HTMLAudioElement? = null
-private var playlist: List<String> = emptyList()
-private var currentTrackIndex: Int = 0
+private val scope = MainScope()
+private var queue: List<String> = emptyList()
+private var currentIndex = 0
 private var repeat = RepeatMode.All
 private var isPlayingCallback: ((Boolean) -> Unit)? = null
-private var currentPlayingCallback: ((String?) -> Unit)? = null
+private var currentPlayingCallback: ((String?, Int) -> Unit)? = null
 
-private fun initAudioElement() {
-    if (audioElement == null) {
-        audioElement = (document.createElement("audio") as HTMLAudioElement).apply {
-            id = "audio-player"
-            addEventListener(
-                type = "play",
-                callback = {
-                    isPlayingCallback?.invoke(true)
-                }
-            )
+// Reading a song's file takes a moment; a newer command replaces the one before
+private var loading: Job? = null
 
-            addEventListener(
-                type = "pause",
-                callback = {
-                    isPlayingCallback?.invoke(false)
-                }
-            )
+// The song the element has, as an address of its file in memory; null until it's loaded
+private var loadedUrl: String? = null
 
-            addEventListener(
-                type = "ended",
-                callback = {
-                    when {
-                        repeat == RepeatMode.One -> playTrackOnDevice(currentTrackIndex)
-                        currentTrackIndex < playlist.size - 1 -> playNextOnDevice()
-                        repeat == RepeatMode.All -> playTrackOnDevice(0)
-                    }
-                }
-            )
-            style.display = "none"
-            document.body?.appendChild(this)
+// Where a song not loaded yet starts
+private var startAtMs = 0L
+
+// What the user wants, also while the song is loading
+private var isWanted = false
+
+// Songs in a row that couldn't be played
+private var failedInARow = 0
+
+/**
+ * Plays the songs of [MusicFolder].
+ */
+internal val audioElement = (document.createElement("audio") as HTMLAudioElement).apply {
+    addEventListener("timeupdate") {
+        // Without a sound card a song also starts, and fails a moment later
+        if (currentTime > 1) {
+            failedInARow = 0
+        }
+    }
+    addEventListener("playing") {
+        isPlayingCallback?.invoke(true)
+    }
+    addEventListener("pause") {
+        // Also comes at a song's end, and when one is unloaded for the next
+        if (!isWanted) {
+            isPlayingCallback?.invoke(false)
+        } else if (!ended && loadedUrl != null) {
+            // Paused by the browser, e.g. with the keyboard's media key
+            isWanted = false
+            isPlayingCallback?.invoke(false)
+        }
+    }
+    addEventListener("play") {
+        isWanted = true
+    }
+    addEventListener("ended") {
+        if (repeat == RepeatMode.One) {
+            playTrackOnDevice(currentIndex)
+        } else {
+            goOn()
+        }
+    }
+    addEventListener("error") {
+        // A format the browser doesn't know, a broken file, or one gone while it played
+        if (loadedUrl != null) {
+            onUnplayable()
+        }
+    }
+    window.addEventListener("pagehide") {
+        keepPosition()
+    }
+}
+
+/**
+ * On to the next song, as when one ends.
+ */
+private fun goOn() {
+    when {
+        currentIndex < queue.lastIndex -> playTrackOnDevice(currentIndex + 1)
+        repeat == RepeatMode.All && queue.isNotEmpty() -> playTrackOnDevice(0)
+        else -> onStopped()
+    }
+}
+
+private fun onStopped() {
+    isWanted = false
+    isPlayingCallback?.invoke(false)
+}
+
+private fun unload() {
+    loading?.cancel()
+    loading = null
+    loadedUrl?.let {
+        loadedUrl = null
+        audioElement.pause()
+        audioElement.removeAttribute("src")
+        URL.revokeObjectURL(it)
+    }
+}
+
+/**
+ * Loads the current song and plays it if [isWanted].
+ */
+private fun load(positionMs: Long) {
+    unload()
+    startAtMs = positionMs
+    val path = queue.getOrNull(currentIndex) ?: return
+    loading = scope.launch {
+        // Without the folder every song would fail; asking for it works right after a click
+        if (!MusicFolder.open()) {
+            return@launch onStopped()
+        }
+        val file = MusicFolder.file(path)
+        loading = null
+        if (file == null) {
+            if (MusicFolder.isStillThere()) {
+                onUnplayable()
+            } else {
+                onStopped()
+            }
+            return@launch
+        }
+        loadedUrl = URL.createObjectURL(file).also {
+            audioElement.src = it
+        }
+        audioElement.currentTime = startAtMs / 1000.0
+        if (isWanted) {
+            play()
         }
     }
 }
 
-actual fun setPlayListOnDevice(songs: List<Song>) {
-    initAudioElement()
-    playlist = songs.map {
-        it.path
-    }
-    currentTrackIndex = 0
-
-    if (playlist.isNotEmpty()) {
-        audioElement?.src = playlist[0]
-        currentPlayingCallback?.invoke(playlist[0])
+private fun play() {
+    scope.launch {
+        runCatching {
+            playElement(audioElement).await()
+        }.onFailure {
+            ensureActive()
+            // Also when the next song interrupts it; a song that can't be played tells through its error event
+            Logger.d(it) {
+                "Playing didn't start"
+            }
+            if (isRefused(it)) {
+                onStopped()
+            }
+        }
     }
 }
 
+private fun playElement(audio: HTMLAudioElement): Promise<JsAny?> = js("audio.play()")
+
+// Browsers start sound only after the user did something on the page
+private fun isRefused(error: Throwable) = "NotAllowedError" in error.toString()
+
+private fun onUnplayable() {
+    Logger.w {
+        "Couldn't play ${queue.getOrNull(currentIndex)}"
+    }
+    unload()
+    if (++failedInARow < queue.size) {
+        goOn()
+    } else {
+        failedInARow = 0
+        onStopped()
+    }
+}
+
+/**
+ * The position in the current song, also while it's loading.
+ */
+internal fun positionOnDevice(): Long = if (loadedUrl == null) {
+    startAtMs
+} else {
+    (audioElement.currentTime * 1000).toLong()
+}
+
+/**
+ * Shows the last visit's queue, paused where it was; its song is loaded when the user plays it.
+ */
+internal suspend fun restoreQueueOnDevice() {
+    val positionMs = Player.restoreQueue() ?: return
+    queue = Player.state.currentPlaylist.songs.map {
+        it.path
+    }
+    currentIndex = Player.state.currentTrackNum
+    startAtMs = keptPosition(queue[currentIndex]) ?: positionMs
+}
+
+// The queue is saved with each new song and pause. A page that closes while playing can only store something at once
+private const val POSITION = "kristine.position"
+
+private fun keepPosition() {
+    queue.getOrNull(currentIndex)?.let {
+        val _ = runCatching {
+            localStorage.setItem(
+                key = POSITION,
+                value = "${positionOnDevice()} $it"
+            )
+        }
+    }
+}
+
+private fun keptPosition(path: String): Long? = runCatching {
+    localStorage.getItem(POSITION)
+}.getOrNull()?.takeIf {
+    it.substringAfter(' ') == path
+}?.substringBefore(' ')?.toLongOrNull()
+
+actual fun setPlayListOnDevice(songs: List<Song>) {
+    unload()
+    queue = songs.map {
+        it.path
+    }
+    currentIndex = 0
+    startAtMs = 0
+}
+
 actual fun removeFromPlayListOnDevice(index: Int) {
-    playlist = playlist.filterIndexed { i, _ ->
+    queue = queue.filterIndexed { i, _ ->
         i != index
     }
-    if (index < currentTrackIndex) {
-        currentTrackIndex--
+    if (index < currentIndex) {
+        currentIndex--
+    } else if (index == currentIndex) {
+        // Playing goes on with the song that takes its place
+        unload()
+        startAtMs = 0
     }
+}
+
+actual fun moveInPlayListOnDevice(
+    from: Int,
+    to: Int,
+) {
+    queue = queue.moved(
+        from = from,
+        to = to
+    )
+    currentIndex = Player.state.currentTrackNum
 }
 
 actual fun replaceInPlayListOnDevice(
     index: Int,
     song: Song,
 ) {
-    playlist = playlist.mapIndexed { i, path ->
+    queue = queue.mapIndexed { i, path ->
         if (i == index) {
             song.path
         } else {
             path
         }
     }
+    // The browser can't read the changed file through the old address
+    if (index == currentIndex) {
+        load(positionOnDevice())
+    }
 }
 
 actual fun pauseCurrentSongOnDevice() {
-    audioElement?.pause()
+    isWanted = false
+    audioElement.pause()
+    isPlayingCallback?.invoke(false)
 }
 
 actual fun resumeCurrentSongOnDevice() {
-    audioElement?.play()
+    isWanted = true
+    if (loadedUrl != null) {
+        play()
+    } else if (loading?.isActive != true) {
+        load(startAtMs)
+    }
 }
 
 actual fun stopCurrentSongOnDevice() {
-    audioElement?.pause()
-    audioElement?.currentTime = 0.0
+    unload()
+    startAtMs = 0
+    onStopped()
 }
 
 actual fun seekToOnDevice(positionMs: Long) {
-    audioElement?.currentTime = positionMs / 1000.0
+    if (loadedUrl == null) {
+        startAtMs = positionMs
+    } else {
+        audioElement.currentTime = positionMs / 1000.0
+    }
 }
 
-actual fun isPlayingOnDevice(): Boolean {
-    return audioElement?.let {
-        !it.paused
-    } ?: false
-}
+actual fun isPlayingOnDevice(): Boolean = isWanted
 
 actual fun isPlayingChangedOnDevice(onChange: (Boolean) -> Unit) {
     isPlayingCallback = onChange
 }
 
-actual fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit) {
+actual fun currentPlayingChangedOnDevice(onChange: (String?, Int) -> Unit) {
     currentPlayingCallback = onChange
 }
 
 actual fun playTrackOnDevice(trackNum: Int) {
-    if (playlist.isNotEmpty() && trackNum in playlist.indices) {
-        currentTrackIndex = trackNum
-        audioElement?.src = playlist[trackNum]
-        currentPlayingCallback?.invoke(playlist[trackNum])
-        resumeCurrentSongOnDevice()
+    if (trackNum !in queue.indices) {
+        return
     }
-}
-
-// Continues after a song ends
-private fun playNextOnDevice() {
-    if (playlist.isNotEmpty() && currentTrackIndex < playlist.size - 1) {
-        playTrackOnDevice(currentTrackIndex + 1)
-    }
+    currentIndex = trackNum
+    isWanted = true
+    load(0)
+    currentPlayingCallback?.invoke(queue[trackNum], trackNum)
 }
 
 actual fun setUpcomingOnDevice(
     currentIndex: Int,
     upcoming: List<Song>,
 ) {
-    playlist = playlist.take(currentIndex + 1) + upcoming.map {
+    queue = queue.take(currentIndex + 1) + upcoming.map {
         it.path
     }
 }

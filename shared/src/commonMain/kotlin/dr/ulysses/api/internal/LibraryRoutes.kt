@@ -19,6 +19,8 @@ internal object LibraryRoutes {
     const val FINGERPRINT = "/api/songs/fingerprint"
     const val SAME_SOUND = "/api/songs/same-sound"
     const val RAW_FINGERPRINT = "/api/songs/raw-fingerprint"
+    const val RHYTHM = "/api/songs/rhythm"
+    const val BETTER_RHYTHM = "/api/songs/better-rhythm"
     const val SCAN = "/api/scan"
 
     const val PLAYLISTS = "/api/playlists"
@@ -34,6 +36,9 @@ internal object LibraryRoutes {
 
     const val SETTINGS = "/api/settings"
     const val SETTING_SAVE = "/api/settings/save"
+
+    const val DEVICES = "/api/devices"
+    const val DEVICE_REMOVE = "/api/devices/remove"
 
     const val TAGS_OF = "/api/tags/of"
     const val TAGS_ALL = "/api/tags/all"

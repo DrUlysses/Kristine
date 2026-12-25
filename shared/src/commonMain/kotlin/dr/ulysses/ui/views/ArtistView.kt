@@ -115,10 +115,10 @@ fun ArtistView(
                             name = artist,
                             onRemoved = onRemoved
                         )
-                        if (canManageLibrary() && bySong.isNotEmpty()) {
+                        if (bySong.isNotEmpty()) {
                             IconButton(
                                 // One merge runs at a time
-                                enabled = merging == null,
+                                enabled = canManageLibrary() && merging == null,
                                 onClick = {
                                     isRenaming = true
                                 }

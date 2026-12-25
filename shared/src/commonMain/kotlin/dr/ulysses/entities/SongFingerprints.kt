@@ -112,7 +112,7 @@ object SongFingerprints {
 
     /**
      * Which of this device's [songs] sound like [song], also when [song] is a connected server's: its print then
-     * comes from the server. Empty where the file can't be decoded (WMA, Opus) and in the browser.
+     * comes from the server. Empty where the file can't be decoded and in the browser.
      */
     suspend fun ownSameSound(
         song: Song,

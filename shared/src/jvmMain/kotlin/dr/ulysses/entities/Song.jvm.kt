@@ -1,6 +1,7 @@
 package dr.ulysses.entities
 
 import dr.ulysses.SUPPORTED_EXTENSIONS
+import dr.ulysses.fingerprint.opusArtwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
@@ -21,20 +22,23 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
         }.mapNotNull { file ->
             // Unreadable or tagless files are skipped, not fatal for the whole scan
             runCatching {
-                val audio = AudioFileIO.read(file)
-                Song(
-                    path = "file:///" + file.absolutePath,
-                    title = audio.tag?.getFirst(FieldKey.TITLE).orEmpty().ifBlank {
-                        file.nameWithoutExtension
-                    },
-                    artist = audio.tag?.getFirst(FieldKey.ARTIST).orEmpty().ifBlank {
-                        "Unknown artist"
-                    },
-                    album = audio.tag?.getFirst(FieldKey.ALBUM).orEmpty().ifBlank {
-                        "Unknown album"
-                    },
-                    duration = audio.audioHeader.trackLength,
-                )
+                opusTagsOf(file)?.let {
+                    scannedSong(
+                        file = file,
+                        title = it.title,
+                        artist = it.artist,
+                        album = it.album,
+                        duration = it.durationSeconds.toInt()
+                    )
+                } ?: AudioFileIO.read(file).let {
+                    scannedSong(
+                        file = file,
+                        title = it.tag?.getFirst(FieldKey.TITLE).orEmpty(),
+                        artist = it.tag?.getFirst(FieldKey.ARTIST).orEmpty(),
+                        album = it.tag?.getFirst(FieldKey.ALBUM).orEmpty(),
+                        duration = it.audioHeader.trackLength
+                    )
+                }
             }.getOrNull()
         }.toList()
 
@@ -43,9 +47,30 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
     songs
 }
 
+private fun scannedSong(
+    file: File,
+    title: String,
+    artist: String,
+    album: String,
+    duration: Int,
+) = Song(
+    path = "file:///" + file.absolutePath,
+    title = title.ifBlank {
+        file.nameWithoutExtension
+    },
+    artist = artist.ifBlank {
+        "Unknown artist"
+    },
+    album = album.ifBlank {
+        "Unknown album"
+    },
+    duration = duration,
+)
+
 actual fun getDurationFromMetadata(path: String): Int? =
     runCatching {
-        AudioFileIO.read(File(path.substringAfter("file:///"))).audioHeader.trackLength
+        val file = File(path.substringAfter("file:///"))
+        opusTagsOf(file)?.durationSeconds?.toInt() ?: AudioFileIO.read(file).audioHeader.trackLength
     }.getOrNull()
 
 internal actual fun editSongFile(
@@ -55,6 +80,11 @@ internal actual fun editSongFile(
 
 actual suspend fun artworkFromFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
     runCatching {
-        AudioFileIO.read(File(localFilePath(path))).tag?.firstArtwork?.binaryData
+        val file = File(localFilePath(path))
+        if (opusTagsOf(file) != null) {
+            opusArtwork(file.path)
+        } else {
+            AudioFileIO.read(file).tag?.firstArtwork?.binaryData
+        }
     }.getOrNull()
 }

@@ -1,0 +1,6 @@
+-- Devices that may use this server; id is the SHA-256 of the device's key, which only the device has
+CREATE TABLE IF NOT EXISTS approved_device(
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    approved_at INTEGER NOT NULL
+);

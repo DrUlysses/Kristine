@@ -68,7 +68,8 @@ jobs:
           path: ./androidApp/build/outputs/apk/debug/*
   build-linux-app:
     name: Build Linux app
-    runs-on: ubuntu-latest
+    # Not latest (26.04): the Rust library built there needs a newer glibc than the Docker image (Debian 13) has
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write

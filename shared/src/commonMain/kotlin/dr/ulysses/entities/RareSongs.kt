@@ -78,7 +78,7 @@ internal object RareSongs {
             )
         }.sortedByDescending {
             it.score
-        }.distinctBy { (val title, val artist) ->
+        }.map(MetadataSearch::withPlainNames).distinctBy { (val title, val artist) ->
             MetadataSearch.normalize(title) to MetadataSearch.normalize(artist)
         }.take(MAX_CANDIDATES).toList()
         return sameSound(
@@ -209,7 +209,7 @@ internal object RareSongs {
         if (!canDownloadSongs || candidates.isEmpty()) {
             return null
         }
-        // Null for formats that can't be decoded (WMA, Opus)
+        // Null for files that can't be decoded, like WMA on Android
         val print = SongFingerprints.of(song.path) ?: return null
         val heard = HashMap<String, Double>()
         // A file from YouTube is often still named after its video

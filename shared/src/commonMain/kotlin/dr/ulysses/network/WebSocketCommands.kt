@@ -8,14 +8,30 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface WebSocketCommand
 
+/**
+ * @param index Where [song] is in the server's queue, when it isn't the first copy of the song there
+ */
 @Serializable
-data class PlaySongCommand(val song: Song) : WebSocketCommand
+data class PlaySongCommand(
+    val song: Song,
+    val index: Int? = null,
+) : WebSocketCommand
 
 /** Replaces the server's queue and plays the song at [currentSongIndex]. */
 @Serializable
 data class SetPlaylistCommand(
     val songs: List<Song>,
     val currentSongIndex: Int,
+) : WebSocketCommand
+
+/**
+ * Moves the song at [from] in the server's queue to [to]; ignored when that song isn't the one at [path] anymore.
+ */
+@Serializable
+data class MoveInQueueCommand(
+    val from: Int,
+    val to: Int,
+    val path: String,
 ) : WebSocketCommand
 
 @Serializable
@@ -61,3 +77,12 @@ data class PlayHereCommand(val enabled: Boolean) : WebSocketCommand
  */
 @Serializable
 data class PositionCommand(val sentAtMs: Long) : WebSocketCommand
+
+/**
+ * Approves the device of request [requestId] when it shows [number], refuses it when null.
+ */
+@Serializable
+data class AnswerApprovalCommand(
+    val requestId: String,
+    val number: Int?,
+) : WebSocketCommand

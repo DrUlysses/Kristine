@@ -8,6 +8,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.KeyStore
+import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 
@@ -46,11 +47,17 @@ internal class TlsFront(
     // clients took all 64 threads and the whole app stood still
     private val relays = Dispatchers.IO.limitedParallelism(MAX_RELAY_THREADS)
 
+    // The plain server sees every client on loopback; its connections' ports tell which client is behind them
+    private val clients = ConcurrentHashMap<Int, String>()
+
+    /** The address of the client whose relayed connection leaves from [backendClientPort]. */
+    fun clientAddress(backendClientPort: Int): String? = clients[backendClientPort]
+
     fun start(scope: CoroutineScope): Job = scope.launch(Dispatchers.IO) {
         try {
             while (isActive) {
                 val client = serverSocket.accept()
-                // No login guards the server, so only the router's network may reach it, never the Internet
+                // Only the router's network may reach the server, never the Internet, not even to ask for approval
                 if (!client.inetAddress.isLocalNetwork()) {
                     Logger.w {
                         "Refused a client outside the local network: ${client.inetAddress.hostAddress}"
@@ -89,6 +96,8 @@ internal class TlsFront(
                     }
                     return@use
                 }
+                val backendClientPort = backend.localPort
+                clients[backendClientPort] = client.inetAddress.hostAddress.orEmpty()
                 backend.use {
                     // Blocking copies; whichever side closes first closes both, which ends the other copy
                     val toBackend = launch {
@@ -100,6 +109,7 @@ internal class TlsFront(
                     val _ = runCatching {
                         backend.getInputStream().copyTo(client.getOutputStream())
                     }
+                    clients.remove(backendClientPort)
                     client.close()
                     toBackend.join()
                 }

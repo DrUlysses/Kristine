@@ -15,7 +15,7 @@ actual suspend fun localLyrics(path: String): String? = withContext(Dispatchers.
         it.exists()
     }?.readText()
         ?: runCatching {
-            AudioFileIO.read(file).tag?.getFirst(FieldKey.LYRICS)
+            opusTagsOf(file)?.lyrics ?: AudioFileIO.read(file).tag?.getFirst(FieldKey.LYRICS)
         }.getOrNull()?.takeIf {
             it.isNotBlank()
         }

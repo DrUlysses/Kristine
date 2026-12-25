@@ -184,6 +184,14 @@ fun ManageUnsortedSong(
     ) {
         searching = true
         noMatchReason = null
+        // Suggested in the fields; written only when the user saves
+        val plain = song.copy(
+            title = plainTitle(song.title),
+            album = song.album?.let(::plainAlbum)
+        )
+        if (song.state != Song.State.Sorted && plain != song) {
+            onSongEdited(plain)
+        }
         val ownSorted = SongRepository.ownSortedSongs()
         matches = MetadataSearch.find(
             song = song,
@@ -684,4 +692,4 @@ private fun MatchRow(
     }
 }
 
-expect fun onSongSave(song: Song): Result<Song>
+expect suspend fun onSongSave(song: Song): Result<Song>

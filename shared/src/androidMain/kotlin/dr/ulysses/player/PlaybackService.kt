@@ -83,7 +83,10 @@ class PlaybackService : MediaLibraryService() {
                 ) {
                     super.onMediaItemTransition(mediaItem, reason)
                     // The media id is the song path exactly as the app gave it
-                    onCurrentPlayingChangedOnDevice(mediaItem?.mediaId)
+                    onCurrentPlayingChangedOnDevice(
+                        mediaItem?.mediaId,
+                        currentMediaItemIndex
+                    )
                 }
             })
         }

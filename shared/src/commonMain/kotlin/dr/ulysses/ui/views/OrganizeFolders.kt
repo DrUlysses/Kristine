@@ -70,6 +70,10 @@ private fun OrganizeDialog(onClose: () -> Unit) {
     var failed by remember {
         mutableStateOf<List<Move>?>(null)
     }
+    // Playlist files still there after the run, e.g. as Android's dialog was refused
+    var undeleted by remember {
+        mutableStateOf(emptyList<String>())
+    }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         plan = planOrganize()
@@ -110,7 +114,11 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                 }
 
                 result != null -> Text(
-                    if (current.moves.isEmpty()) {
+                    if (undeleted.isNotEmpty()) {
+                        "${fileNames(undeleted)} couldn't be deleted and would be imported again next time. "
+                    } else {
+                        ""
+                    } + if (current.moves.isEmpty()) {
                         "The music folder is tidied up."
                     } else if (result.isEmpty()) {
                         "All ${current.moves.size} songs are in their Artist / Album folders now."
@@ -137,7 +145,9 @@ private fun OrganizeDialog(onClose: () -> Unit) {
                     onClick = {
                         isMoving = true
                         scope.launch {
-                            failed = organize(current.moves)
+                            val notMoved = organize(current.moves)
+                            undeleted = planOrganize()?.playlistFiles.orEmpty()
+                            failed = notMoved
                             isMoving = false
                             MainViewModel.loadSongs()
                         }
@@ -205,6 +215,9 @@ private fun PlanContent(plan: OrganizePlan) {
         )
         if (tidying.isNotEmpty()) {
             Text(tidying.joinToString(separator = ". ", postfix = "."))
+        }
+        if (plan.unmatchedPlaylistFiles.isNotEmpty()) {
+            Text("Not imported, as none of the songs are in the library: ${fileNames(plan.unmatchedPlaylistFiles)}.")
         }
         if (plan.moves.isEmpty() && plan.skipped.isEmpty()) {
             return@Column
@@ -289,4 +302,12 @@ private fun PlanContent(plan: OrganizePlan) {
             }
         }
     }
+}
+
+// The names of the files at [paths], the first few of many
+private fun fileNames(paths: List<String>): String = paths.joinToString(
+    limit = 5,
+    truncated = "and ${paths.size - 5} more"
+) {
+    it.substringAfterLast('/')
 }

@@ -20,12 +20,24 @@ internal const val ARTWORK_ROUTE = "/artwork"
 /** Serves the audio tagger's installed model files to clients: `GET /tagger?path=<one of TAGGER_FILES>`. */
 internal const val TAGGER_ROUTE = "/tagger"
 
+/** Tells a device whether its key is good: 401 without one, 404 on servers from before approval. */
+internal const val DEVICE_ROUTE = "/device"
+
+/** The WebSocket where a new device asks for approval; the only route open without a key. */
+internal const val PAIR_ROUTE = "/pair"
+
+/** Names the WebSockets' protocol; the device's key follows as a second one, since a browser can send no headers. */
+internal const val SOCKET_PROTOCOL = "kristine"
+
 /** Plays commands from LAN clients, pushes [PlayerUpdate]s to them and announces itself over UDP. */
 expect class NetworkServer() {
     suspend fun start(): ServerInfo
     fun stop()
     fun sendPlayerUpdate(update: PlayerUpdate)
 }
+
+/** What this device is called on another one that approves it. */
+internal expect fun deviceName(): String
 
 /** Emits (address, port) for every server announcement heard on the LAN. */
 internal expect fun serverAnnouncements(): Flow<Pair<String, Int>>

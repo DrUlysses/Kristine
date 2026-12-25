@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS song(
     artwork BLOB,
     state TEXT,
     -- Chromaprint's raw fingerprint, 4 bytes per value
-    fingerprint BLOB
+    fingerprint BLOB,
+    -- The beats and bars for the hidden game as JSON, for songs it was played to
+    rhythm TEXT
 );
 
 -- Lists go without artwork: with every cover, a library doesn't fit in a phone's memory
@@ -61,3 +63,9 @@ SELECT path, fingerprint FROM song WHERE fingerprint IS NOT NULL;
 
 updateFingerprint:
 UPDATE song SET fingerprint = :fingerprint WHERE path = :path;
+
+selectRhythm:
+SELECT rhythm FROM song WHERE path = ?;
+
+updateRhythm:
+UPDATE song SET rhythm = :rhythm WHERE path = :path;

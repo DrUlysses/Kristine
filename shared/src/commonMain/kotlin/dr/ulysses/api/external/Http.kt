@@ -30,6 +30,8 @@ internal val http = HttpClient {
 }
 internal val json = Json {
     ignoreUnknownKeys = true
+    // A null where a list or text belongs, as language models write, is its default
+    coerceInputValues = true
 }
 
 /**

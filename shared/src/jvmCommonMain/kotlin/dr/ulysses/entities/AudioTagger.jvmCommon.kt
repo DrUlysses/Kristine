@@ -30,6 +30,17 @@ import java.nio.FloatBuffer
  */
 internal expect fun returnFreedMemory()
 
+/**
+ * The ONNX model at [path], run by few threads that sleep when idle: busy-spinning ones on every core can overheat a PC.
+ */
+internal fun openModel(path: Path): OrtSession = OrtSession.SessionOptions().use {
+    it.setIntraOpNumThreads(2)
+    it.setInterOpNumThreads(1)
+    it.addConfigEntry("session.intra_op.allow_spinning", "0")
+    it.addConfigEntry("session.inter_op.allow_spinning", "0")
+    OrtEnvironment.getEnvironment().createSession(path.toString(), it)
+}
+
 actual object AudioTagger {
     private val installedState = MutableStateFlow(
         TAGGER_FILES.all {
@@ -160,20 +171,11 @@ actual object AudioTagger {
             return null
         }
         return runCatching {
-            val options = OrtSession.SessionOptions().apply {
-                // Few threads that sleep when idle: busy-spinning ONNX threads on every core can overheat a PC
-                setIntraOpNumThreads(2)
-                setInterOpNumThreads(1)
-                addConfigEntry("session.intra_op.allow_spinning", "0")
-                addConfigEntry("session.inter_op.allow_spinning", "0")
-            }
             val labels = SystemFileSystem.source(file(TAGGER_FILES[1])).buffered().use {
                 Json.decodeFromString<List<String>>(it.readString())
             }
             Model(
-                session = options.use {
-                    OrtEnvironment.getEnvironment().createSession(file(TAGGER_FILES[0]).toString(), it)
-                },
+                session = openModel(file(TAGGER_FILES[0])),
                 labels = labels
             )
         }.onFailure {
