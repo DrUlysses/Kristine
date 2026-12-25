@@ -1,6 +1,7 @@
 package dr.ulysses.entities
 
 import dr.ulysses.Logger
+import dr.ulysses.PLAYLIST_EXTENSIONS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
@@ -49,11 +50,6 @@ internal actual suspend fun emptyFolders(
         }
     }
 }
-
-private val PLAYLIST_EXTENSIONS = setOf(
-    "m3u",
-    "m3u8"
-)
 
 /** Folders a move left empty, up to [root] itself, which stays. */
 internal fun removeEmptyFolders(

@@ -2,6 +2,7 @@ package dr.ulysses.ui.views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -148,6 +150,7 @@ fun NowPlaying(
     isPane: Boolean,
     onDismiss: () -> Unit,
     onManageSong: (Song) -> Unit,
+    onPlayGame: () -> Unit,
 ) {
     if (isPane) {
         Surface(
@@ -158,6 +161,7 @@ fun NowPlaying(
                 isWide = false,
                 onClose = onDismiss,
                 onManageSong = onManageSong,
+                onPlayGame = onPlayGame,
                 modifier = Modifier.windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
                 )
@@ -203,6 +207,7 @@ fun NowPlaying(
                 isWide
             },
             onManageSong = onManageSong,
+            onPlayGame = onPlayGame,
             modifier = if (isWide) {
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
             } else {
@@ -221,6 +226,7 @@ private fun NowPlayingContent(
     isWide: Boolean,
     onClose: (() -> Unit)?,
     onManageSong: (Song) -> Unit,
+    onPlayGame: () -> Unit,
     modifier: Modifier,
 ) {
     val state = Player.state
@@ -244,7 +250,16 @@ private fun NowPlayingContent(
         } else {
             SongArtwork(
                 song = song,
-                modifier = Modifier.size(size)
+                // Holding it while a song plays opens the hidden game
+                modifier = Modifier.size(size).pointerInput(Unit) {
+                    detectTapGestures(
+                        onLongPress = {
+                            if (Player.state.isPlaying) {
+                                onPlayGame()
+                            }
+                        }
+                    )
+                }
             )
         }
     }
@@ -572,14 +587,14 @@ private fun NowPlayingContent(
                         )
                     }
                 }
-                itemsIndexed(upNext) { _, queued ->
+                itemsIndexed(upNext) { index, queued ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .clickable {
-                                Player.onPlaySongCommand(queued)
+                                Player.onPlayInQueueCommand(state.currentTrackNum + 1 + index)
                             }.padding(
                                 vertical = 6.dp
                             )

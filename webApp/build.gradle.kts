@@ -29,7 +29,6 @@ kotlin {
             implementation(projects.shared)
             implementation(libs.compose.ui)
             implementation(libs.koin.core)
-            npmDev("copy-webpack-plugin", libs.versions.webPackPlugin.get())
             // used by webpack.config.d/config.js; no longer hoisted from Kotlin's npm tooling
             npmDev("terser-webpack-plugin", libs.versions.terserWebpackPlugin.get())
         }

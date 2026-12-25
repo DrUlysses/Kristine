@@ -2,6 +2,7 @@ package dr.ulysses.network
 
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import java.net.InetAddress
 
 /**
  * Kristine's own folder (database, certificate, default music folder):
@@ -16,3 +17,7 @@ internal actual fun appDataDirectory(): String {
     SystemFileSystem.createDirectories(Path(home))
     return home
 }
+
+internal actual fun deviceName(): String = runCatching {
+    InetAddress.getLocalHost().hostName
+}.getOrDefault("Computer")

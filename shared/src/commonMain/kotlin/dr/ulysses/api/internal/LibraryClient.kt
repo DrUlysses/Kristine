@@ -3,12 +3,14 @@ package dr.ulysses.api.internal
 import dr.ulysses.Logger
 import dr.ulysses.api.external.AudioFingerprint
 import dr.ulysses.entities.*
+import dr.ulysses.network.ApprovedDevice
 import dr.ulysses.network.NetworkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -84,6 +86,25 @@ internal object LibraryClient {
     )
 
     /**
+     * The rhythm of the server's song at [path].
+     */
+    suspend fun rhythm(path: String): Rhythm? = call(
+        route = LibraryRoutes.RHYTHM,
+        body = path,
+        fallback = null
+    )
+
+    /**
+     * As [rhythm], but the server may calculate it for a while; null when it can't.
+     */
+    suspend fun betterRhythm(path: String): Rhythm? = call(
+        route = LibraryRoutes.BETTER_RHYTHM,
+        body = path,
+        fallback = null,
+        timeout = 3.minutes
+    )
+
+    /**
      * The server's sorted song that sounds like each print, or null.
      */
     suspend fun sameSound(prints: List<IntArray>): List<Song?> = call(
@@ -124,10 +145,12 @@ internal object LibraryClient {
         fallback = emptyList()
     )
 
-    suspend fun savePlaylist(request: PlaylistSaveRequest): Unit = call(
+    /**
+     * Throws when the server didn't save it, e.g. because it has another playlist of that name.
+     */
+    suspend fun savePlaylist(request: PlaylistSaveRequest): Unit = request(
         route = LibraryRoutes.PLAYLIST_SAVE,
-        body = request,
-        fallback = Unit
+        body = request
     )
 
     suspend fun deletePlaylist(name: String): Unit = call(
@@ -179,6 +202,21 @@ internal object LibraryClient {
         fallback = Unit
     )
 
+    /**
+     * Null when the server is too old to approve devices.
+     */
+    suspend fun devices(): List<ApprovedDevice>? = call(
+        route = LibraryRoutes.DEVICES,
+        body = Unit,
+        fallback = null
+    )
+
+    suspend fun removeDevice(id: String): Unit = call(
+        route = LibraryRoutes.DEVICE_REMOVE,
+        body = id,
+        fallback = Unit
+    )
+
     suspend fun tagsOf(path: String): List<SongTag> = call(
         route = LibraryRoutes.TAGS_OF,
         body = path,
@@ -226,10 +264,12 @@ internal object LibraryClient {
         route: String,
         body: B,
         fallback: T,
+        timeout: Duration? = null,
     ): T = try {
         request(
             route = route,
-            body = body
+            body = body,
+            timeout = timeout
         )
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
@@ -245,12 +285,14 @@ internal object LibraryClient {
     suspend inline fun <reified B, reified T> request(
         route: String,
         body: B,
+        timeout: Duration? = null,
     ): T = withContext(Dispatchers.Default) {
         // Off the UI thread: a whole library is a large answer to read and decode
         Json.decodeFromString(
             NetworkManager.callLibrary(
                 route = route,
-                body = Json.encodeToString(body)
+                body = Json.encodeToString(body),
+                timeout = timeout
             )
         )
     }

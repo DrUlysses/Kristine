@@ -11,11 +11,27 @@ path = "src/commonMain/rust/lib.rs"
 
 [dependencies]
 base64 = "0.23"
+# Tags of Opus files, which jaudiotagger can't read; its default feature is only for MP3
+lofty = { version = "0.26", default-features = false }
+ogg_pager = "0.8"
+realfft = "3"
 rubato = "5"
 rusty-chromaprint = "0.3"
-# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes; WMA and Opus have no decoder
+# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes. Opus comes from libopus, compiled from its C source,
+# which needs CMake; its 0.3 is for the next Symphonia. WMA comes from the ffmpeg program where there is one
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac"] }
+symphonia-adapter-libopus = "0.2.9"
 uniffi = "0.32.0"
+
+# The beats for the hidden game. rten runs the model; not on 32-bit ARM, where it has no SIMD and would be too slow
+[target.'cfg(target_pointer_width = "64")'.dependencies]
+anyhow = "1"
+beat-this = { version = "1.1", default-features = false }
+rten = "0.24"
+rten-tensor = "0.24"
+
+[target.'cfg(all(target_pointer_width = "64", any(target_os = "linux", target_os = "android")))'.dependencies]
+libc = "0.2"
 
 # The FFT and the decoders are slow unoptimized, also in debug builds of the app; without symbols the library is
 # a few MB instead of 40 (all symbols can't go: the bindings are generated from them)

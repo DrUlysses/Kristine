@@ -17,8 +17,10 @@ import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.network.canPlayServerSongsHere
+import dr.ulysses.ui.elements.LicensesDialog
 import dr.ulysses.ui.elements.RadioRow
 import dr.ulysses.ui.elements.SwitchRow
+import dr.ulysses.ui.elements.TextModelRow
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Job
@@ -47,9 +49,17 @@ fun Settings(
     var remote by remember {
         mutableStateOf<Map<SettingKey, String>?>(null)
     }
+    var showLicenses by remember {
+        mutableStateOf(false)
+    }
     var editing by remember {
         mutableStateOf<Editing?>(null)
     }
+
+    // The browser's dialog changes it while this screen is open
+    val musicFolder by remember {
+        SettingsRepository.observe(SettingKey.SongsPath)
+    }.collectAsState(null)
 
     LaunchedEffect(Unit) {
         onPendingSaveJobsChanged(pendingSaves)
@@ -118,12 +128,21 @@ fun Settings(
         ) { key ->
             SettingRow(
                 key = key,
-                value = device[key].orEmpty(),
+                value = if (key == SettingKey.SongsPath) {
+                    musicFolder.orEmpty()
+                } else {
+                    device[key].orEmpty()
+                },
                 onClick = {
-                    editing = Editing(
-                        key = key,
-                        onServer = false
-                    )
+                    // A browser shows no paths to edit, only its own dialog
+                    if (key == SettingKey.SongsPath && !canPlayServerSongsHere) {
+                        chooseMusicFolder()
+                    } else {
+                        editing = Editing(
+                            key = key,
+                            onServer = false
+                        )
+                    }
                 }
             )
         }
@@ -145,6 +164,12 @@ fun Settings(
                         )
                     }
                 )
+            }
+        }
+        // shortcut: only for the phone; the desktop app could use it too, show it there once it is tested
+        if (!isDesktopOrWasm()) {
+            item {
+                TextModelRow()
             }
         }
         val serverValues = remote
@@ -173,8 +198,32 @@ fun Settings(
                 )
             }
         }
+        item {
+            HorizontalDivider(
+                modifier = Modifier.padding(
+                    vertical = 8.dp
+                )
+            )
+            ListItem(
+                supportingContent = {
+                    Text("Kristine and the libraries in it")
+                },
+                modifier = Modifier.clickable {
+                    showLicenses = true
+                }
+            ) {
+                Text("Licenses")
+            }
+        }
     }
 
+    if (showLicenses) {
+        LicensesDialog(
+            onDismiss = {
+                showLicenses = false
+            }
+        )
+    }
     editing?.let { edit ->
         SettingDialog(
             key = edit.key,
@@ -408,12 +457,15 @@ private val DEVICE_KEYS = buildList {
     remove(SettingKey.RecentServers)
     remove(SettingKey.LastQueue)
     remove(SettingKey.KeepRunning)
+    remove(SettingKey.GameBestScore)
+    remove(SettingKey.OwnLibrary)
+    removeAll(DEVICE_SECRETS)
 }
 
-// A browser has no files, plays nothing itself and can't listen to a song to identify it
+// A browser has no files but the music folder's, doesn't play along with a server and can't identify songs by sound
 private val WEB_KEYS = buildList {
     addAll(DEVICE_KEYS)
-    removeAll(FOLDER_KEYS)
+    remove(SettingKey.PlaylistPath)
     remove(SettingKey.AmplifyDelayMs)
     remove(SettingKey.AcoustIdApiKey)
     remove(SettingKey.DiscogsToken)
@@ -433,6 +485,10 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.AiServer -> "AI server"
     SettingKey.AiModel -> "AI model"
     SettingKey.KeepRunning -> "Keep running in the background"
+    SettingKey.OwnLibrary -> "Own library"
+    SettingKey.ServerKeys -> "Server keys"
+    SettingKey.GameBestScore -> "Best score"
+    SettingKey.MpdPasswords -> "MPD passwords"
 }
 
 private fun description(key: SettingKey) = when (key) {
@@ -447,6 +503,10 @@ private fun description(key: SettingKey) = when (key) {
     // Never listed
     SettingKey.RecentServers,
     SettingKey.LastQueue,
+    SettingKey.OwnLibrary,
+    SettingKey.ServerKeys,
+    SettingKey.GameBestScore,
+    SettingKey.MpdPasswords,
         -> ""
 }
 

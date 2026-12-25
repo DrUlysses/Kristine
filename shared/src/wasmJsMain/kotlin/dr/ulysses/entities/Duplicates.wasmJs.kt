@@ -1,6 +1,6 @@
 package dr.ulysses.entities
 
-// The browser has no access to the song files
-actual suspend fun deleteSongFile(path: String): Boolean = false
+actual suspend fun deleteSongFile(path: String): Boolean = MusicFolder.delete(path)
 
-actual suspend fun allowChanges(paths: List<String>) = Unit
+// The browser allows the whole folder or nothing
+actual suspend fun allowChanges(paths: List<String>) = MusicFolder.allowChanges()

@@ -3,7 +3,7 @@ package dr.ulysses.network
 import kotlinx.serialization.Serializable
 
 /**
- * A server connected to before, offered again in Connections; its password, if any, isn't kept.
+ * A server connected to before, offered again in Connections. An MPD server's password is in [MpdPasswords].
  */
 @Serializable
 data class RecentServer(

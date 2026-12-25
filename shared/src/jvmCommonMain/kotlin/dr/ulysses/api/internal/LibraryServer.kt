@@ -5,6 +5,9 @@ import dr.ulysses.api.external.LanguageModel
 import dr.ulysses.api.external.audioFingerprint
 import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
+import dr.ulysses.network.DeviceAccess
+import dr.ulysses.network.SOCKET_PROTOCOL
+import dr.ulysses.network.closeOnRemoval
 import io.ktor.http.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -35,34 +38,34 @@ internal fun Route.libraryApi() {
     }
     serve(LibraryRoutes.SONG_REMOVE) { request: RemoveRequest ->
         // Only a song of this library, which the request names by its path here
-        val stored = requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
-            "Not in the library"
-        }
+        val stored = ownSong(request.song.path)
         SongRepository.remove(
             song = stored,
             deleteFile = request.deleteFile
         )
     }
     serve(LibraryRoutes.SONG_SAVE) { request: SaveRequest ->
-        requireNotNull(SongRepository.getByPathOrNull(request.song.path)) {
-            "Not in the library"
-        }
+        ownSong(request.song.path)
         MainViewModel.saveSong(
             song = request.song,
             sort = request.sort
         )
     }
     serve(LibraryRoutes.FINGERPRINT) { path: String ->
-        requireNotNull(SongRepository.getByPathOrNull(path)) {
-            "Not in the library"
-        }
+        ownSong(path)
         audioFingerprint(path)
     }
     serve(LibraryRoutes.RAW_FINGERPRINT) { path: String ->
-        requireNotNull(SongRepository.getByPathOrNull(path)) {
-            "Not in the library"
-        }
+        ownSong(path)
         SongFingerprints.of(path)
+    }
+    serve(LibraryRoutes.RHYTHM) { path: String ->
+        ownSong(path)
+        SongRhythms.of(path)
+    }
+    serve(LibraryRoutes.BETTER_RHYTHM) { path: String ->
+        ownSong(path)
+        SongRhythms.better(path)
     }
     serve(LibraryRoutes.SAME_SOUND) { prints: List<IntArray> ->
         val sorted = SongRepository.getAllSongs().filter {
@@ -130,11 +133,19 @@ internal fun Route.libraryApi() {
     }
 
     serve(LibraryRoutes.SETTINGS) { _: Unit ->
-        SettingsRepository.getAll()
+        SettingsRepository.getAll().filter {
+            it.key !in DEVICE_SECRETS
+        }
     }
     serve(LibraryRoutes.SETTING_SAVE) { setting: Setting ->
+        require(setting.key !in DEVICE_SECRETS) {
+            "Not a setting for clients"
+        }
         SettingsRepository.upsert(setting)
         Unit
+    }
+    serve(LibraryRoutes.DEVICE_REMOVE) { id: String ->
+        DeviceAccess.remove(id)
     }
     serve(LibraryRoutes.TAGS_OF) { path: String ->
         TagRepository.ownOf(path)
@@ -154,7 +165,11 @@ internal fun Route.libraryApi() {
         )
     }
 
-    webSocket(LibraryRoutes.TASKS_ROUTE) {
+    webSocket(
+        path = LibraryRoutes.TASKS_ROUTE,
+        protocol = SOCKET_PROTOCOL
+    ) {
+        closeOnRemoval()
         // Every client sees the state of the long tasks, whoever started them
         launch {
             AutoSort.state.collect { state ->
@@ -194,6 +209,13 @@ internal fun Route.libraryApi() {
             }
         }
     }
+}
+
+/**
+ * The song of this library at [path]; fails for any other path, so clients can't reach other files.
+ */
+private suspend fun ownSong(path: String) = requireNotNull(SongRepository.getByPathOrNull(path)) {
+    "Not in the library"
 }
 
 private suspend fun WebSocketServerSession.handle(command: TaskCommand) {

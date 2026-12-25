@@ -14,7 +14,7 @@ import androidx.media3.common.Player as MediaPlayer
 @UnstableApi
 object PlayerObject {
     var onIsPlayingChangedOnDevice: (Boolean) -> Unit = {}
-    var onCurrentPlayingChangedOnDevice: (String?) -> Unit = {}
+    var onCurrentPlayingChangedOnDevice: (String?, Int) -> Unit = { _, _ -> }
     private val context: Context by KoinJavaComponent.inject(Context::class.java)
 
     // The service's own player, set while it runs. The app drives it directly: commands sent through the session
@@ -39,7 +39,7 @@ actual fun isPlayingChangedOnDevice(onChange: (Boolean) -> Unit) {
 }
 
 @UnstableApi
-actual fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit) {
+actual fun currentPlayingChangedOnDevice(onChange: (String?, Int) -> Unit) {
     PlayerObject.onCurrentPlayingChangedOnDevice = onChange
 }
 
@@ -56,6 +56,14 @@ actual fun setPlayListOnDevice(songs: List<Song>) {
 @UnstableApi
 actual fun removeFromPlayListOnDevice(index: Int) = onMain {
     removeMediaItem(index)
+}
+
+@UnstableApi
+actual fun moveInPlayListOnDevice(
+    from: Int,
+    to: Int,
+) = onMain {
+    moveMediaItem(from, to)
 }
 
 @UnstableApi
@@ -108,9 +116,17 @@ actual fun isPlayingOnDevice(): Boolean = PlayerObject.player?.isPlaying == true
 
 @UnstableApi
 actual fun playTrackOnDevice(trackNum: Int) = onMain {
+    val isSame = trackNum == currentMediaItemIndex
     seekTo(trackNum, 0)
     prepare()
     play()
+    // The app waits for the track it asked for; the player tells only about another one
+    if (isSame) {
+        PlayerObject.onCurrentPlayingChangedOnDevice(
+            currentMediaItem?.mediaId,
+            currentMediaItemIndex
+        )
+    }
 }
 
 @UnstableApi

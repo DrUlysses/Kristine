@@ -328,7 +328,7 @@ object SongDownloader {
             val song = inLibrarySpelling(
                 song = Song(
                     path = path,
-                    title = title,
+                    title = plainTitle(title),
                     album = album.title,
                     artist = artist,
                     artwork = Catalog.cover(album),
@@ -349,13 +349,19 @@ object SongDownloader {
         name: String,
         song: Song,
     ) = playlistMutex.withLock {
-        val stored = PlaylistRepository.getAllPlaylists().find {
+        // The song is on this device, also when a server was connected during the download
+        val stored = PlaylistRepository.getAllPlaylists(
+            onThisDevice = true
+        ).find {
             it.name == name
         }
         val songs = if (stored == null) {
             emptyList()
         } else {
-            PlaylistRepository.getPlaylistSongs(name)
+            PlaylistRepository.getPlaylistSongs(
+                playlistName = name,
+                onThisDevice = true
+            )
         }
         if (
             songs.any {
@@ -371,7 +377,8 @@ object SongDownloader {
             playlist = target.copy(
                 songs = songs + song
             ),
-            oldName = stored?.name
+            oldName = stored?.name,
+            onThisDevice = true
         )
         MainViewModel.loadPlaylists()
     }
@@ -425,15 +432,27 @@ object SongDownloader {
             } else {
                 SongRepository.getAllSongs()
             }
+            val names = HashSet<String>()
             // One by one: yt-dlp's own playlist downloads get refused by YouTube on Android
             val downloaded = videos.count { video ->
-                val name = safeFileName(video.name)
+                val title = video.name.substringAfter(" - ")
+                val plainName = video.name.removeSuffix(title) + plainTitle(title)
+                // Two videos with one name, "01 - Title" and "02 - Title": the second keeps its own
+                val shownName = if (names.add(plainName.lowercase())) {
+                    plainName
+                } else {
+                    video.name
+                }
+                val name = safeFileName(shownName)
                 // Downloaded before: its file still has the name, or its tags the "Channel - Title"
-                val known = library.find {
-                    it.fileName == name || "${it.artist} - ${it.title}".equals(
-                        other = video.name,
-                        ignoreCase = true
-                    )
+                val known = library.find { song ->
+                    song.fileName == name || song.fileName == safeFileName(video.name) ||
+                            listOf(shownName, video.name).any {
+                                it.equals(
+                                    other = "${song.artist} - ${song.title}",
+                                    ignoreCase = true
+                                )
+                            }
                 }
                 if (known != null && playlistName != null) {
                     addToPlaylist(

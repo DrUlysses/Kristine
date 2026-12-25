@@ -291,8 +291,9 @@ object SortSuggestions {
     @Serializable
     private data class Answer(
         val id: Int,
-        val choice: String,
-        val reason: String,
+        // One answer without them must not cost the others of its request
+        val choice: String = "",
+        val reason: String = "The AI's choice",
     )
 
     private val KEEP_SERVER = SortSuggestion(

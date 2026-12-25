@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Sync
 import dr.ulysses.network.*
+import dr.ulysses.ui.elements.MpdPasswordField
 import dr.ulysses.ui.elements.toClipEntry
 import kotlinx.coroutines.launch
 
@@ -173,10 +175,14 @@ private fun ConnectField() {
             ServerType.Mpd -> NetworkManager.connectToMpd(
                 address = server.first,
                 port = server.second,
-                password = password.text.toString()
+                password = password.text.toString().ifEmpty {
+                    null
+                }
             )
         }
         text = ""
+        // Not sent to the next server
+        password.clearText()
     }
 
     SingleChoiceSegmentedButtonRow(
@@ -244,12 +250,10 @@ private fun ConnectField() {
         modifier = Modifier.fillMaxWidth()
     )
     if (type == ServerType.Mpd) {
-        OutlinedSecureTextField(
-            state = password,
-            label = {
-                Text("Password (optional)")
-            },
-            modifier = Modifier.fillMaxWidth()
+        MpdPasswordField(
+            password = password,
+            label = "Password (optional)",
+            onConnect = ::connect
         )
     }
 }
@@ -309,11 +313,9 @@ private fun RecentServers(currentServer: Pair<String, Int>?) {
                             port = server.port
                         )
 
-                        // A password isn't kept: a server that needs one is connected from the field above
                         ServerType.Mpd -> NetworkManager.connectToMpd(
                             address = server.address,
-                            port = server.port,
-                            password = null
+                            port = server.port
                         )
                     }
                 }
@@ -497,17 +499,19 @@ private fun CurrentServerCard(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
-                        text = if (type.canManageLibrary) {
-                            sync.step ?: "Copy and sort songs and playlists between this device and the server"
-                        } else {
-                            "Only with a Kristine server"
+                        text = when {
+                            !type.canManageLibrary -> "Only with a Kristine server"
+                            !canPlayServerSongsHere -> "The browser can't sync its songs with a server"
+                            else -> {
+                                sync.step ?: "Copy and sort songs and playlists between this device and the server"
+                            }
                         },
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 FilledTonalButton(
                     onClick = onSync,
-                    enabled = isConnected && type.canManageLibrary
+                    enabled = isConnected && type.canManageLibrary && canPlayServerSongsHere
                 ) {
                     // The comparison runs on connecting: how much a sync would do
                     Text(
@@ -519,6 +523,10 @@ private fun CurrentServerCard(
                     )
                 }
             }
+            ApprovedDevicesButton(
+                onServer = true,
+                enabled = isConnected && type.canManageLibrary
+            )
         }
     }
 }
@@ -538,7 +546,7 @@ private fun OwnServerCard(localServer: ServerInfo) {
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Its address is copied. Paste it on the other device to connect.",
+                text = "Its address is copied. Paste it on the other device to connect, then approve that device here.",
                 style = MaterialTheme.typography.bodySmall
             )
             localServer.addresses.forEach { address ->
@@ -568,6 +576,9 @@ private fun OwnServerCard(localServer: ServerInfo) {
                     }
                 }
             }
+            ApprovedDevicesButton(
+                onServer = false
+            )
             localServer.fingerprint?.let {
                 // Lets the user check, on a client's first connection, that it pinned this server
                 Text(

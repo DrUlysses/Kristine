@@ -29,8 +29,10 @@ import dr.ulysses.network.NetworkManager
 import dr.ulysses.player.Player
 import dr.ulysses.ui.components.*
 import dr.ulysses.ui.elements.LoadingIndicator
+import dr.ulysses.ui.elements.MpdPasswordDialog
 import dr.ulysses.ui.elements.SettingsDropdownEntry
 import dr.ulysses.ui.elements.canManageLibrary
+import dr.ulysses.ui.game.SpaceGameDialog
 import dr.ulysses.ui.permissions.PermissionsAlert
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -72,6 +74,9 @@ fun Main() {
     var nowPlayingOpen by remember {
         mutableStateOf(false)
     }
+    var gameOpen by remember {
+        mutableStateOf(false)
+    }
     // The player stays beside the lists where there's room; a phone in landscape lacks the height
     val hasPlayerPane = nowPlayingOpen &&
             windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
@@ -92,6 +97,10 @@ fun Main() {
     val navStack = rememberNavBackStack(config, Songs)
     var pendingRoutes by remember {
         mutableStateOf(emptyList<NavKey>())
+    }
+    // Why the open playlist wasn't saved, until it's changed or left
+    var saveError by remember(navStack.lastOrNull()) {
+        mutableStateOf<String?>(null)
     }
 
     PermissionsAlert(
@@ -146,7 +155,7 @@ fun Main() {
         MainViewModel.openDetail(
             title = title,
             // An album opened from its artist goes back to the artist's tab
-            fromTab = if (MainViewModel.state.topBarText == null || fromList) {
+            fromTab = if (MainViewModel.state.topBarText == null || fromList || isBesideList) {
                 pagerState.currentPage
             } else {
                 MainViewModel.state.previousTabIndex
@@ -266,6 +275,8 @@ fun Main() {
     // Below the menu's entries, each opening its screen
     val runningTasks by BackgroundTasks.running.collectAsState()
 
+    DeviceApproval()
+    MpdPasswordDialog()
     NetworkManager.connectionError.collectAsState().value?.let { error ->
         AlertDialog(
             onDismissRequest = NetworkManager::dismissConnectionError,
@@ -285,13 +296,24 @@ fun Main() {
         )
     }
 
-    if (nowPlayingOpen && !hasPlayerPane) {
+    if (gameOpen) {
+        SpaceGameDialog(
+            onClose = {
+                gameOpen = false
+            }
+        )
+    }
+    // The sheet comes back after the game
+    if (nowPlayingOpen && !hasPlayerPane && !gameOpen) {
         NowPlaying(
             isPane = false,
             onDismiss = {
                 nowPlayingOpen = false
             },
-            onManageSong = ::manageSong
+            onManageSong = ::manageSong,
+            onPlayGame = {
+                gameOpen = true
+            }
         )
     }
     if (hasPlayerPane) {
@@ -304,7 +326,10 @@ fun Main() {
                 onDismiss = {
                     nowPlayingOpen = false
                 },
-                onManageSong = ::manageSong
+                onManageSong = ::manageSong,
+                onPlayGame = {
+                    gameOpen = true
+                }
             )
         }
     }
@@ -380,6 +405,9 @@ fun Main() {
                                             Logger.e(it) {
                                                 "Saving playlist ${playlist.name} failed"
                                             }
+                                            saveError = "Not saved: the name is taken, or the server can't be reached"
+                                            // A name taken meanwhile then shows as such
+                                            MainViewModel.loadPlaylists()
                                         }.onSuccess {
                                             MainViewModel.loadPlaylists()
                                             if (route.originalName == null) {
@@ -463,109 +491,121 @@ fun Main() {
                                 Modifier.weight(1f)
                             }
                         ) {
-                            HorizontalPager(
-                                modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize(),
-                                state = pagerState,
-                                // Tabs stay composed: a revisit doesn't sort the library or load covers again
-                                beyondViewportPageCount = tabs.size - 1
-                            ) { page ->
-                                when (page) {
-                                    0 -> if (state.isLoadingSongs) {
-                                        LoadingIndicator()
-                                    } else {
-                                        ArtistsList(
-                                            library = state.allSongs,
-                                            listState = artistsListState,
-                                            initialLoad = !state.returningFromDetail,
-                                            onArtistClicked = { artist ->
-                                                MainViewModel.setCurrentArtist(artist)
-                                                open(
-                                                    title = artist,
-                                                    route = ArtistSongs,
-                                                    fromList = true
-                                                )
-                                            }
+                            Column(
+                                modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH)
+                            ) {
+                                MusicFolderNotice(
+                                    onConnect = {
+                                        open(
+                                            title = connectionsText,
+                                            route = Connections
                                         )
                                     }
-
-                                    1 -> if (state.isLoadingSongs) {
-                                        LoadingIndicator()
-                                    } else {
-                                        val songs = remember(state.allSongs) {
-                                            state.allSongs.sortedWith(byTitle)
-                                        }
-                                        SongsList(
-                                            songs = songs,
-                                            onClick = { song ->
-                                                Player.startQueue(
-                                                    songs = songs,
-                                                    first = song
-                                                )
-                                            },
-                                            scrollLabel = {
-                                                indexLetter(it.title)
-                                            }
-                                        )
-                                    }
-
-                                    2 -> if (state.isLoadingSongs) {
-                                        LoadingIndicator()
-                                    } else {
-                                        AlbumsList(
-                                            library = state.allSongs,
-                                            listState = albumsListState,
-                                            initialLoad = !state.returningFromDetail,
-                                            onAlbumClicked = { album ->
-                                                openAlbum(
-                                                    album = album,
-                                                    fromList = true
-                                                )
-                                            }
-                                        )
-                                    }
-
-                                    3 -> {
-                                        // Loads right away, as an unloaded page's indicator animates off screen and slows the
-                                        // other tabs; again on each visit for playlists changed elsewhere
-                                        LaunchedEffect(pagerState.currentPage == page) {
-                                            MainViewModel.loadPlaylists()
-                                        }
-
-                                        if (state.isLoadingPlaylists) {
+                                )
+                                HorizontalPager(
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    state = pagerState,
+                                    // Tabs stay composed: a revisit doesn't sort the library or load covers again
+                                    beyondViewportPageCount = tabs.size - 1
+                                ) { page ->
+                                    when (page) {
+                                        0 -> if (state.isLoadingSongs) {
                                             LoadingIndicator()
                                         } else {
-                                            PlaylistsList(
-                                                playlists = state.currentPlaylists,
-                                                listState = playlistsListState,
+                                            ArtistsList(
+                                                library = state.allSongs,
+                                                listState = artistsListState,
                                                 initialLoad = !state.returningFromDetail,
-                                                onPlaylistsChanged = {
-                                                    MainViewModel.loadPlaylists()
-                                                },
-                                                onQueueClicked = {
+                                                onArtistClicked = { artist ->
+                                                    MainViewModel.setCurrentArtist(artist)
                                                     open(
-                                                        title = CURRENT_QUEUE,
-                                                        route = CurrentQueue,
+                                                        title = artist,
+                                                        route = ArtistSongs,
                                                         fromList = true
-                                                    )
-                                                }.takeIf {
-                                                    Player.state.currentPlaylist.songs.isNotEmpty()
-                                                },
-                                                onPlaylistClicked = { playlist ->
-                                                    MainViewModel.setCurrentPlaylist(playlist)
-                                                    open(
-                                                        title = playlist.name,
-                                                        route = PlaylistSongs,
-                                                        fromList = true
-                                                    )
-                                                },
-                                                onDraft = { draft ->
-                                                    MainViewModel.setCurrentPlaylist(draft)
-                                                    open(
-                                                        title = addPlaylistText,
-                                                        route = ManagePlaylist()
                                                     )
                                                 }
                                             )
+                                        }
+
+                                        1 -> if (state.isLoadingSongs) {
+                                            LoadingIndicator()
+                                        } else {
+                                            val songs = remember(state.allSongs) {
+                                                state.allSongs.sortedWith(byTitle)
+                                            }
+                                            SongsList(
+                                                songs = songs,
+                                                onClick = { song ->
+                                                    Player.startQueue(
+                                                        songs = songs,
+                                                        first = song
+                                                    )
+                                                },
+                                                scrollLabel = {
+                                                    indexLetter(it.title)
+                                                }
+                                            )
+                                        }
+
+                                        2 -> if (state.isLoadingSongs) {
+                                            LoadingIndicator()
+                                        } else {
+                                            AlbumsList(
+                                                library = state.allSongs,
+                                                listState = albumsListState,
+                                                initialLoad = !state.returningFromDetail,
+                                                onAlbumClicked = { album ->
+                                                    openAlbum(
+                                                        album = album,
+                                                        fromList = true
+                                                    )
+                                                }
+                                            )
+                                        }
+
+                                        3 -> {
+                                            // Loads right away, as an unloaded page's indicator animates off screen and slows the
+                                            // other tabs; again on each visit for playlists changed elsewhere
+                                            LaunchedEffect(pagerState.currentPage == page) {
+                                                MainViewModel.loadPlaylists()
+                                            }
+
+                                            if (state.isLoadingPlaylists) {
+                                                LoadingIndicator()
+                                            } else {
+                                                PlaylistsList(
+                                                    playlists = state.currentPlaylists,
+                                                    listState = playlistsListState,
+                                                    initialLoad = !state.returningFromDetail,
+                                                    onPlaylistsChanged = {
+                                                        MainViewModel.loadPlaylists()
+                                                    },
+                                                    onQueueClicked = {
+                                                        open(
+                                                            title = CURRENT_QUEUE,
+                                                            route = CurrentQueue,
+                                                            fromList = true
+                                                        )
+                                                    }.takeIf {
+                                                        Player.state.currentPlaylist.songs.isNotEmpty()
+                                                    },
+                                                    onPlaylistClicked = { playlist ->
+                                                        MainViewModel.setCurrentPlaylist(playlist)
+                                                        open(
+                                                            title = playlist.name,
+                                                            route = PlaylistSongs,
+                                                            fromList = true
+                                                        )
+                                                    },
+                                                    onDraft = { draft ->
+                                                        MainViewModel.setCurrentPlaylist(draft)
+                                                        open(
+                                                            title = addPlaylistText,
+                                                            route = ManagePlaylist()
+                                                        )
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -624,15 +664,18 @@ fun Main() {
                                         SongsList(
                                             songs = Player.state.currentPlaylist.songs,
                                             // A song of the queue: the player jumps to it instead of starting a new queue
-                                            onClick = Player::onPlaySongCommand,
+                                            onClickAt = Player::onPlayInQueueCommand,
+                                            onMove = Player::onMoveInQueueCommand.takeIf {
+                                                Player.canMoveInQueue
+                                            },
                                             // A server's queue is changed on the server
                                             action = if (Player.state.isRemotePlaying) {
                                                 null
                                             } else {
-                                                { song ->
+                                                { index, _ ->
                                                     IconButton(
                                                         onClick = {
-                                                            Player.onRemoveFromQueueCommand(song)
+                                                            Player.onRemoveFromQueueCommand(index)
                                                         }
                                                     ) {
                                                         Icon(
@@ -662,12 +705,15 @@ fun Main() {
                                     entry<ManagePlaylist> { key ->
                                         ManagePlaylist(
                                             playlist = state.currentPlaylist,
-                                            onPlaylistChanged = MainViewModel::setCurrentPlaylist,
+                                            onPlaylistChanged = {
+                                                saveError = null
+                                                MainViewModel.setCurrentPlaylist(it)
+                                            },
                                             nameError = playlistNameError(
                                                 name = state.currentPlaylist.name,
                                                 originalName = key.originalName,
                                                 playlists = state.currentPlaylists
-                                            ),
+                                            ) ?: saveError,
                                             onImported = ::close,
                                             onDelete = key.originalName?.let { name ->
                                                 {

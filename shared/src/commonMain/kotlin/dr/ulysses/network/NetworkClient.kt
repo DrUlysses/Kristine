@@ -38,6 +38,7 @@ class NetworkClient {
     // Each connection has its own client, because the client holds that server's pinned certificate
     private var connectionClient: HttpClient? = null
     private var serverUrl = ""
+    private var pairSession: DefaultClientWebSocketSession? = null
 
     private data class Seen(
         val port: Int,
@@ -105,6 +106,7 @@ class NetworkClient {
     /**
      * Connects over TLS, accepting only [pinnedFingerprint] (any certificate when null). [onCertificate] gets the
      * fingerprint of a connected server, [onCertificateChanged] the one a server presented instead of the pinned one.
+     * A server that doesn't know this device yet reports to [onPairing] until it lets it in or [onRefused].
      */
     fun connect(
         address: String,
@@ -114,6 +116,8 @@ class NetworkClient {
         onConnectionChanged: (Boolean) -> Unit,
         onCertificate: suspend (String) -> Unit,
         onCertificateChanged: (String) -> Unit,
+        onPairing: (PairUpdate) -> Unit,
+        onRefused: (String) -> Unit,
         onFailed: (String) -> Unit,
     ) {
         if (connectionJob?.isActive == true) {
@@ -121,6 +125,8 @@ class NetworkClient {
         }
         connectionJob = scope.launch {
             var presented: String? = null
+            // Null until the server asked for one
+            var key: String? = null
             val client = pinnedHttpClient(
                 pinnedFingerprint = pinnedFingerprint,
                 onCertificate = {
@@ -132,14 +138,41 @@ class NetworkClient {
                 }
                 // No limits of its own; a call that waits for the AI model sets longer ones
                 install(HttpTimeout)
+                defaultRequest {
+                    key?.let(::bearerAuth)
+                }
             }
             connectionClient = client
             serverUrl = "https://$address:$port"
             try {
+                suspend fun isRefused() = client.get("$serverUrl$DEVICE_ROUTE").status == HttpStatusCode.Unauthorized
+                // Servers from before approval don't know the route, and let everyone in
+                if (isRefused()) {
+                    // The certificate names the server wherever it is; a browser hides it
+                    val server = presented ?: "$address:$port"
+                    key = ServerKeys.get(server)
+                    if (key == null || isRefused()) {
+                        key = null
+                        key = pair(
+                            client = client,
+                            address = address,
+                            port = port,
+                            onPairing = onPairing
+                        ).also {
+                            ServerKeys.save(
+                                server = server,
+                                key = it
+                            )
+                        }
+                    }
+                }
                 client.wss(
                     host = address,
                     port = port,
-                    path = "/player"
+                    path = "/player",
+                    request = {
+                        socketProtocols(key)
+                    }
                 ) {
                     session = this
                     presented?.let {
@@ -152,7 +185,10 @@ class NetworkClient {
                             client.wss(
                                 host = address,
                                 port = port,
-                                path = LibraryRoutes.TASKS_ROUTE
+                                path = LibraryRoutes.TASKS_ROUTE,
+                                request = {
+                                    socketProtocols(key)
+                                }
                             ) {
                                 tasksSession = this
                                 for (frame in incoming) {
@@ -191,13 +227,24 @@ class NetworkClient {
                                 }
                             }
                     }
+                    // Asking again by itself would pester whoever just removed it
+                    val reason = runCatching {
+                        closeReason.await()
+                    }.onFailure {
+                        currentCoroutineContext().ensureActive()
+                    }.getOrNull()
+                    if (reason?.knownReason == CloseReason.Codes.VIOLATED_POLICY) {
+                        throw NotApprovedException("It was removed from the approved devices")
+                    }
                 }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 val changed = presented?.takeIf {
                     pinnedFingerprint != null && it != pinnedFingerprint
                 }
-                if (changed != null) {
+                if (e is NotApprovedException) {
+                    onRefused(e.reason)
+                } else if (changed != null) {
                     onCertificateChanged(changed)
                 } else {
                     Logger.e(e) {
@@ -211,6 +258,77 @@ class NetworkClient {
                 connectionClient = null
                 client.close()
                 onConnectionChanged(false)
+            }
+        }
+    }
+
+    /**
+     * Asks for approval; returns this device's new key.
+     */
+    private suspend fun pair(
+        client: HttpClient,
+        address: String,
+        port: Int,
+        onPairing: (PairUpdate) -> Unit,
+    ): String {
+        var key: String? = null
+        client.wss(
+            host = address,
+            port = port,
+            path = PAIR_ROUTE,
+            request = {
+                header(
+                    key = HttpHeaders.SecWebSocketProtocol,
+                    value = SOCKET_PROTOCOL
+                )
+            }
+        ) {
+            pairSession = this
+            try {
+                sendSerialized<PairCommand>(PairHello(deviceName()))
+                for (frame in incoming) {
+                    if (frame !is Frame.Text) {
+                        continue
+                    }
+                    when (val update = Json.decodeFromString<PairUpdate>(frame.readText())) {
+                        is PairApproved -> {
+                            key = update.key
+                            break
+                        }
+
+                        is PairRefused -> throw NotApprovedException(update.reason)
+                        is PairChallenge, WrongCodeUpdate -> onPairing(update)
+                    }
+                }
+            } finally {
+                pairSession = null
+            }
+        }
+        return key ?: throw NotApprovedException("The server ended the connection")
+    }
+
+    fun sendPair(command: PairCommand) {
+        val session = pairSession ?: return
+        scope.launch {
+            runCatching {
+                session.sendSerialized(command)
+            }.onFailure {
+                currentCoroutineContext().ensureActive()
+                Logger.e(it) {
+                    "Sending ${command::class.simpleName} failed"
+                }
+            }
+        }
+    }
+
+    // Servers from before approval name no protocol, which a browser that asked for one takes as a failure
+    private fun HttpRequestBuilder.socketProtocols(key: String?) {
+        if (key != null) {
+            listOf(SOCKET_PROTOCOL, key).forEach {
+                header(
+                    key = HttpHeaders.SecWebSocketProtocol,
+                    value = it
+                )
             }
         }
     }
@@ -400,3 +518,8 @@ class NetworkClient {
  * The server is scanning its library and answers no library calls until it's done.
  */
 class ServerBusyException : Exception("The server is busy scanning its library")
+
+/**
+ * The server didn't let this device in.
+ */
+private class NotApprovedException(val reason: String) : Exception(reason)

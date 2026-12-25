@@ -1,27 +1,83 @@
 //! Chromaprint fingerprints of audio files, computed like `fpcalc` does by default: the first 120 seconds, the
 //! TEST2 algorithm, and the compressed form base64-encoded (URL-safe, no padding) as AcoustID expects it.
-//! Also the 16 kHz mono samples the audio tagger listens to.
+//! Also the 16 kHz mono samples the audio tagger listens to, the rhythm for the hidden game, and the tags of Opus files.
+
+#[cfg(target_pointer_width = "64")]
+mod beats;
+mod opus_tags;
+mod rhythm;
 
 use base64::prelude::{Engine, BASE64_URL_SAFE_NO_PAD};
 use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::{Fft, FixedSync, Resampler};
 use rusty_chromaprint::{Configuration, FingerprintCompressor, Fingerprinter};
 use symphonia::core::audio::{SampleBuffer, SignalSpec};
-use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::codecs::{CodecRegistry, Decoder, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::conv::ConvertibleSample;
 use symphonia::core::errors::Error;
 use symphonia::core::formats::{FormatOptions, FormatReader};
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::io::{MediaSource, MediaSourceStream, ReadOnlySource};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use symphonia::core::sample::Sample;
+use symphonia_adapter_libopus::OpusDecoder;
+use std::fs::File;
+use std::io::Read;
 use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::OnceLock;
 
 /// Like fpcalc's default; stored prints from fpcalc stay comparable
 const MAX_SECONDS: u64 = 120;
 
 /// The audio tagger's sample rate
 const TAGGER_RATE: u32 = 16000;
+
+/// What a WMA file (ASF) starts with, whatever its name says
+const ASF_START: [u8; 8] = [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11];
+
+/// Symphonia's decoders, and libopus
+fn codecs() -> &'static CodecRegistry {
+    static CODECS: OnceLock<CodecRegistry> = OnceLock::new();
+    CODECS.get_or_init(|| {
+        let mut codecs = CodecRegistry::new();
+        symphonia::default::register_enabled_codecs(&mut codecs);
+        codecs.register_all::<OpusDecoder>();
+        codecs
+    })
+}
+
+/// The ffmpeg program decoding a file to its output, as WAV. Stopped when dropped: a song is often not read to its end.
+struct Ffmpeg(Child);
+
+impl Ffmpeg {
+    fn start(path: &Path) -> std::io::Result<Ffmpeg> {
+        let mut command = Command::new("ffmpeg");
+        command
+            .args(["-v", "quiet", "-nostdin"])
+            // Only ever WMA's container: others, like playlists, can make ffmpeg open more files or addresses
+            .args(["-f", "asf", "-i"])
+            .arg(path)
+            // The sound only, not the cover
+            .args(["-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            // CREATE_NO_WINDOW: no console window pops up
+            std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+        }
+        command.spawn().map(Ffmpeg)
+    }
+}
+
+impl Drop for Ffmpeg {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
 
 /// The first audio track of a file, decoded packet by packet.
 struct Decoding {
@@ -30,18 +86,26 @@ struct Decoding {
     track_id: u32,
     /// The track's length in frames, when the container states it
     known_frames: Option<u64>,
+    _ffmpeg: Option<Ffmpeg>,
 }
 
 impl Decoding {
-    fn open(path: &Path) -> Result<Decoding, Error> {
-        let file = std::fs::File::open(path)?;
-        let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    fn open(path: &Path, gapless: bool) -> Result<Decoding, Error> {
         let mut hint = Hint::new();
-        if let Some(extension) = path.extension().and_then(|it| it.to_str()) {
-            hint.with_extension(extension);
-        }
+        let mut ffmpeg = None;
+        let source: Box<dyn MediaSource> = if is_asf(path)? {
+            hint.with_extension("wav");
+            let output = ffmpeg.insert(Ffmpeg::start(path)?).0.stdout.take();
+            Box::new(ReadOnlySource::new(output.ok_or(Error::Unsupported("no output"))?))
+        } else {
+            if let Some(extension) = path.extension().and_then(|it| it.to_str()) {
+                hint.with_extension(extension);
+            }
+            Box::new(File::open(path)?)
+        };
+        let stream = MediaSourceStream::new(source, Default::default());
         let format = symphonia::default::get_probe()
-            .format(&hint, stream, &FormatOptions::default(), &MetadataOptions::default())?
+            .format(&hint, stream, &FormatOptions { enable_gapless: gapless, ..Default::default() }, &MetadataOptions::default())?
             .format;
         let track = format
             .tracks()
@@ -49,9 +113,10 @@ impl Decoding {
             .find(|it| it.codec_params.codec != CODEC_TYPE_NULL)
             .ok_or(Error::Unsupported("no audio track"))?;
         let track_id = track.id;
-        let known_frames = track.codec_params.n_frames;
-        let decoder = symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default())?;
-        Ok(Decoding { format, decoder, track_id, known_frames })
+        // ffmpeg can't know the length when it starts to write
+        let known_frames = track.codec_params.n_frames.filter(|_| ffmpeg.is_none());
+        let decoder = codecs().make(&track.codec_params, &DecoderOptions::default())?;
+        Ok(Decoding { format, decoder, track_id, known_frames, _ffmpeg: ffmpeg })
     }
 
     /// Decodes the next packet into `buffer` (interleaved) and gives its frame count and format; None at the end of
@@ -70,12 +135,27 @@ impl Decoding {
             };
             let spec = *decoded.spec();
             let frames = decoded.frames();
+            // Opus packets can get longer within a file
+            if buffer.as_ref().is_some_and(|it| it.capacity() < frames * spec.channels.count()) {
+                *buffer = None;
+            }
             buffer
                 .get_or_insert_with(|| SampleBuffer::new(decoded.capacity() as u64, spec))
                 .copy_interleaved_ref(decoded);
             return Some((frames, spec));
         }
     }
+}
+
+/// Adds the mean of the `channels` of each frame in `samples` to `mono`.
+fn mix_down(samples: &[f32], channels: usize, mono: &mut Vec<f32>) {
+    mono.extend(samples.chunks_exact(channels).map(|frame| frame.iter().sum::<f32>() / channels as f32));
+}
+
+fn is_asf(path: &Path) -> std::io::Result<bool> {
+    let mut start = Vec::new();
+    File::open(path)?.take(ASF_START.len() as u64).read_to_end(&mut start)?;
+    Ok(start == ASF_START)
 }
 
 #[derive(uniffi::Record)]
@@ -88,14 +168,14 @@ pub struct Fingerprint {
     pub compressed: String,
 }
 
-/// The fingerprint of the audio file at `path`, or None when it can't be read or decoded (WMA, Opus).
+/// The fingerprint of the audio file at `path`, or None when it can't be read or decoded (WMA without ffmpeg).
 #[uniffi::export]
 pub fn fingerprint(path: String) -> Option<Fingerprint> {
     compute(Path::new(&path)).ok()
 }
 
 fn compute(path: &Path) -> Result<Fingerprint, Error> {
-    let mut decoding = Decoding::open(path)?;
+    let mut decoding = Decoding::open(path, false)?;
     let config = Configuration::preset_test2();
     let mut printer = Fingerprinter::new(&config);
     let mut sample_rate: u32 = 0;
@@ -138,7 +218,7 @@ fn compute(path: &Path) -> Result<Fingerprint, Error> {
 
 /// The audio file's first `max_seconds` as 16 kHz mono samples for the audio tagger: 32-bit floats, little-endian,
 /// as bytes (a list of floats would box every sample on the Kotlin side). None when it can't be read or decoded
-/// (WMA, Opus).
+/// (WMA without ffmpeg).
 #[uniffi::export]
 pub fn samples_16k(path: String, max_seconds: u32) -> Option<Vec<u8>> {
     let samples = mono_16k(Path::new(&path), max_seconds).ok()?;
@@ -146,7 +226,7 @@ pub fn samples_16k(path: String, max_seconds: u32) -> Option<Vec<u8>> {
 }
 
 fn mono_16k(path: &Path, max_seconds: u32) -> Result<Vec<f32>, Error> {
-    let mut decoding = Decoding::open(path)?;
+    let mut decoding = Decoding::open(path, false)?;
     let mut buffer: Option<SampleBuffer<f32>> = None;
     let mut mono: Vec<f32> = Vec::new();
     let mut rate: u32 = 0;
@@ -154,11 +234,7 @@ fn mono_16k(path: &Path, max_seconds: u32) -> Result<Vec<f32>, Error> {
         rate = spec.rate;
         let channels = spec.channels.count();
         if let Some(samples) = &buffer {
-            mono.extend(
-                samples.samples()[..count * channels]
-                    .chunks_exact(channels)
-                    .map(|frame| frame.iter().sum::<f32>() / channels as f32),
-            );
+            mix_down(&samples.samples()[..count * channels], channels, &mut mono);
         }
         if mono.len() as u64 >= u64::from(max_seconds) * u64::from(rate) {
             break;

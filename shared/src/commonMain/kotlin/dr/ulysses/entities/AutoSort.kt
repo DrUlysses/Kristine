@@ -3,6 +3,7 @@ package dr.ulysses.entities
 import dr.ulysses.Logger
 import dr.ulysses.api.external.MetadataCandidate
 import dr.ulysses.api.external.MetadataSearch
+import dr.ulysses.api.external.MetadataSearch.guesses
 import dr.ulysses.api.internal.*
 import dr.ulysses.models.MainViewModel
 import kotlinx.coroutines.*
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 /**
  * An unsorted song and the catalog match it can take without a manual look; one found by looking further
@@ -80,11 +82,6 @@ object AutoSort {
     private val ARTIST_SEPARATOR = Regex(
         pattern = """,\s*|\s+(?:&|and|x|feat\.?|ft\.?|featuring)\s+""",
         option = RegexOption.IGNORE_CASE
-    )
-
-    private val VERSION_WORDS = setOf(
-        "acoustic", "live", "mix", "edit", "nightcore", "instrumental", "cover", "karaoke", "demo", "mashup", "vs",
-        "bootleg", "slowed", "sped", "reverb", "acapella", "unplugged", "orchestral"
     )
 
     private val ACCENTS = listOf("aàáâãäå", "eèéêë", "iìíîï", "oòóôõöø", "uùúûü", "nñ", "cç")
@@ -271,8 +268,9 @@ object AutoSort {
     }
 
     /**
-     * Gives each song its match's title and artist, keeps the album and cover its tags name (the catalog often
-     * picks a compilation instead), then files it like a manual save. Runs on when the screen is left.
+     * Gives each song its match's title and artist, keeps the album (without edition notes) and cover its tags name
+     * (the catalog often picks a compilation instead), then files it like a manual save. Runs on when the screen is
+     * left.
      */
     fun sort(proposals: List<Proposal>) {
         if (isRemote) {
@@ -309,7 +307,12 @@ object AutoSort {
                         val ownArtwork = ownAlbum?.let {
                             SongRepository.getArtwork(song.path)
                         }
-                        val artwork = ownArtwork ?: match.artworkUrl?.let { url ->
+                        val artwork = ownArtwork ?: match.artworkUrl?.takeIf {
+                            isSameSong(
+                                song = song,
+                                match = match
+                            )
+                        }?.let { url ->
                             runCatching {
                                 MetadataSearch.downloadArtwork(url)
                             }.onFailure {
@@ -456,6 +459,51 @@ object AutoSort {
         // Catalogs also write the version after a dash: "Title - Radio Edit"
         val matchVersions = versions(bracketed(match.title) + " " + match.title.substringAfter(" - ", ""))
         return ownVersions == matchVersions
+    }
+
+    /**
+     * Clearly the same song, so its cover can be taken without a look: the sound matched, or the file's tags or name
+     * have the same title, one of the same artists and about the same length. Half the words in common, enough to
+     * offer a match, is also another song by a band with a similar name.
+     */
+    internal fun isSameSong(
+        song: Song,
+        match: MetadataCandidate,
+    ): Boolean {
+        if (match.soundMatch != null) {
+            return true
+        }
+        val length = song.duration ?: 0
+        val matchLength = match.durationSeconds ?: 0
+        if (length > 0 && matchLength > 0 && abs(length - matchLength) > MetadataSearch.MAX_SAME_LENGTH_GAP) {
+            return false
+        }
+        val title = titleKey(match.title)
+        val artists = artistKeys(match.artist)
+        return song.guesses().any { guess ->
+            titleKey(guess.title) == title && artistKeys(guess.artist).any {
+                it in artists
+            }
+        }
+    }
+
+    private fun titleKey(title: String) = spellingKey(MetadataSearch.clean(plainTitle(title)))
+
+    private fun artistKeys(artist: String) = artist.split(ARTIST_SEPARATOR).map {
+        spellingKey(it.trim().lowercase().removePrefix("the "))
+    }.filterTo(HashSet()) {
+        it.isNotEmpty()
+    }
+
+    /**
+     * [nameKey] without accents; a name of symbols only, like "░ ▒ ▓ █", is its own.
+     */
+    private fun spellingKey(name: String) = nameKey(
+        name.lowercase().map {
+            ACCENTS[it] ?: it
+        }.joinToString("")
+    ).ifEmpty {
+        name.trim()
     }
 
     /**

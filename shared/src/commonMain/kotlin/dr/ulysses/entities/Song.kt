@@ -16,6 +16,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.json.Json
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.math.abs
@@ -274,6 +275,24 @@ object SongRepository : KoinComponent {
             }
         }
         return true
+    }
+
+    /**
+     * Takes those of [found], songs only a scan put here, that are in no playlist out of the library.
+     */
+    suspend fun forgetUnused(found: List<Song>) {
+        sharedDatabase { db ->
+            db.songQueries.transaction {
+                val used = db.playlistSongQueries.selectNamesAndPaths().awaitAsList().mapTo(HashSet()) {
+                    it.song_path
+                }
+                found.filter {
+                    it.path !in used
+                }.forEach {
+                    db.songQueries.deleteByPath(it.path)
+                }
+            }
+        }
     }
 
     /**
@@ -588,6 +607,23 @@ object SongRepository : KoinComponent {
         )
     }
 
+    /**
+     * What [saveRhythm] kept for the song at [path].
+     */
+    suspend fun rhythm(path: String): Rhythm? = sharedDatabase { db ->
+        db.songQueries.selectRhythm(path).awaitAsOneOrNull()?.rhythm
+    }?.let(Json::decodeFromString)
+
+    suspend fun saveRhythm(
+        path: String,
+        rhythm: Rhythm,
+    ) = sharedDatabase { db ->
+        db.songQueries.updateRhythm(
+            rhythm = Json.encodeToString(rhythm),
+            path = path
+        )
+    }
+
     suspend fun pathsWithoutFingerprint(): List<String> = sharedDatabase { db ->
         db.songQueries.selectPathsWithoutFingerprint().awaitAsList()
     }
@@ -633,7 +669,9 @@ object SongRepository : KoinComponent {
      * The songs that match [query], then the other songs of playlists of that name. Compared here, not in SQL: SQLite's
      * LIKE ignores case only for Latin letters.
      */
-    suspend fun search(query: String): List<Song> {
+    suspend fun search(input: String): List<Song> {
+        // Phone keyboards add a space after a word
+        val query = input.trim()
         if (isRemote) {
             return LibraryClient.searchSongs(query)
         }

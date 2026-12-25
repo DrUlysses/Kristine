@@ -4,6 +4,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dr.ulysses.App
 import dr.ulysses.entities.LibraryScan
+import dr.ulysses.entities.stopUsageData
 import dr.ulysses.inject.initKoin
 import dr.ulysses.network.NetworkManager
 import kotlinx.coroutines.awaitCancellation
@@ -15,6 +16,7 @@ import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 
 fun main() {
+    stopUsageData()
     initKoin {}
     // The connections live as long as the app, not its window
     NetworkManager.start()

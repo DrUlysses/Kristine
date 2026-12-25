@@ -21,3 +21,12 @@ MUSIC_FOLDER=/path/to/music docker compose up -d
 ```
 
 It listens on port 45679 (TCP) and announces itself on 45678 (UDP).
+
+## License
+
+The source code in this repository is under the [MIT license](LICENSE). The Android and desktop apps and the Docker
+image
+also contain GPL libraries (vlcj, youtubedl-android), so those builds as a whole are under the
+[GPL 3.0](https://www.gnu.org/licenses/gpl-3.0.html).
+All libraries and their licenses are listed in the app under **Settings**, **Licenses**, and in
+[licenses.txt](shared/src/commonMain/composeResources/files/licenses.txt).

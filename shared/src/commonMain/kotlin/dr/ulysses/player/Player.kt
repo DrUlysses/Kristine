@@ -22,6 +22,12 @@ import kotlin.time.TimeSource
 // Below this, two speakers sound as one; a seek's own skip is worse than the drift
 private const val DRIFT_TOLERANCE_MS = 50L
 
+// More than any device takes to play on after a seek
+private const val MAX_SEEK_LAG_MS = 1000L
+
+// The server tells its position in whole seconds; further apart, it was moved
+private const val SEEK_TOLERANCE_MS = 2000L
+
 // Radio keeps this many songs queued after the current one, and doesn't repeat any of the last queued
 private const val RADIO_AHEAD = 3
 private const val RADIO_RECENT = 50
@@ -91,7 +97,21 @@ object Player {
     // The server song this device plays along with, as a local file path
     private var followedPath: String? = null
 
+    // How far ahead to seek so this device is in step once it plays on, learned from one correction to the next
+    private var seekLagMs = 0L
+    private var wasCorrected = false
+
     private val remote get() = state.isRemotePlaying
+
+    /**
+     * As a remote control: the server's whole queue, null while only the songs around the current one are known.
+     */
+    private var remoteQueue: List<Song>? by mutableStateOf(null)
+
+    /**
+     * Whether [onMoveInQueueCommand] works; an older server doesn't tell its whole queue.
+     */
+    val canMoveInQueue get() = !remote || remoteQueue != null
 
     /**
      * As a remote control: the server's volume, 0 to 1.
@@ -99,8 +119,8 @@ object Player {
     var remoteVolume by mutableStateOf(1f)
         private set
 
-    // As a remote control: the server's position and when it came, counted on while the server plays
-    private var remotePosition = 0
+    // As a remote control: the server's position in milliseconds and when it came, counted on while the server plays
+    private var remotePosition = 0L
     private var remotePositionAt = TimeSource.Monotonic.markNow()
 
     // As a server: the volume to go back to while silent for clients that play along
@@ -127,9 +147,13 @@ object Player {
                 }
             }
         }
-        currentPlayingChangedOnDevice { path ->
-            // The device moved on by itself (end of song, skip): follow it; an unknown path changes nothing
-            val index = state.currentPlaylist.songs.indexOfFirst {
+        currentPlayingChangedOnDevice { path, place ->
+            // The device moved on by itself (end of song, skip): follow it; an unknown path changes nothing. The device's
+            // place tells copies of a song apart, unless the queue changed meanwhile
+            val songs = state.currentPlaylist.songs
+            val index = place.takeIf {
+                songs.getOrNull(it)?.path == path
+            } ?: songs.indexOfFirst {
                 it.path == path
             }
             if (remote || index == -1) {
@@ -154,13 +178,35 @@ object Player {
      * The current song's position in seconds, on this device or on the connected server.
      */
     fun position(): Int = if (remote) {
-        remotePosition + if (state.isPlaying) {
-            remotePositionAt.elapsedNow().inWholeSeconds.toInt()
-        } else {
-            0
-        }
+        (remotePositionMs() / 1000).toInt()
     } else {
         getCurrentPosition()
+    }
+
+    private fun remotePositionMs(): Long = remotePosition + if (state.isPlaying) {
+        remotePositionAt.elapsedNow().inWholeMilliseconds
+    } else {
+        0
+    }
+
+    /**
+     * How far what is heard is in the current song, in milliseconds: from this device when it plays, else from the
+     * connected server, as exact as its last [onRemotePosition]. Must be called on the main thread.
+     */
+    fun soundPositionMs(): Long = if (remote && followedPath == null) {
+        remotePositionMs()
+    } else {
+        getCurrentPositionMs()
+    }
+
+    /**
+     * As a remote control: the server's position right now, more exact than the seconds of its queue window.
+     */
+    fun onRemotePosition(positionMs: Long) {
+        if (remote) {
+            remotePosition = positionMs
+            remotePositionAt = TimeSource.Monotonic.markNow()
+        }
     }
 
     private fun playTrack(trackNum: Int) {
@@ -172,7 +218,15 @@ object Player {
         if (remote == this.remote) {
             return
         }
+        remoteQueue = null
         if (remote) {
+            // The web app's controls act on the server from now on: nothing may play on here without them
+            if (!canPlayServerSongsHere && state.isPlaying) {
+                pauseCurrentSongOnDevice()
+                state = state.copy(
+                    isPlaying = false
+                )
+            }
             localState = state
             state = PlayerState(
                 isRemotePlaying = true,
@@ -199,8 +253,12 @@ object Player {
         window.volume?.let {
             remoteVolume = it
         }
-        remotePosition = window.position ?: 0
+        remotePosition = (window.position ?: 0) * 1000L
         remotePositionAt = TimeSource.Monotonic.markNow()
+        window.queue?.let {
+            remoteQueue = it
+        }
+        val queue = remoteQueue
         setState {
             copy(
                 currentSong = window.current,
@@ -210,12 +268,10 @@ object Player {
                 radio = window.radio ?: radio,
                 currentPlaylist = Playlist(
                     name = "Server",
-                    songs = window.queue ?: listOfNotNull(window.previous, window.current, window.next)
+                    songs = queue ?: listOfNotNull(window.previous, window.current, window.next)
                 ),
                 currentTrackNum = when {
-                    window.queue != null -> window.queue.indexOfFirst {
-                        it.path == window.current?.path
-                    }.coerceAtLeast(0)
+                    queue != null -> window.currentIndex ?: queue.currentIn(window)
 
                     window.previous != null -> 1
                     else -> 0
@@ -224,17 +280,36 @@ object Player {
         }
     }
 
+    // A song may be queued twice: its neighbors tell which one plays
+    private fun List<Song>.currentIn(window: QueueWindowUpdate): Int {
+        val matches = indices.filter {
+            this[it].path == window.current?.path
+        }
+        return matches.firstOrNull {
+            getOrNull(it - 1)?.path == window.previous?.path && getOrNull(it + 1)?.path == window.next?.path
+        } ?: matches.firstOrNull() ?: 0
+    }
+
     /**
      * As a remote control that plays along: moves this device to [targetMs] in the followed song when it has drifted
      * further than [DRIFT_TOLERANCE_MS] from there. Must be called on the main thread, where the device's player lives.
      */
     fun correctDrift(targetMs: Long) {
         if (!remote || followedPath == null || !isPlayingOnDevice()) {
+            wasCorrected = false
             return
         }
-        if (abs(getCurrentPositionMs() - targetMs) > DRIFT_TOLERANCE_MS) {
-            seekToOnDevice(targetMs)
+        val aheadMs = getCurrentPositionMs() - targetMs
+        if (abs(aheadMs) <= DRIFT_TOLERANCE_MS) {
+            wasCorrected = false
+            return
         }
+        // Still behind after the last correction: that is how long this device takes to play on after a seek
+        if (wasCorrected && abs(aheadMs) < MAX_SEEK_LAG_MS) {
+            seekLagMs = (seekLagMs - aheadMs).coerceIn(0, MAX_SEEK_LAG_MS)
+        }
+        wasCorrected = true
+        seekToOnDevice(targetMs + seekLagMs)
     }
 
     /** As a remote control that plays along: plays [song] (a local copy of the server's current song) on this device. */
@@ -254,6 +329,9 @@ object Player {
             setPlayListOnDevice(listOf(song))
             playTrackOnDevice(0)
             // Where the server is by now, also after a download
+            seekToOnDevice(position() * 1000L)
+        } else if (song != null && abs(getCurrentPositionMs() - position() * 1000L) > SEEK_TOLERANCE_MS) {
+            // Someone moved the server within the song
             seekToOnDevice(position() * 1000L)
         }
         if (song == null) {
@@ -299,14 +377,44 @@ object Player {
         if (song !in state.currentPlaylist.songs) {
             onSongsChanged(listOf(song) + state.currentPlaylist.songs)
         }
-        val trackNum = state.currentPlaylist.songs.indexOf(song)
+        onPlayInQueueCommand(state.currentPlaylist.songs.indexOf(song))
+    }
+
+    /**
+     * Jumps to the song at [index] of the queue, here or on the connected server.
+     */
+    fun onPlayInQueueCommand(index: Int) {
+        val songs = state.currentPlaylist.songs
+        val song = songs.getOrNull(index)
+        if (song?.isPlayable() != true) {
+            return
+        }
+        // Without the server's whole queue, the index says nothing to it
+        if (remote && remoteQueue == null) {
+            return onPlaySongCommand(song)
+        }
+        if (remote) {
+            val first = songs.indexOfFirst {
+                it.path == song.path
+            }
+            return NetworkManager.send(
+                PlaySongCommand(
+                    song = song.copy(
+                        artwork = null
+                    ),
+                    index = index.takeIf {
+                        it != first
+                    }
+                )
+            )
+        }
         setState {
             copy(
-                currentTrackNum = trackNum,
+                currentTrackNum = index,
                 currentSong = song
             )
         }
-        playTrack(trackNum)
+        playTrack(index)
     }
 
     /** The device got a queue from outside the app (Android Auto, Bluetooth) and is starting it at [trackNum]. */
@@ -381,10 +489,7 @@ object Player {
             val original = originalOrder ?: songs
             originalOrder = null
             val position = original.indexOf(songs.getOrNull(current)).coerceAtLeast(0)
-            val alreadyPlayed = played.toHashSet()
-            (original.drop(position + 1) + original.take(position)).filter {
-                it !in alreadyPlayed
-            }
+            (original.drop(position + 1) + original.take(position)).withoutCopies(songs.take(current))
         }
         setState {
             copy(
@@ -398,6 +503,18 @@ object Player {
             currentIndex = current,
             upcoming = upcoming
         )
+    }
+
+    // One copy goes for each of [songs], the last ones first; a song queued twice and played once is still to come
+    private fun List<Song>.withoutCopies(songs: List<Song>): List<Song> {
+        val copies = songs.groupingBy {
+            it.path
+        }.eachCount().toMutableMap()
+        return asReversed().filter {
+            val left = copies[it.path] ?: 0
+            copies[it.path] = left - 1
+            left <= 0
+        }.asReversed()
     }
 
     fun onToggleRadioCommand() = setRadio(!state.radio)
@@ -416,11 +533,11 @@ object Player {
             }
             return NetworkManager.send(RadioCommand(on))
         }
-        radioJob?.cancel()
-        radioJob = null
         if (on && state.radio) {
             return
         }
+        radioJob?.cancel()
+        radioJob = null
         setState {
             copy(
                 radio = on
@@ -433,7 +550,7 @@ object Player {
 
     /**
      * Queues songs like the last one ahead until [RADIO_AHEAD] wait after the current song; with [replace], the songs
-     * after the current one go first. A pick that finds the queue changed meanwhile is dropped.
+     * after the current one go first. A pick that finds the queue changed meanwhile is made again.
      */
     private fun fillRadio(replace: Boolean = false) {
         if (radioJob?.isActive == true) {
@@ -461,14 +578,17 @@ object Player {
                     count = missing
                 )
             }
-            if (!state.radio || remote || state.currentPlaylist.songs !== songs || picked.isEmpty()) {
+            if (!state.radio || remote || picked.isEmpty()) {
                 return@launch
             }
-            // A skip meanwhile moved the current song, still within the same queue
+            // A skip meanwhile moved the current song, usually still within the kept ones
             val now = state.currentTrackNum
-            if (now >= kept.size) {
-                return@launch
+            if (state.currentPlaylist.songs !== songs || now >= kept.size) {
+                radioJob = null
+                return@launch fillRadio(replace)
             }
+            // The order before shuffling is of songs radio replaced
+            originalOrder = null
             setState {
                 copy(
                     currentPlaylist = currentPlaylist.copy(
@@ -537,28 +657,21 @@ object Player {
             setVolume(volume)
         }
         // Other clients show the new volume too
-        NetworkManager.sendPlayerUpdate(
-            state.window().copy(
-                position = getCurrentPosition(),
-                volume = volume
-            )
+        tellClients(
+            position = getCurrentPosition(),
+            volume = volume
         )
     }
 
     fun onSeekCommand(position: Int) {
         if (remote) {
-            remotePosition = position
+            remotePosition = position * 1000L
             remotePositionAt = TimeSource.Monotonic.markNow()
             return NetworkManager.send(SeekCommand(position))
         }
         seekToOnDevice(position * 1000L)
         // Clients count on from the position they were told, which a seek changes
-        NetworkManager.sendPlayerUpdate(
-            state.window().copy(
-                position = position,
-                volume = reportedVolume()
-            )
-        )
+        tellClients(position)
     }
 
     fun onNextCommand() {
@@ -576,6 +689,12 @@ object Player {
                     )
                 }
                 playTrack(state.currentTrackNum)
+            }
+
+            // Skipped faster than radio picks: on to its next pick, not back to the queue's start
+            state.radio && radioJob?.isActive == true -> radioScope.launch {
+                radioJob?.join()
+                onNextCommand()
             }
 
             state.repeatMode == RepeatMode.All && songs.isNotEmpty() -> {
@@ -639,6 +758,8 @@ object Player {
             )
         }
         playTrack(state.currentTrackNum)
+        // The same song from its start looks like no change
+        tellClients(0)
     }
 
     /**
@@ -704,23 +825,34 @@ object Player {
         setPlayListOnDevice(playable)
     }
 
-    /** Takes [song] out of the local queue; the current song stops, any other keeps playing. */
-    fun onRemoveFromQueueCommand(song: Song) {
-        if (remote) {
-            return
-        }
+    /**
+     * Takes every copy of [song] out of the local queue, e.g. because its file goes.
+     */
+    fun onRemoveFromQueueCommand(song: Song) = state.currentPlaylist.songs.indices.reversed().filter {
+        state.currentPlaylist.songs[it].path == song.path
+    }.forEach(::onRemoveFromQueueCommand)
+
+    /**
+     * Takes the song at [index] out of the local queue; the current song stops, any other keeps playing.
+     */
+    fun onRemoveFromQueueCommand(index: Int) {
         val songs = state.currentPlaylist.songs
-        val index = songs.indexOfFirst {
-            it.path == song.path
-        }
-        if (index == -1) {
+        if (remote || index !in songs.indices) {
             return
+        }
+        // Else turning shuffle off brings the song back
+        originalOrder = originalOrder?.withoutCopies(listOf(songs[index]))
+        requestedTrack = requestedTrack?.let {
+            when {
+                it > index -> it - 1
+                it == index -> null
+                else -> it
+            }
         }
         val isCurrent = index == state.currentTrackNum
         if (isCurrent) {
             stopCurrentSongOnDevice()
         }
-        removeFromPlayListOnDevice(index)
         setState {
             copy(
                 currentPlaylist = currentPlaylist.copy(
@@ -741,6 +873,57 @@ object Player {
                 }
             )
         }
+        removeFromPlayListOnDevice(index)
+    }
+
+    /**
+     * Moves the song at [from] in the queue to [to], here or on the connected server; the current song plays on.
+     */
+    fun onMoveInQueueCommand(
+        from: Int,
+        to: Int,
+    ) {
+        val songs = state.currentPlaylist.songs
+        if (from == to || from !in songs.indices || to !in songs.indices) {
+            return
+        }
+
+        fun moved(index: Int) = when (index) {
+            from -> to
+            in from..to -> index - 1
+            in to..from -> index + 1
+            else -> index
+        }
+        requestedTrack = requestedTrack?.let(::moved)
+        val queue = songs.moved(
+            from = from,
+            to = to
+        )
+        if (remote) {
+            remoteQueue = queue
+        }
+        // As a remote control: shown right away; the server's next window confirms it
+        setState {
+            copy(
+                currentPlaylist = currentPlaylist.copy(
+                    songs = queue
+                ),
+                currentTrackNum = moved(currentTrackNum)
+            )
+        }
+        if (remote) {
+            return NetworkManager.send(
+                MoveInQueueCommand(
+                    from = from,
+                    to = to,
+                    path = songs[from].path
+                )
+            )
+        }
+        moveInPlayListOnDevice(
+            from = from,
+            to = to
+        )
     }
 
     /**
@@ -773,7 +956,9 @@ object Player {
         if (indices.isEmpty()) {
             return
         }
-        setState {
+        setState(
+            songGoesOn = true
+        ) {
             copy(
                 currentPlaylist = currentPlaylist.copy(
                     songs = songs.followed()
@@ -815,8 +1000,12 @@ object Player {
         }.filter {
             it.isPlayable()
         }
-        val index = songs.indexOfFirst {
-            it.path == saved.paths.getOrNull(saved.index)
+        val index = if (byPath[saved.paths.getOrNull(saved.index)]?.isPlayable() == true) {
+            saved.paths.take(saved.index).count {
+                byPath[it]?.isPlayable() == true
+            }
+        } else {
+            -1
         }
         // Checked after loading: something may have started playing meanwhile
         if (
@@ -835,12 +1024,7 @@ object Player {
             currentSong = songs[index]
         )
         // Also for clients that connect before anything plays
-        NetworkManager.sendPlayerUpdate(
-            state.window().copy(
-                position = (saved.positionMs / 1000).toInt(),
-                volume = reportedVolume()
-            )
-        )
+        tellClients((saved.positionMs / 1000).toInt())
         return saved.positionMs
     }
 
@@ -884,13 +1068,33 @@ object Player {
             next = at(currentTrackNum + 1),
             previous = at(currentTrackNum - 1),
             isPlaying = isPlaying,
+            queue = songs,
             shuffle = shuffle,
             repeatMode = repeatMode,
             radio = radio
         )
     }
 
-    private inline fun setState(update: PlayerState.() -> PlayerState) {
+    /**
+     * As a server: the queue and the current song, at [position] seconds.
+     */
+    private fun tellClients(
+        position: Int,
+        volume: Float = reportedVolume(),
+    ) = NetworkManager.sendPlayerUpdate(
+        state.window().copy(
+            position = position,
+            volume = volume
+        )
+    )
+
+    /**
+     * @param songGoesOn The current song stays the same though its path changes
+     */
+    private inline fun setState(
+        songGoesOn: Boolean = false,
+        update: PlayerState.() -> PlayerState,
+    ) {
         val old = state
         state = state.update()
         // Only the device that really plays reports to its clients
@@ -908,13 +1112,14 @@ object Player {
         if (state.radio) {
             fillRadio()
         }
-        val window = state.window()
-        if (window != old.window()) {
-            NetworkManager.sendPlayerUpdate(
-                window.copy(
-                    position = getCurrentPosition(),
-                    volume = reportedVolume()
-                )
+        if (state.window() != old.window()) {
+            tellClients(
+                // The device still tells where the song before was
+                if (songGoesOn || state.currentSong?.path == old.currentSong?.path) {
+                    getCurrentPosition()
+                } else {
+                    0
+                }
             )
         }
     }
@@ -934,6 +1139,14 @@ expect fun setRepeatOnDevice(mode: RepeatMode)
 /** Removes the queue entry at [index] without interrupting the song that plays. */
 expect fun removeFromPlayListOnDevice(index: Int)
 
+/**
+ * Moves the queue entry at [from] to [to] without interrupting the song that plays.
+ */
+expect fun moveInPlayListOnDevice(
+    from: Int,
+    to: Int,
+)
+
 /** Gives the queue entry at [index] the path and tags of [song], the same song after a move; if it plays, it plays on. */
 expect fun replaceInPlayListOnDevice(
     index: Int,
@@ -947,5 +1160,9 @@ expect fun isPlayingOnDevice(): Boolean
 expect fun resumeCurrentSongOnDevice()
 expect fun stopCurrentSongOnDevice()
 expect fun seekToOnDevice(positionMs: Long)
-expect fun currentPlayingChangedOnDevice(onChange: (String?) -> Unit)
+
+/**
+ * Tells the path of the song the device plays now and its place in the queue.
+ */
+expect fun currentPlayingChangedOnDevice(onChange: (String?, Int) -> Unit)
 expect fun isPlayingChangedOnDevice(onChange: (Boolean) -> Unit)

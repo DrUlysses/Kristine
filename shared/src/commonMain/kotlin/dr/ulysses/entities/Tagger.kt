@@ -7,6 +7,8 @@ import dr.ulysses.api.internal.isRemote
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,6 +18,11 @@ import kotlinx.serialization.Serializable
 object Tagger {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val localState = MutableStateFlow(State())
+
+    /**
+     * Held while the audio tagger is in the memory.
+     */
+    internal val turn = Mutex()
 
     val state: StateFlow<State> = LibraryTasks.localOrRemote(
         local = localState,
@@ -56,10 +63,12 @@ object Tagger {
         )
         scope.launch {
             runCatching {
-                try {
-                    tagAll()
-                } finally {
-                    AudioTagger.close()
+                turn.withLock {
+                    try {
+                        tagAll()
+                    } finally {
+                        AudioTagger.close()
+                    }
                 }
             }.onFailure {
                 currentCoroutineContext().ensureActive()

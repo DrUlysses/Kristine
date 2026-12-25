@@ -176,13 +176,14 @@ object PlaylistRepository : KoinComponent {
      * The playlists that match [input] by name or by a song's path.
      */
     suspend fun search(input: String): List<Playlist> {
+        val query = input.trim()
         if (isRemote) {
-            return LibraryClient.searchPlaylists(input)
+            return LibraryClient.searchPlaylists(query)
         }
         return sharedDatabase { appDatabase ->
             val withSong = appDatabase.playlistSongQueries.selectNamesAndPaths().awaitAsList().filter {
                 it.song_path.contains(
-                    other = input,
+                    other = query,
                     ignoreCase = true
                 )
             }.map {
@@ -190,7 +191,7 @@ object PlaylistRepository : KoinComponent {
             }.toSet()
             appDatabase.playlistQueries.selectAll().awaitAsList().filter {
                 it.name in withSong || it.name.contains(
-                    other = input,
+                    other = query,
                     ignoreCase = true
                 )
             }.map {
@@ -206,5 +207,18 @@ object PlaylistRepository : KoinComponent {
         state = Playlist.State.fromString(state),
         createdAt = Instant.parse(created_at),
         updatedAt = Instant.parse(updated_at),
+    )
+}
+
+/**
+ * The same list with the element at [from] taken out and put in at [to].
+ */
+fun <T> List<T>.moved(
+    from: Int,
+    to: Int,
+): List<T> = toMutableList().apply {
+    add(
+        index = to,
+        element = removeAt(from)
     )
 }

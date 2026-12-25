@@ -47,10 +47,11 @@ fun PlaylistsList(
         mutableStateOf(false)
     }
     val isConnected by NetworkManager.isConnected.collectAsState()
-    // A connected client without its own AI server asks the server's
+    // A connected client without its own AI server asks the server's; checked again when the dialog opens
     val canAsk by produceState(
         initialValue = false,
-        key1 = isConnected
+        key1 = isConnected,
+        key2 = showFromText
     ) {
         value = isRemote || LanguageModel.isReachable()
     }
@@ -59,14 +60,20 @@ fun PlaylistsList(
     val ideas by produceState(
         initialValue = emptyList(),
         key1 = canAsk,
-        key2 = isTagging
+        key2 = isTagging,
+        key3 = isConnected
     ) {
-        if (canAsk && !isTagging) {
-            value = PlaylistMaker.ideas()
+        if (!isTagging) {
+            // The ideas so far may be for another library
+            value = emptyList()
+            if (canAsk) {
+                value = PlaylistMaker.ideas()
+            }
         }
     }
     if (showFromText) {
         PlaylistFromTextDialog(
+            canAsk = canAsk,
             onDismiss = {
                 showFromText = false
             },
@@ -96,7 +103,6 @@ fun PlaylistsList(
             content = {
                 item {
                     AssistChip(
-                        enabled = canAsk,
                         onClick = {
                             showFromText = true
                         },
@@ -108,13 +114,7 @@ fun PlaylistsList(
                             )
                         },
                         label = {
-                            Text(
-                                if (canAsk) {
-                                    "From text"
-                                } else {
-                                    "Connect an AI server"
-                                }
-                            )
+                            Text("From text or tags")
                         },
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )

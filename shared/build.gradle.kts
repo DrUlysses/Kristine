@@ -124,8 +124,8 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.sqldelight.webworker.driver)
-            npm("sql.js", libs.versions.sqlJs.get())
-            npm("@cashapp/sqldelight-sqljs-worker", libs.versions.sqlDelight.get())
+            npm("@sqlite.org/sqlite-wasm", libs.versions.sqliteWasm.get())
+            npm("taglib-wasm", libs.versions.taglibWasm.get())
         }
     }
 }

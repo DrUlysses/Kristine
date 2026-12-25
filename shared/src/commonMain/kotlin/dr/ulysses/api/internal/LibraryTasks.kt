@@ -149,6 +149,10 @@ internal object LibraryTasks {
                 }
                 downloads.value = update.status
                 reloadIf(ended)
+                if (ended) {
+                    // A link's songs may have made or joined a playlist
+                    MainViewModel.loadPlaylists()
+                }
             }
 
             else -> answers.tryEmit(update)

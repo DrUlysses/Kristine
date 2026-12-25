@@ -2,12 +2,17 @@ package dr.ulysses.network
 
 import dr.ulysses.Logger
 import dr.ulysses.api.external.MpdClient
+import dr.ulysses.api.external.MpdException
 import dr.ulysses.api.internal.TaskCommand
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
+import dr.ulysses.player.pauseCurrentSongOnDevice
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
@@ -57,10 +62,21 @@ enum class PlayOn(
 object NetworkManager {
     private val server = NetworkServer()
     private val client = NetworkClient()
-    private val mpd = MpdClient()
+    private val mpd = MpdClient(
+        onDenied = {
+            currentServer.value?.let { (address, port) ->
+                passwordRequest.value = PasswordRequest(
+                    address = address,
+                    port = port,
+                    reason = "$address wants a password that allows this."
+                )
+            }
+        }
+    )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var mpdJob: Job? = null
     private const val MAX_RECENT_SERVERS = 8
+    private val recentLock = Mutex()
 
     val localServer: StateFlow<ServerInfo>
         field = MutableStateFlow(ServerInfo(0))
@@ -99,10 +115,28 @@ object NetworkManager {
         field = MutableStateFlow<String?>(null)
 
     /**
+     * The MPD server that needs a password, or another one; null while none does.
+     */
+    val passwordRequest: StateFlow<PasswordRequest?>
+        field = MutableStateFlow<PasswordRequest?>(null)
+
+    /**
      * A server that presented a different certificate than the one pinned for it.
      */
     val certificateChange: StateFlow<CertificateChange?>
         field = MutableStateFlow<CertificateChange?>(null)
+
+    /**
+     * What the server that doesn't know this device yet waits for; null while it isn't asking.
+     */
+    val pairing: StateFlow<Pairing?>
+        field = MutableStateFlow<Pairing?>(null)
+
+    /**
+     * The devices that want to use the connected server, which this one can approve.
+     */
+    val approvalRequests: StateFlow<List<ApprovalRequest>>
+        field = MutableStateFlow(emptyList<ApprovalRequest>())
 
     /**
      * Where the server's songs play: there, on this device instead, or on both.
@@ -124,6 +158,10 @@ object NetworkManager {
 
     private var lastWindow: QueueWindowUpdate? = null
     private var followJob: Job? = null
+
+    // The path on the server of the song this device plays along with
+    @Volatile
+    private var followedPath: String? = null
     private var driftJob: Job? = null
     private var reconnectJob: Job? = null
 
@@ -158,9 +196,9 @@ object NetworkManager {
                 currentCoroutineContext().ensureActive()
             }.getOrNull()
                 .orEmpty()
-            // The web app has no library of its own, so it goes back to its server
+            // The web app goes back to its server, unless it was last used without one
             recentServers.value.firstOrNull().takeIf {
-                !canPlayServerSongsHere
+                !canPlayServerSongsHere && SettingsRepository.get(SettingKey.OwnLibrary)?.value != "true"
             }?.let {
                 dial(
                     address = it.address,
@@ -171,26 +209,36 @@ object NetworkManager {
         }
     }
 
-    /** Puts [server] first in [recentServers], or takes it out when [keep] is false. */
+    /**
+     * Puts [server] first in [recentServers] with its [mpdPassword], or takes both out when [keep] is false.
+     */
     fun rememberServer(
         server: RecentServer,
         keep: Boolean = true,
+        mpdPassword: String? = null,
     ) = scope.launch {
-        val others = recentServers.value.filter {
-            it.address != server.address || it.port != server.port
-        }
-        val servers = if (keep) {
-            (listOf(server) + others).take(MAX_RECENT_SERVERS)
-        } else {
-            others
-        }
-        recentServers.value = servers
-        SettingsRepository.upsert(
-            Setting(
-                key = SettingKey.RecentServers,
-                value = Json.encodeToString(servers)
+        recentLock.withLock {
+            val others = recentServers.value.filter {
+                it.address != server.address || it.port != server.port
+            }
+            val servers = if (keep) {
+                (listOf(server) + others).take(MAX_RECENT_SERVERS)
+            } else {
+                others
+            }
+            recentServers.value = servers
+            SettingsRepository.upsert(
+                Setting(
+                    key = SettingKey.RecentServers,
+                    value = Json.encodeToString(servers)
+                )
             )
-        )
+            MpdPasswords.save(
+                server = server,
+                password = mpdPassword,
+                recent = servers
+            )
+        }
     }
 
     fun stop() {
@@ -225,6 +273,7 @@ object NetworkManager {
         client.disconnectAndWait()
         endRequested = false
         connectionError.value = null
+        passwordRequest.value = null
         certificateChange.value = null
     }
 
@@ -250,6 +299,7 @@ object NetworkManager {
         quietly: Boolean = false,
     ) {
         var wasConnected = false
+        var isRefused = false
         serverType.value = ServerType.Kristine
         currentServer.value = address to port
         client.connect(
@@ -266,19 +316,25 @@ object NetworkManager {
                         }
                     }
 
-                    is PositionUpdate -> correctDrift(update)
+                    is PositionUpdate -> onPosition(update)
+                    is ApprovalRequestsUpdate -> approvalRequests.value = update.requests
                 }
             },
             onConnectionChanged = { connected ->
                 isConnected.value = connected
+                pairing.value = null
+                approvalRequests.value = emptyList()
                 if (connected) {
                     wasConnected = true
                     connectionError.value = null
                     if (playOn.value == PlayOn.Here) {
                         send(PlayHereCommand(true))
                     }
+                    keepOwnLibrary(false)
                     // In the background, so Connections can show what a sync would do
-                    Sync.compare()
+                    if (canPlayServerSongsHere) {
+                        Sync.compare()
+                    }
                     rememberServer(
                         RecentServer(
                             address = address,
@@ -292,8 +348,8 @@ object NetworkManager {
                     Sync.reset()
                     // A changed certificate has its own card
                     val isLost = !endRequested && certificateChange.value == null
-                    // Other devices fall back to their own library, which the web app doesn't have
-                    val reconnects = isLost && !canPlayServerSongsHere && (wasConnected || keepTrying)
+                    // Other devices fall back to their own library; the web app is mostly a remote control
+                    val reconnects = isLost && !canPlayServerSongsHere && !isRefused && (wasConnected || keepTrying)
                     if (isLost && wasConnected && connectionError.value == null) {
                         connectionError.value = if (reconnects) {
                             "The connection to $address ended, reconnecting"
@@ -333,9 +389,45 @@ object NetworkManager {
                     fingerprint = fingerprint
                 )
             },
+            onPairing = { update ->
+                when (update) {
+                    is PairChallenge -> {
+                        pairing.value = Pairing(
+                            address = address,
+                            number = update.number,
+                            needsCode = !update.hasApprover
+                        )
+                        if (!update.hasApprover) {
+                            client.sendPair(AskForCodeCommand)
+                        }
+                    }
+
+                    WrongCodeUpdate -> pairing.update {
+                        it?.copy(
+                            code = CodeState.Wrong
+                        )
+                    }
+
+                    // The client ends the pairing on these
+                    is PairApproved, is PairRefused -> Unit
+                }
+            },
+            // Asking again by itself would bother the user's other devices without end
+            onRefused = { reason ->
+                isRefused = true
+                if (!endRequested) {
+                    connectionError.value = "$address didn't let this device in: $reason."
+                }
+            },
             onFailed = { reason ->
                 if (!endRequested && !quietly) {
-                    connectionError.value = "The connection to $address failed: $reason"
+                    connectionError.value = if (canPlayServerSongsHere) {
+                        "The connection to $address failed: $reason"
+                    } else {
+                        // A page never learns why the browser refused
+                        "The connection to $address failed. Open https://$address:$port in this browser once and " +
+                                "accept its certificate. If the browser asks, allow access to the local network."
+                    }
                 }
             },
         )
@@ -343,18 +435,27 @@ object NetworkManager {
 
     /**
      * Connects to an MPD server as its client, like `mpc`; the lists, the queue and the player are then MPD's.
+     *
+     * @param password Null uses the remembered one, an empty one connects without
      */
     fun connectToMpd(
         address: String,
         port: Int,
-        password: String?,
+        password: String? = null,
     ) {
         val previous = mpdJob
         mpdJob = scope.launch {
             endPrevious(previous)
+            val usedPassword = (password ?: MpdPasswords.get(
+                address = address,
+                port = port
+            ))?.ifEmpty {
+                null
+            }
             // A connection that ended, e.g. when MPD restarted or the computer slept, is tried again until the user
             // disconnects; a first one that fails is not
             var wasConnected = false
+            var isDenied = false
             while (true) {
                 serverType.value = ServerType.Mpd
                 currentServer.value = address to port
@@ -362,31 +463,50 @@ object NetworkManager {
                     mpd.connect(
                         address = address,
                         port = port,
-                        password = password,
+                        password = usedPassword,
                         onConnected = {
+                            // Not on reconnecting: the user may have forgotten it meanwhile
+                            if (!wasConnected) {
+                                rememberServer(
+                                    server = RecentServer(
+                                        address = address,
+                                        port = port,
+                                        type = ServerType.Mpd
+                                    ),
+                                    mpdPassword = usedPassword
+                                )
+                            }
                             wasConnected = true
                             connectionError.value = null
                             isConnected.value = true
                             Player.setRemote(true)
-                            rememberServer(
-                                RecentServer(
-                                    address = address,
-                                    port = port,
-                                    type = ServerType.Mpd
-                                )
-                            )
                         },
-                        onWindow = Player::onRemoteWindow
+                        onWindow = Player::onRemoteWindow,
+                        onPosition = ::onPosition
                     )
                 } catch (e: Exception) {
                     ensureActive()
                     Logger.e(e) {
                         "MPD connection to $address:$port failed"
                     }
-                    connectionError.value = if (wasConnected) {
-                        "The connection to $address ended, reconnecting"
+                    isDenied = e is MpdException && e.isDenied
+                    if (isDenied) {
+                        connectionError.value = null
+                        passwordRequest.value = PasswordRequest(
+                            address = address,
+                            port = port,
+                            reason = if (usedPassword == null) {
+                                "$address needs a password."
+                            } else {
+                                "$address refused the password. Leave it empty if the server has none."
+                            }
+                        )
                     } else {
-                        "The connection to $address failed: ${e.message ?: e::class.simpleName}"
+                        connectionError.value = if (wasConnected) {
+                            "The connection to $address ended, reconnecting"
+                        } else {
+                            "The connection to $address failed: ${e.message ?: e::class.simpleName}"
+                        }
                     }
                 } finally {
                     // Also when the server closes the connection, so the app falls back to its own library
@@ -395,7 +515,8 @@ object NetworkManager {
                     serverType.value = ServerType.Kristine
                     Player.setRemote(false)
                 }
-                if (!wasConnected) {
+                // The same password would be refused again
+                if (!wasConnected || isDenied) {
                     break
                 }
                 delay(5.seconds)
@@ -413,6 +534,27 @@ object NetworkManager {
             address = change.address,
             port = change.port
         )
+    }
+
+    /**
+     * No approved device is at hand: the server writes a code to its log.
+     */
+    fun askForPairingCode() {
+        pairing.update {
+            it?.copy(
+                needsCode = true
+            )
+        }
+        client.sendPair(AskForCodeCommand)
+    }
+
+    fun enterPairingCode(code: String) {
+        pairing.update {
+            it?.copy(
+                code = CodeState.Checking
+            )
+        }
+        client.sendPair(EnterCodeCommand(code))
     }
 
     fun dismissCertificateChange() {
@@ -472,11 +614,30 @@ object NetworkManager {
         }
     }
 
+    // Whether the web app starts with its own library next time
+    private fun keepOwnLibrary(isUsed: Boolean) {
+        if (canPlayServerSongsHere) {
+            return
+        }
+        scope.launch {
+            SettingsRepository.upsert(
+                Setting(
+                    key = SettingKey.OwnLibrary,
+                    value = isUsed.toString()
+                )
+            )
+        }
+    }
+
     // MPD runs no long library tasks; its screens are disabled
     internal fun sendTask(command: TaskCommand) {
         if (!isMpd) {
             client.sendTask(command)
         }
+    }
+
+    fun dismissPasswordRequest() {
+        passwordRequest.value = null
     }
 
     fun dismissConnectionError() {
@@ -485,11 +646,14 @@ object NetworkManager {
 
     fun disconnect() {
         endRequested = true
+        keepOwnLibrary(true)
         reconnectJob?.cancel()
         client.disconnect()
         mpdJob?.cancel()
         isConnected.value = false
         currentServer.value = null
+        pairing.value = null
+        approvalRequests.value = emptyList()
         stopFollowing()
         Sync.reset()
         Player.setRemote(false)
@@ -504,6 +668,7 @@ object NetworkManager {
             lastWindow?.let(::follow)
         } else {
             followJob?.cancel()
+            followedPath = null
             Player.followOnDevice(
                 song = null,
                 isPlaying = false
@@ -521,22 +686,31 @@ object NetworkManager {
             while (true) {
                 // Read each time, so a changed setting applies while playing
                 amplifyDelayMs = SettingsRepository.get(SettingKey.AmplifyDelayMs)?.value?.toLongOrNull() ?: 0L
-                send(PositionCommand(nowMs()))
+                askPosition()
                 delay(DRIFT_CHECK_INTERVAL)
             }
         }
     }
 
-    private fun correctDrift(update: PositionUpdate) {
+    /**
+     * Asks the server for its exact position; the answer goes to the player.
+     */
+    fun askPosition() = send(PositionCommand(nowMs()))
+
+    private fun onPosition(update: PositionUpdate) {
         val roundTripMs = nowMs() - update.sentAtMs
         // A slow answer says little about where the server is now
-        if (playOn.value != PlayOn.Amplify || roundTripMs > MAX_ROUND_TRIP_MS) {
+        if (roundTripMs > MAX_ROUND_TRIP_MS) {
             return
         }
         scope.launch(Dispatchers.Main) {
             // The server read its position about halfway through the round trip, and has played on since
             val readAtMs = update.sentAtMs + roundTripMs / 2
-            Player.correctDrift(update.positionMs + (nowMs() - readAtMs) + amplifyDelayMs)
+            val positionMs = update.positionMs + (nowMs() - readAtMs)
+            Player.onRemotePosition(positionMs)
+            if (playOn.value == PlayOn.Amplify) {
+                Player.correctDrift(positionMs + amplifyDelayMs)
+            }
         }
     }
 
@@ -547,13 +721,21 @@ object NetworkManager {
         followJob?.cancel()
         followJob = scope.launch {
             try {
+                if (window.current?.path != followedPath) {
+                    // The song before is over, also while the new one is still downloaded
+                    followedPath = window.current?.path
+                    pauseCurrentSongOnDevice()
+                }
                 val current = window.current?.let {
                     localCopy(it)
                 }
-                Player.followOnDevice(
-                    song = current,
-                    isPlaying = window.isPlaying
-                )
+                // Where the device's player must be read
+                withContext(Dispatchers.Main) {
+                    Player.followOnDevice(
+                        song = current,
+                        isPlaying = window.isPlaying
+                    )
+                }
                 // The neighbors come ahead of time, so skipping doesn't wait for a download
                 listOfNotNull(window.next, window.previous).forEach {
                     localCopy(it)
@@ -607,6 +789,7 @@ object NetworkManager {
 
     private fun stopFollowing() {
         followJob?.cancel()
+        followedPath = null
         lastWindow = null
         scope.launch {
             songCache.retain(emptySet())
@@ -622,6 +805,32 @@ object NetworkManager {
     }
 
     fun sendPlayerUpdate(update: PlayerUpdate) = server.sendPlayerUpdate(update)
+
+    /**
+     * This device shows [number] to be picked on an approved one, or takes the code from the server's log when it
+     * [needsCode].
+     */
+    data class Pairing(
+        val address: String,
+        val number: Int,
+        val needsCode: Boolean,
+        val code: CodeState = CodeState.Empty,
+    )
+
+    enum class CodeState {
+        Empty,
+        Checking,
+        Wrong,
+    }
+
+    /**
+     * An MPD server that needs a password, and why. Not a data class: each refusal is a new request.
+     */
+    class PasswordRequest(
+        val address: String,
+        val port: Int,
+        val reason: String,
+    )
 
     /**
      * A server that presented a different certificate than the one pinned for it.

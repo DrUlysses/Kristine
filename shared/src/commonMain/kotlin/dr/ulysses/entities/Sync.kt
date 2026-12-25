@@ -736,8 +736,8 @@ object Sync {
     }
 
     /**
-     * The server's sorted song for each of [songs] that sounds the same, by path; songs that can't be decoded (WMA,
-     * Opus) are left out.
+     * The server's sorted song for each of [songs] that sounds the same, by path; songs that can't be decoded are
+     * left out.
      */
     private suspend fun serverSameSound(songs: List<Song>): Map<String, Song> {
         progress(
@@ -778,6 +778,10 @@ object Sync {
         songs: List<Song>,
         sorted: List<Song>,
     ): Map<String, Song> {
+        // E.g. a new phone: the server would compute the prints of its whole library for nothing
+        if (sorted.isEmpty()) {
+            return emptyMap()
+        }
         SongFingerprints.fillInFor(
             songs = songs,
             library = sorted
@@ -1092,9 +1096,8 @@ object Sync {
                         taken = serverNames
                     )
                 )?.let { (playlist, oldName) ->
-                    LibraryClient.request<PlaylistSaveRequest, Unit>(
-                        route = LibraryRoutes.PLAYLIST_SAVE,
-                        body = PlaylistSaveRequest(
+                    LibraryClient.savePlaylist(
+                        PlaylistSaveRequest(
                             playlist = playlist,
                             oldName = oldName
                         )

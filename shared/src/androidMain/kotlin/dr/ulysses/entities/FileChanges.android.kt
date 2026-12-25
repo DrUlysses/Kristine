@@ -31,11 +31,13 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * A song or playlist file as MediaStore knows it, at its absolute [path]: [owner] is the app that created it.
+ * [canAsk] is false for a file that is neither a song nor a playlist to Android: its dialog may refuse those.
  */
 internal class MediaItem(
     val uri: Uri,
     val path: String,
     val owner: String?,
+    val canAsk: Boolean,
 ) {
     val isOwn get() = owner == context().packageName
 }
@@ -81,7 +83,7 @@ object FileChanges {
     internal suspend fun allow(paths: List<String>): Unit = asking.withLock {
         val context = context()
         val missing = indexForgotten(paths).values.filter { item ->
-            !item.isOwn && item.uri !in refused && context.checkUriPermission(
+            !item.isOwn && item.canAsk && item.uri !in refused && context.checkUriPermission(
                 item.uri,
                 Process.myPid(),
                 Process.myUid(),
@@ -146,15 +148,21 @@ internal fun mediaItems(paths: List<String>): Map<String, MediaItem> {
             buildList {
                 while (cursor.moveToNext()) {
                     // Android's dialog refuses the whole batch over one address that only says "file"
-                    val typed = if (cursor.getInt(3) == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO) {
-                        MediaStore.Audio.Media.getContentUri("external")
-                    } else {
-                        collection
+                    @Suppress("DEPRECATION") // the only address of a playlist file that the dialog takes
+                    val typed = when (cursor.getInt(3)) {
+                        MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO ->
+                            MediaStore.Audio.Media.getContentUri("external")
+
+                        MediaStore.Files.FileColumns.MEDIA_TYPE_PLAYLIST ->
+                            MediaStore.Audio.Playlists.getContentUri("external")
+
+                        else -> null
                     }
                     val item = MediaItem(
-                        uri = ContentUris.withAppendedId(typed, cursor.getLong(0)),
+                        uri = ContentUris.withAppendedId(typed ?: collection, cursor.getLong(0)),
                         path = cursor.getString(1),
-                        owner = cursor.getString(2)
+                        owner = cursor.getString(2),
+                        canAsk = typed != null
                     )
                     add(item.path to item)
                 }

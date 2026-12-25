@@ -7,7 +7,7 @@ import dr.ulysses.player.PlayerObject
 
 private val mediaPlayer get() = PlayerObject.mediaPlayer
 
-actual fun getCurrentPositionMs(): Long = mediaPlayer.status().time()
+actual fun getCurrentPositionMs(): Long = PlayerObject.positionMs()
 
 actual fun getVolume(): Float = mediaPlayer.audio().volume() / 100f
 

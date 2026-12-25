@@ -12,34 +12,41 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * One artist or album whose songs spell it differently, to be written one way: "A & B" and "A And B", or "Artist"
- * and "Artist, Guest", whose featured artist goes to the title.
+ * and "Artist, Guest", whose featured artist goes to the title. Or a title to write without its track number and
+ * release notes, see [plainTitle].
  */
 data class NameGroup(
-    val isAlbum: Boolean,
+    val kind: Kind,
     /**
-     * The main artist, of the album too.
+     * The main artist, of the album or title too.
      */
     val artist: String,
     val songs: List<Song>,
     /**
-     * Each spelling the songs use (of an album without edition notes) and how many use it, the most used first.
+     * Each spelling the songs use (of an album or title without release notes) and how many use it, the most used
+     * first.
      */
     val spellings: List<Pair<String, Int>>,
 ) {
+    enum class Kind {
+        Artist, Album, Title
+    }
+
     val suggestion = spellings.first().first
 
     /**
      * The same for the group after other merges, which change spellings and paths but not what is grouped.
      */
-    val id = if (isAlbum) {
-        "album|${nameKey(artist)}|${nameKey(albumTitleOf(songs.first())!!)}"
-    } else {
-        "artist|${artistKey(artist)}"
+    val id = when (kind) {
+        Kind.Artist -> "artist|${artistKey(artist)}"
+        Kind.Album -> "album|${nameKey(artist)}|${nameKey(albumTitleOf(songs.first())!!)}"
+        Kind.Title -> "$TITLE_ID${titleKey(songs.first())}"
     }
 }
 
 /**
- * The artists and albums of [library] spelled more than one way, the ones with the most songs first.
+ * The artists and albums of [library] spelled more than one way and the names with track numbers or release notes, the
+ * ones with the most songs first. Titles only of sorted songs: sorting cleans the others.
  */
 fun findNameGroups(library: List<Song>): List<NameGroup> {
     val artists = library.groupBy {
@@ -59,7 +66,7 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
                 return@mapNotNull null
             }
             NameGroup(
-                isAlbum = false,
+                kind = NameGroup.Kind.Artist,
                 artist = spellings.first().first,
                 songs = songs,
                 spellings = spellings
@@ -73,26 +80,43 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
         .mapNotNull { songs ->
             // Offered without edition notes, counted together: "Album (Deluxe)" counts for "Album"
             val spellings = spellings(songs.mapNotNull(::albumTitleOf))
-            // One spelling, but "Artist - Album" or "Album (2018)" still needs writing as "Album"
+            // One spelling, but "Artist - Album", "Album (2018)" or "Album (Deluxe)" still needs writing as "Album"
             if (
                 songs.mapNotNull(::albumOf).distinct().size < 2 &&
                 songs.all {
-                    withoutReleaseNotes(it) == albumOf(it)
+                    albumTitleOf(it) == albumOf(it)
                 }
             ) {
                 return@mapNotNull null
             }
             NameGroup(
-                isAlbum = true,
+                kind = NameGroup.Kind.Album,
                 artist = mostCommon(songs.map(::artistOf)),
                 songs = songs,
                 spellings = spellings
             )
         }
-    return (artists + albums).sortedByDescending {
+    val titles = library.filter {
+        it.state == Song.State.Sorted && plainTitle(it.title) != it.title.trim()
+    }.groupBy(::titleKey).values.map { songs ->
+        NameGroup(
+            kind = NameGroup.Kind.Title,
+            artist = artistOf(songs.first()),
+            songs = songs,
+            spellings = spellings(songs.map {
+                plainTitle(it.title)
+            })
+        )
+    }
+    return (artists + albums + titles).sortedByDescending {
         it.songs.size
     }
 }
+
+private const val TITLE_ID = "title|"
+
+// Not by [nameKey]: titles that differ in punctuation only, like "C" and "C#", are different songs
+private fun titleKey(song: Song) = "${artistKey(artistOf(song))}|${plainTitle(song.title).lowercase()}"
 
 /**
  * [nameKey] that also ignores a leading "The" and reads "$" as "s". Different artists can share it, so it only finds
@@ -139,7 +163,10 @@ object NameMerger {
             return
         }
         run(
-            items = ids,
+            // Titles first: merging an artist adds the guests to them, which changes their ids
+            items = ids.sortedByDescending {
+                it.startsWith(TITLE_ID)
+            },
             // One question for all groups, not one per group
             before = {
                 allowChanges(
@@ -160,14 +187,18 @@ object NameMerger {
             val name = names[id] ?: group.suggestion
             group.songs.forEach { song ->
                 retag(song) {
-                    if (group.isAlbum) {
-                        copy(
-                            album = name
-                        )
-                    } else {
-                        copy(
+                    when (group.kind) {
+                        NameGroup.Kind.Artist -> copy(
                             artist = name,
                             title = titleWithFeatured(song)
+                        )
+
+                        NameGroup.Kind.Album -> copy(
+                            album = name
+                        )
+
+                        NameGroup.Kind.Title -> copy(
+                            title = name
                         )
                     }
                 }
@@ -297,7 +328,7 @@ fun inLibrarySpelling(
             it.isNotEmpty()
         }?.let {
             mostCommon(it.mapNotNull(::albumTitleOf))
-        } ?: song.album
+        } ?: albumTitleOf(song) ?: song.album
     )
 }
 

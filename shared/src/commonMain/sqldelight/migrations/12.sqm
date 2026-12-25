@@ -1,0 +1,2 @@
+-- The beats and bars for the hidden game: they take the device a while, so each song's are kept
+ALTER TABLE song ADD COLUMN rhythm TEXT;
