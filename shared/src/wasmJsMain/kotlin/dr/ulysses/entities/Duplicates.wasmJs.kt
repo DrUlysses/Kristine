@@ -3,4 +3,7 @@ package dr.ulysses.entities
 actual suspend fun deleteSongFile(path: String): Boolean = MusicFolder.delete(path)
 
 // The browser allows the whole folder or nothing
-actual suspend fun allowChanges(paths: List<String>) = MusicFolder.allowChanges()
+actual suspend fun allowChanges(
+    paths: List<String>,
+    again: Boolean,
+) = MusicFolder.allowChanges()

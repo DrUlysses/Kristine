@@ -29,6 +29,7 @@ enum class SettingKey {
     ServerKeys, // this device's key for each server that approved it, as JSON; never shown or sent
     GameBestScore, // of the hidden game; not shown in Settings
     MpdPasswords, // the passwords of recent MPD servers, as JSON; never shown or sent
+    LastCastDevice, // Android: the Google Cast device used last, as JSON, offered before it is found again; not shown in Settings
 }
 
 /**

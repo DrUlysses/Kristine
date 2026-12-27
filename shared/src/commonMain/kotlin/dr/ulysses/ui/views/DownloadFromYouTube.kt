@@ -19,7 +19,8 @@ import dr.ulysses.ui.components.ToolChip
  */
 @Composable
 fun DownloadFromYouTubeChip() {
-    if (!canDownloadSongs && !isRemote) {
+    val canDownload by canDownloadSongs.collectAsState()
+    if (!canDownload && !isRemote) {
         return
     }
     var isOpen by remember {

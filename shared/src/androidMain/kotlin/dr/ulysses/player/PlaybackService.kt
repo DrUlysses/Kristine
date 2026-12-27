@@ -31,6 +31,13 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
 
+    // The phone's own player, also while a Cast device plays
+    private lateinit var exo: ExoPlayer
+    private lateinit var sessionPlayer: ServerMirroringPlayer
+
+    // Set while a Cast device plays or is being connected
+    private var castPlayer: CastPlayer? = null
+
     // Songs in a row that couldn't be played
     private var failedInARow = 0
 
@@ -48,7 +55,7 @@ class PlaybackService : MediaLibraryService() {
     @UnstableApi // MediaSessionService.setListener
     override fun onCreate() {
         super.onCreate()
-        val exo: ExoPlayer = ExoPlayer.Builder(this).build().apply {
+        exo = ExoPlayer.Builder(this).build().apply {
             val attributes = AudioAttributes.Builder()
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .setUsage(C.USAGE_MEDIA)
@@ -56,46 +63,20 @@ class PlaybackService : MediaLibraryService() {
             skipSilenceEnabled = false
             setHandleAudioBecomingNoisy(false)
             setAudioAttributes(attributes, true)
-            addListener(object : MediaPlayer.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    super.onPlayerError(error)
-                    // A missing, broken or unsupported file is skipped, until none of the queue could be played
-                    // The codes before the audio output's: reading, parsing, decoding, and getting stuck in a file
-                    val isFile = error.errorCode < PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
-                    if (isFile && hasNextMediaItem() && ++failedInARow < mediaItemCount) {
-                        playNextOnDevice()
-                    } else {
-                        failedInARow = 0
-                    }
-                }
-
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    super.onIsPlayingChanged(isPlaying)
-                    if (isPlaying) {
-                        failedInARow = 0
-                    }
-                    onIsPlayingChangedOnDevice(isPlaying)
-                }
-
-                override fun onMediaItemTransition(
-                    mediaItem: MediaItem?,
-                    reason: Int,
-                ) {
-                    super.onMediaItemTransition(mediaItem, reason)
-                    // The media id is the song path exactly as the app gave it
-                    onCurrentPlayingChangedOnDevice(
-                        mediaItem?.mediaId,
-                        currentMediaItemIndex
-                    )
-                }
-            })
+            addListener(PlaybackListener(this))
         }
 
         // The app shuffles the queue itself; ExoPlayer only repeats as told
         exo.repeatMode = MediaPlayer.REPEAT_MODE_ALL
         PlayerObject.player = exo
         // Watches, headsets and the notification control a connected server through it
-        mediaSession = MediaLibrarySession.Builder(this, ServerMirroringPlayer(exo), callback).build()
+        sessionPlayer = ServerMirroringPlayer(exo)
+        mediaSession = MediaLibrarySession.Builder(this, sessionPlayer, callback).build()
+        Casting.caster = object : Caster {
+            override val devices = castDevices(this@PlaybackService)
+
+            override fun castTo(device: CastDevice?) = this@PlaybackService.castTo(device)
+        }
 
         setListener(MediaSessionServiceListener())
         // After a restart (an update, the system's cleanup) the session shows the last queue, paused, not an empty player
@@ -120,6 +101,79 @@ class PlaybackService : MediaLibraryService() {
     }
 
     @OptIn(UnstableApi::class)
+    private fun castTo(device: CastDevice?) {
+        // From one Cast device to another it plays on
+        val isCastPlaying = castPlayer?.playWhenReady == true
+        castPlayer?.stopCasting()
+        Casting.state = CastState(
+            device = device,
+            isConnecting = device != null
+        )
+        if (device == null) {
+            return
+        }
+        lateinit var cast: CastPlayer
+        cast = CastPlayer(
+            context = this,
+            device = device,
+            onStarted = {
+                play(
+                    to = cast,
+                    // Also when it was started or paused here while connecting
+                    playWhenReady = isCastPlaying || exo.playWhenReady
+                )
+                Casting.state = CastState(
+                    device = device
+                )
+            },
+            onEnded = { error ->
+                castPlayer = null
+                Casting.state = CastState(
+                    error = error
+                )
+                if (PlayerObject.player === cast) {
+                    // Never loud by surprise
+                    play(
+                        to = exo,
+                        playWhenReady = false
+                    )
+                }
+            }
+        )
+        cast.addListener(PlaybackListener(cast))
+        castPlayer = cast
+        cast.start()
+    }
+
+    /**
+     * Moves the queue, where it is, to the player [to].
+     */
+    @OptIn(UnstableApi::class)
+    private fun play(
+        to: MediaPlayer,
+        playWhenReady: Boolean,
+    ) {
+        val from = PlayerObject.player ?: return
+        failedInARow = 0
+        // From here on only the new one tells the app what plays
+        PlayerObject.player = to
+        to.repeatMode = from.repeatMode
+        to.setMediaItems(
+            List(from.mediaItemCount) {
+                from.getMediaItemAt(it)
+            },
+            from.currentMediaItemIndex,
+            from.currentPosition
+        )
+        to.playWhenReady = playWhenReady
+        to.prepare()
+        from.pause()
+        from.stop()
+        sessionPlayer.use(to)
+        onIsPlayingChangedOnDevice(to.isPlaying)
+    }
+
+    @OptIn(UnstableApi::class)
     override fun onGetSession(
         controllerInfo: MediaSession.ControllerInfo,
     ): MediaLibrarySession? = mediaSession
@@ -137,15 +191,67 @@ class PlaybackService : MediaLibraryService() {
     @UnstableApi
     override fun onDestroy() {
         scope.cancel()
+        Casting.caster = null
         PlayerObject.player = null
+        castPlayer?.release()
         Player.onStateChanged = {}
         mediaSession?.run {
             release()
-            player.release()
         }
+        exo.release()
         callback.release()
         clearListener()
         super.onDestroy()
+    }
+
+    /**
+     * Tells the app what [player] does while it's the one that plays, and skips what it can't play.
+     */
+    @UnstableApi
+    private inner class PlaybackListener(private val player: MediaPlayer) : MediaPlayer.Listener {
+        private val isInUse
+            get() = PlayerObject.player === player
+
+        override fun onPlayerError(error: PlaybackException) {
+            super.onPlayerError(error)
+            if (!isInUse) {
+                return
+            }
+            // A missing, broken or unsupported file is skipped, until none of the queue could be played
+            // The codes before the audio output's: reading, parsing, decoding, and getting stuck in a file
+            val isFile = error.errorCode < PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+            if (isFile && player.hasNextMediaItem() && ++failedInARow < player.mediaItemCount) {
+                playNextOnDevice()
+            } else {
+                failedInARow = 0
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            super.onIsPlayingChanged(isPlaying)
+            if (!isInUse) {
+                return
+            }
+            if (isPlaying) {
+                failedInARow = 0
+            }
+            onIsPlayingChangedOnDevice(isPlaying)
+        }
+
+        override fun onMediaItemTransition(
+            mediaItem: MediaItem?,
+            reason: Int,
+        ) {
+            super.onMediaItemTransition(mediaItem, reason)
+            if (!isInUse) {
+                return
+            }
+            // The media id is the song path exactly as the app gave it
+            onCurrentPlayingChangedOnDevice(
+                mediaItem?.mediaId,
+                player.currentMediaItemIndex
+            )
+        }
     }
 
     @UnstableApi // MediaSessionService.Listener

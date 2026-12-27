@@ -1,14 +1,19 @@
 package dr.ulysses.entities
 
 import dr.ulysses.Logger
-import io.ktor.util.cio.readChannel
-import io.ktor.utils.io.jvm.javaio.copyTo
+import dr.ulysses.fingerprint.isSamePicture
+import dr.ulysses.fingerprint.opusArtwork
+import io.ktor.client.request.*
+import io.ktor.http.content.*
+import io.ktor.util.cio.*
+import io.ktor.utils.io.jvm.javaio.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import org.jaudiotagger.audio.AudioFileIO
 import java.io.File
 
 // Desktop stores file:/// URIs, Android plain paths
@@ -67,11 +72,34 @@ internal suspend fun writeNewFile(
     }
 }
 
-actual fun readSongFile(path: String): SongContent? = File(localFilePath(path)).takeIf {
+actual suspend fun songFileBody(path: String): (HttpRequestBuilder.() -> Unit)? = File(localFilePath(path)).takeIf {
     it.isFile && it.canRead()
-}?.let {
-    SongContent(
-        channel = it.readChannel(),
-        length = it.length()
-    )
+}?.let { file ->
+    {
+        // With its length, so the server can tell a whole file from one cut off
+        setBody(object : OutgoingContent.ReadChannelContent() {
+            override val contentLength = file.length()
+
+            override fun readFrom() = file.readChannel()
+        })
+    }
+}
+
+actual fun isSamePicture(
+    picture: ByteArray,
+    other: ByteArray?,
+): Boolean = other != null && isSamePicture(
+    a = picture,
+    b = other
+)
+
+actual suspend fun coverInFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    runCatching {
+        val file = File(localFilePath(path))
+        if (opusTagsOf(file) != null) {
+            opusArtwork(file.path)
+        } else {
+            AudioFileIO.read(file).tag?.firstArtwork?.binaryData
+        }
+    }.getOrNull()
 }

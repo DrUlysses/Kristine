@@ -36,11 +36,11 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      # The fingerprint library is Rust; release APKs carry it for these three ABIs
+      # The fingerprint library is Rust; release APKs carry it for these three ABIs, the web app as WebAssembly
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,x86_64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android,x86_64-linux-android,armv7-linux-androideabi,wasm32-unknown-unknown
 
       # Every APK is signed with the same key, so a new one installs as an update over the one before
       - name: Restore the signing key
@@ -95,7 +95,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x gradlew 
-          ./gradlew packageDistributionForCurrentOS --no-daemon
+          ./gradlew packageDistributionForCurrentOS :serverApp:collectJars --no-daemon
 
       # Compose's AppImage format is only the app folder; appimagetool packs it into one file
       - name: Pack AppImage

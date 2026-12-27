@@ -35,7 +35,19 @@ private fun openWithTagLib(
     partial: Boolean,
 ): Promise<AudioFile> = js(
     """(globalThis.kristineTagLib ??= import("taglib-wasm").then(({ TagLib }) => TagLib.initialize()))
-    .then((tagLib) => tagLib.open(file, { partial }))"""
+    .then(async (tagLib) => {
+        // From a server, first what most files need, more for big covers, and only at last the whole file
+        for (const maxHeaderSize of partial && file.isPeek ? [131072, 524288, 2097152] : []) {
+            try {
+                return await tagLib.open(file, { partial, maxHeaderSize, maxFooterSize: 65536 });
+            } catch (error) {
+                if (!file.isShort) throw error;
+                file.isShort = false;
+            }
+        }
+        file.whole = true;
+        return tagLib.open(file, { partial });
+    })"""
 )
 
 /**
@@ -76,7 +88,7 @@ internal fun setCoverOf(
 ): Unit = js(
     """{
     const mimeType = { 0x89: "image/png", 0x52: "image/webp", 0x47: "image/gif" }[cover[0]] ?? "image/jpeg";
-    audio.setPictures([{ mimeType, data: cover, type: "FrontCover" }]);
+    audio.setPictures(cover.length ? [{ mimeType, data: cover, type: "FrontCover" }] : []);
 }"""
 )
 

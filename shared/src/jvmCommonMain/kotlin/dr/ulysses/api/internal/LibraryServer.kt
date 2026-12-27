@@ -46,10 +46,14 @@ internal fun Route.libraryApi() {
     }
     serve(LibraryRoutes.SONG_SAVE) { request: SaveRequest ->
         ownSong(request.song.path)
-        MainViewModel.saveSong(
-            song = request.song,
-            sort = request.sort
-        )
+        checkNotNull(
+            MainViewModel.saveSong(
+                song = request.song,
+                sort = request.sort
+            )
+        ) {
+            "The file can't be changed"
+        }
     }
     serve(LibraryRoutes.FINGERPRINT) { path: String ->
         ownSong(path)
@@ -275,6 +279,12 @@ private suspend fun WebSocketServerSession.handle(command: TaskCommand) {
             link = command.link,
             playlist = command.playlist
         )
+
+        RepairCoversCommand -> launch {
+            repairCovers().collect {
+                send(MaintenanceUpdate(it))
+            }
+        }
 
         RemoveMissingSongsCommand -> launch {
             SongRepository.removeNonExistingSongs().collect {

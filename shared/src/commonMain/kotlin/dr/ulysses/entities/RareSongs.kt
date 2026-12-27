@@ -206,7 +206,7 @@ internal object RareSongs {
         song: Song,
         candidates: List<MetadataCandidate>,
     ): MetadataCandidate? {
-        if (!canDownloadSongs || candidates.isEmpty()) {
+        if (!canDownloadSongs.value || candidates.isEmpty()) {
             return null
         }
         // Null for files that can't be decoded, like WMA on Android

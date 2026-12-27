@@ -47,8 +47,8 @@ pub fn opus_artwork(path: String) -> Option<Vec<u8>> {
     Some(picture.0.data().to_vec())
 }
 
-/// Writes the tags into the Opus file at `path` and keeps its other ones; `artwork` replaces its pictures. Gives what
-/// went wrong, or None; the file is then as it was.
+/// Writes the tags into the Opus file at `path` and keeps its other ones; `artwork` replaces its pictures, an empty one
+/// takes them out. Gives what went wrong, or None; the file is then as it was.
 #[uniffi::export]
 pub fn save_opus_tags(path: String, title: String, artist: String, album: String, artwork: Option<Vec<u8>>) -> Option<String> {
     save(Path::new(&path), [("TITLE", title), ("ARTIST", artist), ("ALBUM", album)], artwork)
@@ -66,12 +66,14 @@ fn save(path: &Path, values: [(&str, String); 3], artwork: Option<Vec<u8>>) -> R
     for (key, value) in values {
         tags.insert(key.to_string(), value);
     }
-    if let Some(artwork) = artwork {
+    if artwork.is_some() {
+        tags.remove_pictures();
+    }
+    if let Some(artwork) = artwork.filter(|it| !it.is_empty()) {
         // A kind lofty doesn't know, like WebP, is written without its type and size
         let mut picture = Picture::from_reader(&mut &artwork[..]).unwrap_or_else(|_| Picture::unchecked(artwork).build());
         picture.set_pic_type(PictureType::CoverFront);
         let information = PictureInformation::from_picture(&picture).unwrap_or_default();
-        tags.remove_pictures();
         tags.insert_picture(picture, Some(information))?;
     }
     // Written aside: broken off halfway, the song is still whole. The scan leaves out "Name.part.opus"

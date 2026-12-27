@@ -5,7 +5,8 @@ import kotlin.js.Promise
 
 // What browsers offer for a folder on the computer, as plain JavaScript; [MusicFolder] is its only user.
 // Chrome and Edge give a handle of the folder: it can be kept for the next visit and written to. Firefox and Safari
-// give the files as they are when picked, to read only.
+// give the files as they are when picked, to read only. A folder on a WebDAV server works like such a handle and has a
+// "login" (WebDav.kt).
 
 internal fun canKeepFolder(): Boolean = js("'showDirectoryPicker' in globalThis")
 
@@ -48,6 +49,7 @@ internal fun nameOf(handle: JsAny): String = js("handle.name")
  */
 internal fun filesIn(handle: JsAny): Promise<JsAny> = js(
     """(async () => {
+    if (handle.login) return handle.files();
     const files = new Map();
     const walk = async (folder, path) => {
         for await (const entry of folder.values()) {
@@ -63,6 +65,15 @@ internal fun filesIn(handle: JsAny): Promise<JsAny> = js(
     return files;
 })()"""
 )
+
+/**
+ * Stands in for the file at [path] on a server to read its tags: only the parts needed are loaded. Null for a file on
+ * the computer.
+ */
+internal fun peekAt(
+    files: JsAny,
+    path: String,
+): File? = js("files.get(path)?.peek?.()")
 
 internal fun pathsOf(files: JsAny): JsArray<JsString> = js("[...files.keys()]")
 
@@ -81,6 +92,7 @@ internal fun fileAt(
     """(async () => {
     const entry = files.get(path);
     if (!entry) throw new DOMException("No file " + path, "NotFoundError");
+    if (entry.url) return entry.getFile();
     const file = entry.getFile ? await entry.getFile() : entry;
     // A file gone since it was picked still looks fine until it's read
     await file.slice(0, 1).arrayBuffer();
@@ -128,6 +140,8 @@ internal fun writeAt(
     }
     const isNew = !files.has(path);
     const file = await folder.getFileHandle(name, { create: true });
+    // Came to the server since the folder was read
+    if (root.login && isNew && file.size !== undefined) throw new Error(path + " is taken");
     try {
         const writable = await file.createWritable();
         if (content instanceof ReadableStream) {
@@ -137,12 +151,57 @@ internal fun writeAt(
             await writable.close();
         }
     } catch (error) {
-        if (isNew) await folder.removeEntry(name).catch(() => {});
+        // A server keeps nothing of a file that didn't arrive whole
+        if (isNew && !root.login) await folder.removeEntry(name).catch(() => {});
         throw error;
     }
     files.set(path, file);
 })()"""
 )
+
+/**
+ * A new file at [path], with its folders, for [appendTo], then [finish] or [giveUp]; null when one is there already.
+ */
+internal fun newFileAt(
+    root: JsAny,
+    files: JsAny,
+    path: String,
+): Promise<JsAny?> = js(
+    """(async () => {
+    const names = path.split("/").slice(2);
+    const name = names.pop();
+    let folder = root;
+    for (const each of names) {
+        folder = await folder.getDirectoryHandle(each, { create: true });
+    }
+    const isThere = await folder.getFileHandle(name).then(() => true, (error) => {
+        if (error.name === "NotFoundError") return false;
+        throw error;
+    });
+    if (isThere) return null;
+    const file = await folder.getFileHandle(name, { create: true });
+    // A server keeps nothing of a file that didn't arrive whole, and may have got another one meanwhile
+    const remove = async () => {
+        if (!root.login) await folder.removeEntry(name).catch(() => {});
+    };
+    try {
+        const writable = await file.createWritable();
+        return { writable, remove, done: () => files.set(path, file) };
+    } catch (error) {
+        await remove();
+        throw error;
+    }
+})()"""
+)
+
+internal fun appendTo(
+    file: JsAny,
+    bytes: JsAny,
+): Promise<JsAny?> = js("file.writable.write(bytes)")
+
+internal fun finish(file: JsAny): Promise<JsAny?> = js("file.writable.close().then(() => { file.done(); })")
+
+internal fun giveUp(file: JsAny): Promise<JsAny?> = js("file.writable.abort().catch(() => {}).then(file.remove)")
 
 /**
  * Whether a file or folder is at [path] on the disk, also under another spelling where names ignore case.
@@ -221,7 +280,7 @@ internal fun countEmptyFolders(
 )
 
 /**
- * Keeps [handle] for the next visit, null for none; settings hold only text, so it has a small database of its own.
+ * Keeps [handle], or the login of one on a server, for the next visit, null for none; settings hold only text, so it has a small database of its own.
  */
 internal fun keepHandle(handle: JsAny?): Promise<JsAny?> = js(
     """new Promise((resolve, reject) => {
@@ -230,7 +289,7 @@ internal fun keepHandle(handle: JsAny?): Promise<JsAny?> = js(
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => {
         const change = opening.result.transaction("folder", "readwrite");
-        change.objectStore("folder").put(handle, "music");
+        change.objectStore("folder").put(handle?.login ?? handle, "music");
         change.oncomplete = () => {
             opening.result.close();
             resolve(null);

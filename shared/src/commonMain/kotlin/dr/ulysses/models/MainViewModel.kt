@@ -11,10 +11,14 @@ import dr.ulysses.entities.*
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.player.Player
 import dr.ulysses.ui.views.AlbumRef
+import dr.ulysses.ui.views.NoTagsException
 import dr.ulysses.ui.views.forgetArtwork
 import dr.ulysses.ui.views.onSongSave
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 
 /**
  * The single source of the Main screen's state; it outlives navigation.
@@ -28,6 +32,12 @@ object MainViewModel {
         policy = referentialEqualityPolicy()
     )
         private set
+
+    /**
+     * The titles of songs whose edits weren't saved, as their files couldn't be changed, until the user has seen them.
+     */
+    val notSaved: StateFlow<List<String>>
+        field = MutableStateFlow(emptyList<String>())
 
     init {
         loadSongs()
@@ -103,25 +113,58 @@ object MainViewModel {
 
     suspend fun playlistSongs(name: String): List<Song> = PlaylistRepository.getPlaylistSongs(name)
 
+    fun dismissNotSaved() {
+        notSaved.value = emptyList()
+    }
+
     /**
-     * The DB keeps the edit even when the file can't be written, e.g. without storage permission.
      * Saves the song's tags, marked sorted unless [sort] is false, and files a sorted song in <music folder>/Artist/
-     * Album/Title like Organize folders; returns the song at its new path. [onThisDevice] saves to this device's
-     * library also while connected to a server, as Sync does.
+     * Album/Title like Organize folders; returns the song at its new path. Null when its file can't be changed, e.g.
+     * without the user's permission: then nothing changes and [notSaved] names the song. [onThisDevice] saves to this
+     * device's library also while connected to a server, as Sync does. With [wasAsked], the user was asked for many
+     * songs at once and isn't asked again for one they refused.
      */
     suspend fun saveSong(
         song: Song,
         sort: Boolean = true,
         onThisDevice: Boolean = false,
-    ): Song = withContext(Dispatchers.Default) {
+        wasAsked: Boolean = false,
+    ): Song? = withContext(Dispatchers.Default) {
         if (isRemote && !onThisDevice) {
-            withContext(Dispatchers.Main) {
-                forgetArtwork(song.path)
-            }
-            return@withContext LibraryClient.saveSong(
+            val saved = LibraryClient.saveSong(
                 song = song,
                 sort = sort
             )
+            if (saved == null) {
+                addNotSaved(song)
+            }
+            withContext(Dispatchers.Main) {
+                forgetArtwork(song.path)
+                saved?.let {
+                    list(
+                        song = it,
+                        oldPath = song.path
+                    )
+                }
+            }
+            return@withContext saved
+        }
+        // The file first: when it can't be changed, the app must not show what the file doesn't have. A missing file
+        // or one that takes no tags leaves only the library to keep the edit
+        if (fileExists(song.path)) {
+            allowChanges(
+                paths = listOf(song.path),
+                again = !wasAsked
+            )
+            onSongSave(song).onFailure {
+                Logger.e(it) {
+                    "Couldn't write the tags of ${song.path}"
+                }
+                if (it !is NoTagsException) {
+                    addNotSaved(song)
+                    return@withContext null
+                }
+            }
         }
         val sorted = if (sort) {
             song.copy(
@@ -134,12 +177,6 @@ object MainViewModel {
         withContext(Dispatchers.Main) {
             forgetArtwork(song.path)
         } // the cache is only touched on the UI thread
-        allowChanges(listOf(song.path))
-        onSongSave(song).onFailure {
-            Logger.e(it) {
-                "Couldn't write the tags of ${song.path}"
-            }
-        }
         val path = if (sorted.state == Song.State.Sorted) {
             fileSorted(sorted)
         } else {
@@ -154,9 +191,43 @@ object MainViewModel {
                 )
             }
         }
-        sorted.copy(
+        val saved = sorted.copy(
             path = path
         )
+        // After many songs, the lists load again
+        if (!wasAsked) {
+            withContext(Dispatchers.Main) {
+                list(
+                    song = saved,
+                    oldPath = song.path
+                )
+            }
+        }
+        saved
+    }
+
+    /**
+     * Shows [song] in the lists in place of the one at [oldPath].
+     */
+    private fun list(
+        song: Song,
+        oldPath: String,
+    ) {
+        state = state.copy(
+            allSongs = state.allSongs.map {
+                if (it.path == oldPath) {
+                    song.copy(
+                        artwork = null
+                    )
+                } else {
+                    it
+                }
+            }
+        )
+    }
+
+    private fun addNotSaved(song: Song) = notSaved.update {
+        it + song.title
     }
 
     fun openDetail(

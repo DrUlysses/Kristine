@@ -76,6 +76,7 @@ fun ManagePlaylist(
     onImported: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val canDownload by canDownloadSongs.collectAsState()
     var isImportDialogOpen by remember {
         mutableStateOf(false)
     }
@@ -248,7 +249,7 @@ fun ManagePlaylist(
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text("Delete")
                 }
-            } else if (canDownloadSongs || isRemote) {
+            } else if (canDownload || isRemote) {
                 OutlinedButton(
                     onClick = {
                         isImportDialogOpen = true

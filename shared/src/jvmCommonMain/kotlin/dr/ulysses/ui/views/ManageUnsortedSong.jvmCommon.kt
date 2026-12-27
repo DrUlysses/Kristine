@@ -5,7 +5,10 @@ import dr.ulysses.entities.editSongFile
 import dr.ulysses.entities.opusTagsOf
 import dr.ulysses.fingerprint.saveOpusTags
 import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.audio.wav.WavSaveOptions
 import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.Tag
+import org.jaudiotagger.tag.TagOptionSingleton
 import org.jaudiotagger.tag.id3.valuepair.ImageFormats
 import org.jaudiotagger.tag.images.StandardArtwork
 import org.jaudiotagger.tag.reference.PictureTypes
@@ -24,7 +27,22 @@ private class TagArtwork : StandardArtwork() {
     }
 }
 
-/** Writes the edited metadata into the audio file's tags. */
+private fun Tag.setCover(artwork: ByteArray) {
+    deleteArtworkField()
+    if (artwork.isEmpty()) {
+        return
+    }
+    // Without its type and role, MP3 players don't show the picture
+    setField(
+        TagArtwork().apply {
+            binaryData = artwork
+            // jaudiotagger knows every common type but WebP
+            mimeType = ImageFormats.getMimeTypeForBinarySignature(artwork) ?: "image/webp"
+            pictureType = PictureTypes.DEFAULT_ID
+        }
+    )
+}
+
 actual suspend fun onSongSave(song: Song): Result<Song> = runCatching {
     val file = File(song.path.substringAfter("file:///"))
     require(file.exists()) {
@@ -43,24 +61,24 @@ actual suspend fun onSongSave(song: Song): Result<Song> = runCatching {
             }
             return@editSongFile
         }
-        AudioFileIO.read(editable).apply {
+        val audio = runCatching {
+            AudioFileIO.read(editable)
+        }.getOrElse {
+            throw NoTagsException(it)
+        }
+        audio.apply {
             tagOrCreateAndSetDefault.apply {
                 setField(FieldKey.TITLE, song.title)
                 setField(FieldKey.ALBUM, song.album.orEmpty())
                 setField(FieldKey.ARTIST, song.artist)
-                song.artwork?.let { artwork ->
-                    deleteArtworkField()
-                    // Without its type and role, MP3 players don't show the picture
-                    setField(
-                        TagArtwork().apply {
-                            binaryData = artwork
-                            // jaudiotagger knows every common type but WebP
-                            mimeType = ImageFormats.getMimeTypeForBinarySignature(artwork) ?: "image/webp"
-                            pictureType = PictureTypes.DEFAULT_ID
-                        }
-                    )
+                try {
+                    song.artwork?.let(::setCover)
+                } catch (_: UnsupportedOperationException) {
+                    // WAV files without ID3 tags take names, but no cover: only the library keeps it
                 }
             }
+            // Else a WAV file with INFO tags only gets empty ID3 tags too, which are read first
+            TagOptionSingleton.getInstance().wavSaveOptions = WavSaveOptions.SAVE_BOTH_AND_SYNC
             commit()
         }
     }

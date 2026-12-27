@@ -1,15 +1,15 @@
 package dr.ulysses.player
 
 import dr.ulysses.Logger
-import dr.ulysses.entities.MusicFolder
-import dr.ulysses.entities.Song
-import dr.ulysses.entities.moved
+import dr.ulysses.entities.*
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.*
 import org.w3c.dom.HTMLAudioElement
 import org.w3c.dom.url.URL
+import org.w3c.files.Blob
+import org.w3c.files.File
 import kotlin.js.Promise
 
 private val scope = MainScope()
@@ -22,7 +22,7 @@ private var currentPlayingCallback: ((String?, Int) -> Unit)? = null
 // Reading a song's file takes a moment; a newer command replaces the one before
 private var loading: Job? = null
 
-// The song the element has, as an address of its file in memory; null until it's loaded
+// The song the element has, as an address of its file in memory or on a WebDAV server; null until it's loaded
 private var loadedUrl: String? = null
 
 // Where a song not loaded yet starts
@@ -70,7 +70,7 @@ internal val audioElement = (document.createElement("audio") as HTMLAudioElement
     addEventListener("error") {
         // A format the browser doesn't know, a broken file, or one gone while it played
         if (loadedUrl != null) {
-            onUnplayable()
+            onFailed()
         }
     }
     window.addEventListener("pagehide") {
@@ -106,9 +106,12 @@ private fun unload() {
 }
 
 /**
- * Loads the current song and plays it if [isWanted].
+ * Loads the current song and plays it if [isWanted]. A song on a server plays while it loads, unless [whole].
  */
-private fun load(positionMs: Long) {
+private fun load(
+    positionMs: Long,
+    whole: Boolean = false,
+) {
     unload()
     startAtMs = positionMs
     val path = queue.getOrNull(currentIndex) ?: return
@@ -117,9 +120,18 @@ private fun load(positionMs: Long) {
         if (!MusicFolder.open()) {
             return@launch onStopped()
         }
-        val file = MusicFolder.file(path)
+        val address = MusicFolder.streamAddress(path).takeIf {
+            !whole && !isWma(path)
+        } ?: MusicFolder.file(path)?.let {
+            playable(
+                path = path,
+                file = it
+            )
+        }?.let {
+            URL.createObjectURL(it)
+        }
         loading = null
-        if (file == null) {
+        if (address == null) {
             if (MusicFolder.isStillThere()) {
                 onUnplayable()
             } else {
@@ -127,14 +139,33 @@ private fun load(positionMs: Long) {
             }
             return@launch
         }
-        loadedUrl = URL.createObjectURL(file).also {
-            audioElement.src = it
-        }
+        loadedUrl = address
+        audioElement.src = address
         audioElement.currentTime = startAtMs / 1000.0
         if (isWanted) {
             play()
         }
     }
+}
+
+private fun isWma(path: String) = path.endsWith(
+    suffix = ".wma",
+    ignoreCase = true
+)
+
+/**
+ * [file], or its sound as WAV for WMA, which no browser plays; null when it can't be decoded.
+ */
+private suspend fun playable(
+    path: String,
+    file: File,
+): Blob? = if (isWma(path)) {
+    soundOf(
+        file = file,
+        action = SoundAction.Wav
+    )?.unsafeCast<Blob>()
+} else {
+    file
 }
 
 private fun play() {
@@ -158,6 +189,33 @@ private fun playElement(audio: HTMLAudioElement): Promise<JsAny?> = js("audio.pl
 
 // Browsers start sound only after the user did something on the page
 private fun isRefused(error: Throwable) = "NotAllowedError" in error.toString()
+
+/**
+ * The element gave up on its song. If its folder is gone, playing can go on here once it's back. Else a song from a
+ * server gets a second try as a whole file, in case only webdav.worker.js didn't get through, and any other is skipped.
+ */
+private fun onFailed() {
+    val failed = loadedUrl ?: return
+    val positionMs = positionOnDevice()
+    scope.launch {
+        val isThere = MusicFolder.isStillThere()
+        if (loadedUrl != failed) {
+            return@launch
+        }
+        if (!isThere) {
+            unload()
+            startAtMs = positionMs
+            onStopped()
+        } else if (failed.startsWith("blob:")) {
+            onUnplayable()
+        } else {
+            load(
+                positionMs = positionMs,
+                whole = true
+            )
+        }
+    }
+}
 
 private fun onUnplayable() {
     Logger.w {

@@ -1,5 +1,15 @@
 # Kristine without a window: the server, the library and the player.
-# Built from the app folder that `./gradlew :desktopApp:packageDistributionForCurrentOS` makes (CI does both).
+# Built from the jars that `./gradlew :serverApp:collectJars` collects (CI does both).
+
+# GraalVM turns them into a program that needs no Java and a fraction of its memory. Takes about 2 minutes and 5 GB
+FROM ghcr.io/graalvm/native-image-community:25 AS build
+# Without a UTF-8 locale the program can't open files outside ASCII, whatever the locale it runs with
+ENV LANG=C.UTF-8
+WORKDIR /out
+COPY serverApp/build/jars /jars
+# Its options and metadata are in serverApp/src/main/resources/META-INF/native-image
+RUN native-image -cp '/jars/*' MainKt kristine-server
+
 FROM debian:trixie-slim
 
 # libvlc plays; yt-dlp and ffmpeg download missing songs, and ffmpeg decodes WMA for the fingerprints (the rest of them
@@ -14,12 +24,15 @@ RUN apt-get update \
     && curl -fsSL -o /usr/share/doc/yt-dlp/THIRD_PARTY_LICENSES.txt https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/THIRD_PARTY_LICENSES.txt \
     && chmod 755 /usr/local/bin/yt-dlp
 
-COPY desktopApp/build/compose/binaries/main/app/Kristine /opt/kristine
+# With the libraries that GraalVM puts next to the program
+COPY --from=build /out /opt/kristine
 # The licenses of Kristine and its libraries; Debian's packages bring their own in /usr/share/doc
 COPY LICENSE shared/src/commonMain/composeResources/files/licenses.txt /usr/share/doc/kristine/
+# Those of the parts of GraalVM and Java inside the program
+COPY --from=build /usr/lib64/graalvm/graalvm-community-java25/LICENSE_NATIVEIMAGE.txt /usr/lib64/graalvm/graalvm-community-java25/legal /usr/share/doc/graalvm/
 
 # The database and certificate live here; the music folder defaults to /data/music
 ENV KRISTINE_HOME=/data
-# Without a UTF-8 locale Java can't name files outside ASCII, e.g. Cyrillic songs: it can't read or write them
+# Without a UTF-8 locale the server can't name files outside ASCII, e.g. Cyrillic songs: it can't read or write them
 ENV LANG=C.UTF-8
-ENTRYPOINT ["/opt/kristine/bin/Kristine"]
+ENTRYPOINT ["/opt/kristine/kristine-server"]

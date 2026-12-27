@@ -2,10 +2,17 @@
 //! TEST2 algorithm, and the compressed form base64-encoded (URL-safe, no padding) as AcoustID expects it.
 //! Also the 16 kHz mono samples the audio tagger listens to, the rhythm for the hidden game, and the tags of Opus files.
 
+// The web app reads files and decodes Opus and WMA itself, so much of this is unused there
+#![cfg_attr(target_arch = "wasm32", allow(unused))]
+
 #[cfg(target_pointer_width = "64")]
 mod beats;
 mod opus_tags;
+#[cfg(not(target_arch = "wasm32"))]
+mod pictures;
 mod rhythm;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use base64::prelude::{Engine, BASE64_URL_SAFE_NO_PAD};
 use rubato::audioadapter_buffers::direct::InterleavedSlice;
@@ -20,6 +27,7 @@ use symphonia::core::io::{MediaSource, MediaSourceStream, ReadOnlySource};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use symphonia::core::sample::Sample;
+#[cfg(not(target_arch = "wasm32"))]
 use symphonia_adapter_libopus::OpusDecoder;
 use std::fs::File;
 use std::io::Read;
@@ -36,12 +44,13 @@ const TAGGER_RATE: u32 = 16000;
 /// What a WMA file (ASF) starts with, whatever its name says
 const ASF_START: [u8; 8] = [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11];
 
-/// Symphonia's decoders, and libopus
+/// Symphonia's decoders, and libopus; the web app decodes Opus itself
 fn codecs() -> &'static CodecRegistry {
     static CODECS: OnceLock<CodecRegistry> = OnceLock::new();
     CODECS.get_or_init(|| {
         let mut codecs = CodecRegistry::new();
         symphonia::default::register_enabled_codecs(&mut codecs);
+        #[cfg(not(target_arch = "wasm32"))]
         codecs.register_all::<OpusDecoder>();
         codecs
     })
@@ -93,6 +102,9 @@ impl Decoding {
     fn open(path: &Path, gapless: bool) -> Result<Decoding, Error> {
         let mut hint = Hint::new();
         let mut ffmpeg = None;
+        #[cfg(target_arch = "wasm32")]
+        let source: Box<dyn MediaSource> = Box::new(web::SongFile::open());
+        #[cfg(not(target_arch = "wasm32"))]
         let source: Box<dyn MediaSource> = if is_asf(path)? {
             hint.with_extension("wav");
             let output = ffmpeg.insert(Ffmpeg::start(path)?).0.stdout.take();

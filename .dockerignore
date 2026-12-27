@@ -1,5 +1,5 @@
-# The image needs only the packaged app; this also keeps a local kristine.db out of it
+# The image needs only the server's jars; this also keeps a local kristine.db out of it
 *
-!desktopApp/build/compose/binaries/main/app/Kristine
+!serverApp/build/jars
 !shared/src/commonMain/composeResources/files/licenses.txt
 !LICENSE

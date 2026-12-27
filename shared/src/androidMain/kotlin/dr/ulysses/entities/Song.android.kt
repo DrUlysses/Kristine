@@ -60,7 +60,7 @@ actual suspend fun refreshSongs(): List<Song> {
     }
 }
 
-actual fun getDurationFromMetadata(path: String): Int? = runCatching {
+actual suspend fun getDurationFromMetadata(path: String): Int? = runCatching {
     MediaMetadataRetriever().run {
         try {
             setDataSource(path.substringAfter("file:///"))

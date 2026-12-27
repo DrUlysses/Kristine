@@ -75,6 +75,9 @@ internal data object RemoveMissingSongsCommand : TaskCommand
 internal data object UpdateDurationsCommand : TaskCommand
 
 @Serializable
+internal data object RepairCoversCommand : TaskCommand
+
+@Serializable
 internal data object TagSongsCommand : TaskCommand
 
 @Serializable

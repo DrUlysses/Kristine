@@ -27,6 +27,11 @@ internal class ServerMirroringPlayer(player: MediaPlayer) : ForwardingSimpleBase
         }
     }
 
+    /**
+     * Shows and controls [player] from now on: the phone's own or a Cast device's.
+     */
+    fun use(player: MediaPlayer) = setPlayer(player)
+
     private val isMirroring
         get() = Player.state.isRemotePlaying
 

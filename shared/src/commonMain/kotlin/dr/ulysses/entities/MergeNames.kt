@@ -208,12 +208,14 @@ object NameMerger {
 
     /**
      * Gives [songs] the album [album] or the main artist [artist], for spellings the rules don't catch. Null keeps
-     * what they have.
+     * what they have. [onMerged] runs on the main thread once any of them has it, so not when the user refuses to let
+     * their files change.
      */
     fun mergeInto(
         songs: List<Song>,
         album: String? = null,
         artist: String? = null,
+        onMerged: () -> Unit = {},
     ) {
         if (isRemote) {
             LibraryTasks.send(
@@ -223,13 +225,14 @@ object NameMerger {
                     artist = artist
                 )
             )
+            onMerged()
             return
         }
         run(listOf(artist ?: album)) {
             allowChanges(songs.map {
                 it.path
             })
-            songs.forEach { song ->
+            val merged = songs.count { song ->
                 retag(song) {
                     copy(
                         title = if (artist == null) {
@@ -240,6 +243,11 @@ object NameMerger {
                         artist = artist ?: this.artist,
                         album = album ?: this.album
                     )
+                }
+            }
+            if (merged > 0) {
+                withContext(Dispatchers.Main) {
+                    onMerged()
                 }
             }
         }
@@ -283,20 +291,22 @@ object NameMerger {
     }
 
     /**
-     * Saves the tags [edit] changes; a song they don't change isn't written at all.
+     * Saves the tags [edit] changes; a song they don't change isn't written at all. False when its file can't be
+     * changed.
      */
     private suspend fun retag(
         song: Song,
         edit: Song.() -> Song,
-    ) {
+    ): Boolean {
         val edited = song.edit()
         if (edited.title == song.title && edited.artist == song.artist && edited.album == song.album) {
-            return
+            return true
         }
-        MainViewModel.saveSong(
+        return MainViewModel.saveSong(
             song = edited,
-            sort = false
-        )
+            sort = false,
+            wasAsked = true
+        ) != null
     }
 }
 

@@ -15,7 +15,7 @@ plugins {
 }
 
 kotlin {
-    // Shared library; app entry points live in :androidApp, :desktopApp and :webApp
+    // Shared library; app entry points live in :androidApp, :desktopApp, :serverApp and :webApp
     android {
         namespace = "dr.ulysses.shared"
         compileSdk {
@@ -106,6 +106,8 @@ kotlin {
             implementation(libs.androidx.media3.session)
             implementation(libs.androidx.media3.ui)
             implementation(libs.koin.android)
+            // A Cast device seeks in the song it gets from the phone
+            implementation(libs.ktor.server.partial.content)
             // yt-dlp with Python and ffmpeg, for downloading missing songs
             implementation(libs.youtubedl.android)
             implementation(libs.youtubedl.android.ffmpeg)

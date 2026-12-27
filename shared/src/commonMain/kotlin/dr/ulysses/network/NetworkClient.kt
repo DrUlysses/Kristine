@@ -13,7 +13,6 @@ import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import io.ktor.http.content.*
 import io.ktor.serialization.kotlinx.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
@@ -321,18 +320,6 @@ class NetworkClient {
         }
     }
 
-    // Servers from before approval name no protocol, which a browser that asked for one takes as a failure
-    private fun HttpRequestBuilder.socketProtocols(key: String?) {
-        if (key != null) {
-            listOf(SOCKET_PROTOCOL, key).forEach {
-                header(
-                    key = HttpHeaders.SecWebSocketProtocol,
-                    value = it
-                )
-            }
-        }
-    }
-
     fun disconnect() {
         connectionJob?.cancel()
         connectionJob = null
@@ -448,12 +435,12 @@ class NetworkClient {
     }
 
     /**
-     * Streams [content] as [song]'s file to the server's library, with [song]'s tags; returns its path there, or null
-     * when a file of that name is there already.
+     * Streams [body], from [songFileBody], as [song]'s file to the server's library, with [song]'s tags; returns its path
+     * there, or null when a file of that name is there already.
      */
     suspend fun uploadSong(
         song: Song,
-        content: SongContent,
+        body: HttpRequestBuilder.() -> Unit,
     ): String? {
         val client = checkNotNull(connectionClient) {
             "Not connected"
@@ -468,12 +455,7 @@ class NetworkClient {
                     )
                 )
             )
-            // With its length, so the server can tell a whole file from one cut off
-            setBody(object : OutgoingContent.ReadChannelContent() {
-                override val contentLength = content.length
-
-                override fun readFrom() = content.channel
-            })
+            body()
         }
         if (response.status == HttpStatusCode.Conflict) {
             return null
@@ -523,3 +505,18 @@ class ServerBusyException : Exception("The server is busy scanning its library")
  * The server didn't let this device in.
  */
 private class NotApprovedException(val reason: String) : Exception(reason)
+
+/**
+ * Names the WebSocket's protocol and the device's [key].
+ */
+// Servers from before approval name no protocol, which a browser that asked for one takes as a failure
+internal fun HttpRequestBuilder.socketProtocols(key: String?) {
+    if (key != null) {
+        listOf(SOCKET_PROTOCOL, key).forEach {
+            header(
+                key = HttpHeaders.SecWebSocketProtocol,
+                value = it
+            )
+        }
+    }
+}

@@ -34,8 +34,12 @@ import dr.ulysses.entities.LyricLine
 import dr.ulysses.entities.Lyrics
 import dr.ulysses.entities.Song
 import dr.ulysses.models.MainViewModel
+import dr.ulysses.network.NetworkManager
+import dr.ulysses.network.PlayOn
+import dr.ulysses.player.Casting
 import dr.ulysses.player.Player
 import dr.ulysses.player.RepeatMode
+import dr.ulysses.ui.elements.CastDialog
 import dr.ulysses.ui.elements.canManageLibrary
 import dr.ulysses.ui.elements.forgetCovers
 import kotlinx.coroutines.delay
@@ -369,6 +373,19 @@ private fun NowPlayingContent(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Casting.state.device?.let {
+                                Text(
+                                    text = if (Casting.state.isConnecting) {
+                                        "Connecting to ${it.name}…"
+                                    } else {
+                                        "Playing on ${it.name}"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                         if (isWide) {
                             closeButton()
@@ -431,6 +448,7 @@ private fun NowPlayingContent(
                             },
                             onClick = Player::onToggleRadioCommand,
                         )
+                        CastButton()
                     }
                 }
 
@@ -633,6 +651,44 @@ val PLAYER_PANE_WIDTH = 360.dp
 
 // What the player shows besides the artwork, down to the play buttons and the volume
 private val CONTROLS_HEIGHT = 400.dp
+
+/**
+ * Picks the Google Cast device that plays instead of this one; there only where this device plays itself.
+ */
+@Composable
+private fun CastButton() {
+    val caster = Casting.caster ?: return
+    val cast = Casting.state
+    val playOn by NetworkManager.playOn.collectAsState()
+    var isOpen by rememberSaveable {
+        mutableStateOf(false)
+    }
+    if (Player.state.isRemotePlaying && playOn == PlayOn.Server && cast.device == null) {
+        return
+    }
+    ToggleIcon(
+        icon = if (cast.device != null && !cast.isConnecting) {
+            Icons.Rounded.CastConnected
+        } else {
+            Icons.Rounded.Cast
+        },
+        active = cast.device != null,
+        description = cast.device?.let {
+            "Playing on ${it.name}"
+        } ?: "Cast to a TV or speaker",
+        onClick = {
+            isOpen = true
+        },
+    )
+    if (isOpen) {
+        CastDialog(
+            caster = caster,
+            onDismiss = {
+                isOpen = false
+            }
+        )
+    }
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)

@@ -2,20 +2,39 @@ package dr.ulysses.entities
 
 import dr.ulysses.PLAYLIST_EXTENSIONS
 import io.github.vinceglb.filekit.PlatformFile
+import io.ktor.client.*
+import io.ktor.client.request.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
 
-internal actual val canChangeFiles: StateFlow<Boolean> = MusicFolder.state.map {
+internal actual val canChangeFiles: StateFlow<Boolean> = folderState {
     it.canWrite
+}
+
+internal actual val canSync: StateFlow<Boolean> = folderState {
+    it.isOpen
+}
+
+private fun folderState(of: (MusicFolder.State) -> Boolean): StateFlow<Boolean> = MusicFolder.state.map {
+    of(it)
 }.stateIn(
     scope = CoroutineScope(Dispatchers.Main),
     started = SharingStarted.Eagerly,
     initialValue = false
 )
+
+internal actual suspend fun openMusicFolder(): Boolean {
+    val isOpened = MusicFolder.open(
+        staysConnected = true
+    )
+    if (isOpened) {
+        MusicFolder.state.first {
+            it.songs != null
+        }
+    }
+    return isOpened
+}
 
 actual fun chooseMusicFolder() = MusicFolder.choose()
 
@@ -35,13 +54,24 @@ actual suspend fun moveSongFile(
     to = to
 )
 
-// The web app doesn't sync or download, the only uses of these two
 actual suspend fun writeSongFile(
     file: String,
     content: SongContent,
-): String? = null
+): String? = file.takeIf {
+    MusicFolder.add(
+        path = file,
+        content = content
+    )
+}
 
-actual fun readSongFile(path: String): SongContent? = null
+// The browser reads the file itself while sending it: Ktor would hold all of it in memory, and fails over 100 MB
+actual suspend fun songFileBody(path: String): (HttpRequestBuilder.() -> Unit)? = MusicFolder.file(path)?.let { file ->
+    {
+        fetchOptions {
+            body = file
+        }
+    }
+}
 
 internal actual suspend fun playlistFiles(root: String): List<String> = MusicFolder.paths().filter {
     it.substringAfterLast('.').lowercase() in PLAYLIST_EXTENSIONS

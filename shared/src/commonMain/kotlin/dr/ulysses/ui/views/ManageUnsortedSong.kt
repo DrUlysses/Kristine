@@ -100,7 +100,7 @@ fun ManageSongs(
             onSave = { saved ->
                 scope.launch {
                     // At its new path once filed in its Artist / Album folder
-                    val filed = MainViewModel.saveSong(saved)
+                    val filed = MainViewModel.saveSong(saved) ?: return@launch
                     unsortedSongs = unsortedSongs.map {
                         if (it.path == saved.path) {
                             filed
@@ -692,4 +692,13 @@ private fun MatchRow(
     }
 }
 
+/**
+ * Writes the edited metadata into the audio file's tags; without artwork the file keeps its cover, an empty one takes
+ * it out. Fails with [NoTagsException] when the file takes no tags.
+ */
 expect suspend fun onSongSave(song: Song): Result<Song>
+
+/**
+ * The file is damaged or of a format whose tags can't be written, so only the library can keep the song's edits.
+ */
+class NoTagsException(cause: Throwable) : Exception(cause)

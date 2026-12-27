@@ -18,9 +18,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /**
- * Whether this platform can run yt-dlp.
+ * Whether songs can be downloaded into this device's library: always in the apps; in the browser when it may write to
+ * the music folder and knows a Kristine server, which runs yt-dlp for it.
  */
-expect val canDownloadSongs: Boolean
+expect val canDownloadSongs: StateFlow<Boolean>
 
 /**
  * Downloads the audio of the first YouTube result for [query] into the music folder, named [fileName] plus the
@@ -50,6 +51,7 @@ private val DOWNLOAD_PROGRESS = Regex("""\[download]\s+(\d+(?:\.\d+)?)%(?:.*?\ba
  * A video of a YouTube link: its page, its name, "Channel - Title", the title of the playlist the link names, empty
  * for a single video, and its length in seconds.
  */
+@Serializable
 data class YouTubeVideo(
     val url: String,
     val name: String,
@@ -199,6 +201,8 @@ object SongDownloader {
         }
         scope.launch {
             val result = runCatching {
+                // For no file in particular: a browser asks for its folder only shortly after a click
+                allowChanges(emptyList())
                 download()
             }.onFailure {
                 currentCoroutineContext().ensureActive()
@@ -338,7 +342,9 @@ object SongDownloader {
                 library = SongRepository.getAllSongs()
             )
             // Tagged and filed in its Artist / Album folder like any sorted song
-            MainViewModel.saveSong(song)
+            checkNotNull(MainViewModel.saveSong(song)) {
+                "The downloaded file can't be tagged"
+            }
         }
     }
 
@@ -433,6 +439,7 @@ object SongDownloader {
                 SongRepository.getAllSongs()
             }
             val names = HashSet<String>()
+            var lastFailure: String? = null
             // One by one: yt-dlp's own playlist downloads get refused by YouTube on Android
             val downloaded = videos.count { video ->
                 val title = video.name.substringAfter(" - ")
@@ -479,6 +486,7 @@ object SongDownloader {
                 }
                     // Removed or private, or a song the library has already
                     .onFailure {
+                        lastFailure = it.message
                         Logger.w(it) {
                             "Downloading ${video.url} of $key failed"
                         }
@@ -503,7 +511,11 @@ object SongDownloader {
                     }.isSuccess
             }
             check(downloaded > 0) {
-                "None of the ${videos.size} videos could be downloaded: they failed, or are here already"
+                if (videos.size == 1) {
+                    lastFailure.orEmpty()
+                } else {
+                    "None of the ${videos.size} videos could be downloaded. The last one: $lastFailure"
+                }
             }
         }
     }

@@ -25,6 +25,9 @@ SELECT path, title, artist, album, duration, state FROM song WHERE state != ?;
 selectNames:
 SELECT path, title, artist, duration FROM song WHERE state != 'NotDownloaded';
 
+selectArtwork:
+SELECT artwork FROM song WHERE path = ?;
+
 updateArtwork:
 UPDATE song SET artwork = :artwork WHERE path = :path;
 
