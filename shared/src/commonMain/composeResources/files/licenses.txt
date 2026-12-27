@@ -724,9 +724,10 @@ Under this license, or under version 2 or later of it:
 - ch.qos.logback:logback-classic
 - ch.qos.logback:logback-core
 - TagLib (inside taglib-wasm, web app)
+- FFmpeg's decoders for WMA and Opus (inside decoder.wasm, web app)
 - FriBidi, Game_Music_Emu, GLib, GnuTLS, Graphite2, LAME, libbluray, libiconv, libsoxr, libssh, libudfread, libv4l, mpg123 and ZeroMQ (inside youtubedl-android)
 
-Their source code: https://bitbucket.org/ijabz/jaudiotagger, https://github.com/qos-ch/logback, https://github.com/taglib/taglib (https://github.com/CharlesWiltgen/TagLib-Wasm builds it for the web app), https://github.com/termux/termux-packages
+Their source code: https://bitbucket.org/ijabz/jaudiotagger, https://github.com/qos-ch/logback, https://github.com/taglib/taglib (https://github.com/CharlesWiltgen/TagLib-Wasm builds it for the web app), https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz (webApp/decoder in Kristine's source builds it for the web app), https://github.com/termux/termux-packages
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -1953,6 +1954,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - io.ktor:ktor-server-content-negotiation
 - io.ktor:ktor-server-core
 - io.ktor:ktor-server-csrf
+- io.ktor:ktor-server-partial-content
 - io.ktor:ktor-server-routing-openapi
 - io.ktor:ktor-server-sessions
 - io.ktor:ktor-server-websockets
@@ -2108,6 +2110,8 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - typeid (Rust)
 - windows-link (Rust)
 - windows-sys (Rust)
+- zune-core (Rust)
+- zune-jpeg (Rust)
 - @sqlite.org/sqlite-wasm (web app; SQLite itself is in the public domain)
 - OpenSSL, OpenCORE AMR and VisualOn AMR-WB (inside youtubedl-android)
 

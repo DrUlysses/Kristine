@@ -219,19 +219,23 @@ fun AlbumView(
         )
     }
 
-    // Merging and renaming both give the album's songs another album name; the page then shows that album
+    // Merging and renaming both give the album's songs another album name; the page then shows that album, unless it
+    // was left meanwhile
     fun retitle(target: String) {
         NameMerger.mergeInto(
             songs = inLibrary,
             album = target
-        )
-        MainViewModel.setCurrentAlbum(
-            AlbumRef(
-                title = target,
-                artist = album.artist
-            )
-        )
-        MainViewModel.setTopBarText(target)
+        ) {
+            if (MainViewModel.state.currentAlbum == album && MainViewModel.state.topBarText == album.title) {
+                MainViewModel.setCurrentAlbum(
+                    AlbumRef(
+                        title = target,
+                        artist = album.artist
+                    )
+                )
+                MainViewModel.setTopBarText(target)
+            }
+        }
     }
     if (isMergingInto) {
         MergeIntoDialog(

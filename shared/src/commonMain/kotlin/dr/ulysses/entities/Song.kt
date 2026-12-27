@@ -495,6 +495,10 @@ object SongRepository : KoinComponent {
         val total: Int = 0,
         val changed: Int = 0,
         val isComplete: Boolean = false,
+        /**
+         * Songs that couldn't be looked up or changed.
+         */
+        val failed: Int = 0,
     )
 
     fun removeNonExistingSongs(): Flow<Progress> {
@@ -656,13 +660,33 @@ object SongRepository : KoinComponent {
                 "No catalog cover for $path"
             }
         }.getOrNull() ?: return null
+        saveArtwork(
+            path = path,
+            artwork = found
+        )
+        return found
+    }
+
+    /**
+     * The cover stored for this device's song at [path], without looking for one elsewhere.
+     */
+    suspend fun storedArtwork(path: String): ByteArray? = sharedDatabase { db ->
+        db.songQueries.selectArtwork(path).awaitAsOneOrNull()?.artwork
+    }
+
+    /**
+     * Stores [artwork] for this device's song at [path], or that there is none.
+     */
+    suspend fun saveArtwork(
+        path: String,
+        artwork: ByteArray?,
+    ) {
         sharedDatabase { db ->
             db.songQueries.updateArtwork(
-                artwork = found,
+                artwork = artwork,
                 path = path
             )
         }
-        return found
     }
 
     /**
@@ -819,9 +843,22 @@ expect suspend fun refreshSongs(): List<Song>
 expect fun fileExists(path: String): Boolean
 
 /**
- * The cover embedded in the file at [path]; null without one.
+ * The cover embedded in the file at [path], on Android scaled down; null without one.
  */
 expect suspend fun artworkFromFile(path: String): ByteArray?
 
+/**
+ * The cover embedded in the file at [path] as it is; null without one.
+ */
+expect suspend fun coverInFile(path: String): ByteArray?
+
+/**
+ * Whether [picture] looks the same as [other] and has its size, also when it was encoded again.
+ */
+expect fun isSamePicture(
+    picture: ByteArray,
+    other: ByteArray?,
+): Boolean
+
 /** Duration in seconds read from the file's metadata, or null if it can't be read. */
-expect fun getDurationFromMetadata(path: String): Int?
+expect suspend fun getDurationFromMetadata(path: String): Int?

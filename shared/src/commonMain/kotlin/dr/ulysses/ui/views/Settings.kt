@@ -17,6 +17,7 @@ import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.network.canPlayServerSongsHere
+import dr.ulysses.ui.components.WebDavRow
 import dr.ulysses.ui.elements.LicensesDialog
 import dr.ulysses.ui.elements.RadioRow
 import dr.ulysses.ui.elements.SwitchRow
@@ -145,6 +146,9 @@ fun Settings(
                     }
                 }
             )
+            if (key == SettingKey.SongsPath) {
+                WebDavRow()
+            }
         }
         // Only Android freezes an app that isn't open
         if (!isDesktopOrWasm()) {
@@ -459,16 +463,16 @@ private val DEVICE_KEYS = buildList {
     remove(SettingKey.KeepRunning)
     remove(SettingKey.GameBestScore)
     remove(SettingKey.OwnLibrary)
+    remove(SettingKey.LastCastDevice)
     removeAll(DEVICE_SECRETS)
 }
 
-// A browser has no files but the music folder's, doesn't play along with a server and can't identify songs by sound
+// A browser has no files but the music folder's and doesn't play along with a server
 private val WEB_KEYS = buildList {
     addAll(DEVICE_KEYS)
     remove(SettingKey.PlaylistPath)
     remove(SettingKey.AmplifyDelayMs)
-    remove(SettingKey.AcoustIdApiKey)
-    remove(SettingKey.DiscogsToken)
+
 }
 
 // How this device's speaker lags is this device's own
@@ -489,6 +493,7 @@ private fun label(key: SettingKey) = when (key) {
     SettingKey.ServerKeys -> "Server keys"
     SettingKey.GameBestScore -> "Best score"
     SettingKey.MpdPasswords -> "MPD passwords"
+    SettingKey.LastCastDevice -> "Last Cast device"
 }
 
 private fun description(key: SettingKey) = when (key) {
@@ -507,6 +512,7 @@ private fun description(key: SettingKey) = when (key) {
     SettingKey.ServerKeys,
     SettingKey.GameBestScore,
     SettingKey.MpdPasswords,
+    SettingKey.LastCastDevice,
         -> ""
 }
 

@@ -1,0 +1,7477 @@
+{
+  "reflection": [
+    {
+      "type": "ai.onnxruntime.MapInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.NodeInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxJavaType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxJavaType$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxMap",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxMap$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxMap$OnnxMapValueType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxModelMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxRuntime",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSequence",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSequence$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$BlockSparseTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$COOTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$CSRCTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$SparseTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxSparseTensor$SparseTensorType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxTensor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "long",
+            "long",
+            "ai.onnxruntime.TensorInfo"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ai.onnxruntime.OnnxTensor$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxTensorLike",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OnnxValue$OnnxValueType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtAllocator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtEnvironment",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtEnvironment$OrtCompiledModelCompatibility",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtEnvironment$OrtEnvCloser",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtEnvironment$ThreadingOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtEpDevice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtException",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtException$OrtErrorCode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtHardwareDevice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtHardwareDevice$OrtHardwareDeviceType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtLoggingLevel",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtLoraAdapter",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtModelCompilationOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtModelCompilationOptions$EpContextDataWriteCallback",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtModelCompilationOptions$OrtCompileApiFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtProvider",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtProviderOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtProviderOptions$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtProviderOptions$OrtProviderSupplier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$NativeSessionCreator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$Result",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$RunOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionCreationResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions$EpContextDataReadCallback",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions$EpContextDataReadCallbackRegistration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions$ExecutionMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions$NativeSessionOptionsSnapshot",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtSession$SessionOptions$OptLevel",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtTrainingSession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtTrainingSession$OrtCheckpointState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtUtil",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtUtil$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.OrtUtil$BufferTuple",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.SequenceInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.TensorInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "long[]",
+            "java.lang.String[]",
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ai.onnxruntime.TensorInfo$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.TensorInfo$OnnxTensorType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.ValueInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.platform.Fp16Conversions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.providers.CoreMLFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.providers.NNAPIFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.providers.OrtCUDAProviderOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.providers.OrtTensorRTProviderOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "ai.onnxruntime.providers.StringConfigProviderOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "android.os.Build"
+    },
+    {
+      "type": "android.os.Build$VERSION"
+    },
+    {
+      "type": "boolean[]",
+      "jniAccessible": true
+    },
+    {
+      "type": "ch.qos.logback.classic.BasicConfigurator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "ch.qos.logback.classic.spi.LogbackServiceProvider"
+    },
+    {
+      "type": "ch.qos.logback.classic.util.DefaultJoranConfigurator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.AESCipher$General",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.AESKeyGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ARCFOURCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ChaCha20Cipher$ChaCha20Poly1305",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESedeCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHKeyAgreement",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHKeyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHKeyPairGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.GaloisCounterMode$AESGCM",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HKDFKeyDerivation$HKDFSHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.crypto.KDFParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HKDFKeyDerivation$HKDFSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.crypto.KDFParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacCore$HmacSHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacCore$HmacSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacPKCS12PBECore$HmacPKCS12PBE_SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacSHA1",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBEKeyFactory$PBEWithMD5AndDES",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBES2Core$HmacSHA256AndAES_256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBES2Parameters$General",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBES2Parameters$HmacSHA256AndAES_256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.TlsKeyMaterialGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.TlsMasterSecretGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.TlsPrfGenerator$V12",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.imageio.plugins.jpeg.JPEGImageReader",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "acceptPixels",
+          "parameterTypes": [
+            "int",
+            "boolean"
+          ]
+        },
+        {
+          "name": "passComplete",
+          "parameterTypes": []
+        },
+        {
+          "name": "passStarted",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "pushBack",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "readInputData",
+          "parameterTypes": [
+            "byte[]",
+            "int",
+            "int"
+          ]
+        },
+        {
+          "name": "setImageData",
+          "parameterTypes": [
+            "int",
+            "int",
+            "int",
+            "int",
+            "int",
+            "byte[]"
+          ]
+        },
+        {
+          "name": "skipInputBytes",
+          "parameterTypes": [
+            "long"
+          ]
+        },
+        {
+          "name": "skipPastImage",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "warningOccurred",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "warningWithMessage",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Callback",
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.CallbackProxy"
+    },
+    {
+      "type": "com.sun.jna.CallbackReference",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getCallback",
+          "parameterTypes": [
+            "java.lang.Class",
+            "com.sun.jna.Pointer",
+            "boolean"
+          ]
+        },
+        {
+          "name": "getFunctionPointer",
+          "parameterTypes": [
+            "com.sun.jna.Callback",
+            "boolean"
+          ]
+        },
+        {
+          "name": "getNativeString",
+          "parameterTypes": [
+            "java.lang.Object",
+            "boolean"
+          ]
+        },
+        {
+          "name": "initializeThread",
+          "parameterTypes": [
+            "com.sun.jna.Callback",
+            "com.sun.jna.CallbackReference$AttachOptions"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.CallbackReference$AttachOptions",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "daemon"
+        },
+        {
+          "name": "detach"
+        },
+        {
+          "name": "name"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.FromNativeConverter",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "nativeType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.IntegerType",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.JNIEnv",
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.Native",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "dispose",
+          "parameterTypes": []
+        },
+        {
+          "name": "fromNative",
+          "parameterTypes": [
+            "com.sun.jna.FromNativeConverter",
+            "java.lang.Object",
+            "java.lang.reflect.Method"
+          ]
+        },
+        {
+          "name": "fromNative",
+          "parameterTypes": [
+            "java.lang.Class",
+            "java.lang.Object"
+          ]
+        },
+        {
+          "name": "fromNative",
+          "parameterTypes": [
+            "java.lang.reflect.Method",
+            "java.lang.Object"
+          ]
+        },
+        {
+          "name": "nativeType",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        },
+        {
+          "name": "toNative",
+          "parameterTypes": [
+            "com.sun.jna.ToNativeConverter",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Native$ffi_callback",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "long",
+            "long",
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.NativeLong",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.NativeMapped",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "toNative",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Pointer",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "peer"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.PointerType",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "pointer"
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Structure",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "memory"
+        },
+        {
+          "name": "typeInfo"
+        }
+      ],
+      "methods": [
+        {
+          "name": "autoRead",
+          "parameterTypes": []
+        },
+        {
+          "name": "autoWrite",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTypeInfo",
+          "parameterTypes": []
+        },
+        {
+          "name": "newInstance",
+          "parameterTypes": [
+            "java.lang.Class",
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Structure$ByValue",
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.Structure$FFIType",
+      "fields": [
+        {
+          "name": "alignment"
+        },
+        {
+          "name": "elements"
+        },
+        {
+          "name": "size"
+        },
+        {
+          "name": "type"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Structure$FFIType$FFITypes",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "ffi_type_double"
+        },
+        {
+          "name": "ffi_type_float"
+        },
+        {
+          "name": "ffi_type_longdouble"
+        },
+        {
+          "name": "ffi_type_pointer"
+        },
+        {
+          "name": "ffi_type_sint16"
+        },
+        {
+          "name": "ffi_type_sint32"
+        },
+        {
+          "name": "ffi_type_sint64"
+        },
+        {
+          "name": "ffi_type_sint8"
+        },
+        {
+          "name": "ffi_type_uint16"
+        },
+        {
+          "name": "ffi_type_uint32"
+        },
+        {
+          "name": "ffi_type_uint64"
+        },
+        {
+          "name": "ffi_type_uint8"
+        },
+        {
+          "name": "ffi_type_void"
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Structure$FFIType$size_t",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.Union"
+    },
+    {
+      "type": "com.sun.jna.WString",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.ptr.ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.ByteByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.DoubleByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.FloatByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.IntByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.ptr.LongByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.NativeLongByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "com.sun.jna.ptr.PointerByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.jna.ptr.ShortByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "dev.oxikt.runtime.RustBufferStruct",
+      "fields": [
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "data"
+        },
+        {
+          "name": "len"
+        }
+      ]
+    },
+    {
+      "type": "dev.oxikt.runtime.RustBufferStruct$ByValue",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "dev.oxikt.runtime.UniffiRustCallStatusStruct",
+      "fields": [
+        {
+          "name": "code"
+        },
+        {
+          "name": "errorBuf"
+        }
+      ]
+    },
+    {
+      "type": "dev.oxikt.runtime.UniffiRustCallStatusStruct$ByReference"
+    },
+    {
+      "type": "float"
+    },
+    {
+      "type": "float[][]"
+    },
+    {
+      "type": "int"
+    },
+    {
+      "type": "io.ktor.client.HttpClient"
+    },
+    {
+      "type": "io.ktor.client.HttpClientConfig"
+    },
+    {
+      "type": "io.ktor.client.call.HttpClientCall"
+    },
+    {
+      "type": "io.ktor.client.content.ProgressListener"
+    },
+    {
+      "type": "io.ktor.client.engine.HttpClientEngineBase"
+    },
+    {
+      "type": "io.ktor.client.engine.HttpClientEngineCapability"
+    },
+    {
+      "type": "io.ktor.client.engine.HttpClientEngineConfig"
+    },
+    {
+      "type": "io.ktor.client.engine.okhttp.OkHttpEngineContainer"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpRetryDelayContext"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpRetryModifyRequestContext"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpRetryShouldRetryContext"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpSend"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpTimeoutConfig"
+    },
+    {
+      "type": "io.ktor.client.plugins.api.ClientPluginImpl"
+    },
+    {
+      "type": "io.ktor.client.plugins.api.ClientPluginInstance"
+    },
+    {
+      "type": "io.ktor.client.request.HttpRequest"
+    },
+    {
+      "type": "io.ktor.client.request.HttpRequestBuilder"
+    },
+    {
+      "type": "io.ktor.client.request.ResponseAdapter"
+    },
+    {
+      "type": "io.ktor.client.statement.HttpResponse"
+    },
+    {
+      "type": "io.ktor.http.HttpStatusCode"
+    },
+    {
+      "type": "io.ktor.http.content.ByteArrayContent"
+    },
+    {
+      "type": "io.ktor.http.content.TextContent"
+    },
+    {
+      "type": "io.ktor.http.content.Version"
+    },
+    {
+      "type": "io.ktor.network.selector.InterestSuspensionsMap"
+    },
+    {
+      "type": "io.ktor.network.selector.LockFreeMPSCQueue"
+    },
+    {
+      "type": "io.ktor.network.selector.LockFreeMPSCQueueCore"
+    },
+    {
+      "type": "io.ktor.network.selector.SelectInterest[]"
+    },
+    {
+      "type": "io.ktor.network.selector.SelectableBase"
+    },
+    {
+      "type": "io.ktor.network.sockets.DatagramSendChannelBase"
+    },
+    {
+      "type": "io.ktor.network.sockets.SocketBase"
+    },
+    {
+      "type": "io.ktor.server.application.PluginInstance"
+    },
+    {
+      "type": "io.ktor.server.application.ReceiveGuard"
+    },
+    {
+      "type": "io.ktor.server.engine.BaseApplicationResponse"
+    },
+    {
+      "type": "io.ktor.server.http.content.LocalFileContent"
+    },
+    {
+      "type": "io.ktor.server.plugins.MutableOriginConnectionPoint"
+    },
+    {
+      "type": "io.ktor.server.request.DoubleReceivePreventionToken"
+    },
+    {
+      "type": "io.ktor.server.routing.RoutingCall"
+    },
+    {
+      "type": "io.ktor.server.routing.RoutingRoot"
+    },
+    {
+      "type": "io.ktor.server.websocket.WebSocketUpgrade"
+    },
+    {
+      "type": "io.ktor.server.websocket.WebSockets"
+    },
+    {
+      "type": "io.ktor.util.Attributes"
+    },
+    {
+      "type": "io.ktor.util.collections.CopyOnWriteHashMap"
+    },
+    {
+      "type": "io.ktor.util.internal.LockFreeLinkedListNode"
+    },
+    {
+      "type": "io.ktor.util.reflect.TypeInfo"
+    },
+    {
+      "type": "io.ktor.utils.io.ByteChannel"
+    },
+    {
+      "type": "io.ktor.utils.io.ByteReadChannel"
+    },
+    {
+      "type": "io.ktor.utils.io.pool.DefaultPool"
+    },
+    {
+      "type": "io.ktor.websocket.DefaultWebSocketSessionImpl"
+    },
+    {
+      "type": "io.ktor.websocket.WebSocketExtension"
+    },
+    {
+      "type": "java.awt.GraphicsEnvironment",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "isHeadless",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.awt.image.BufferedImage",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "colorModel"
+        },
+        {
+          "name": "imageType"
+        },
+        {
+          "name": "raster"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getRGB",
+          "parameterTypes": [
+            "int",
+            "int",
+            "int",
+            "int",
+            "int[]",
+            "int",
+            "int"
+          ]
+        },
+        {
+          "name": "setRGB",
+          "parameterTypes": [
+            "int",
+            "int",
+            "int",
+            "int",
+            "int[]",
+            "int",
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.awt.image.ColorModel",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "colorSpace"
+        },
+        {
+          "name": "colorSpaceType"
+        },
+        {
+          "name": "isAlphaPremultiplied"
+        },
+        {
+          "name": "is_sRGB"
+        },
+        {
+          "name": "nBits"
+        },
+        {
+          "name": "numComponents"
+        },
+        {
+          "name": "supportsAlpha"
+        },
+        {
+          "name": "transparency"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getRGBdefault",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.awt.image.Raster",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "dataBuffer"
+        },
+        {
+          "name": "height"
+        },
+        {
+          "name": "minX"
+        },
+        {
+          "name": "minY"
+        },
+        {
+          "name": "numBands"
+        },
+        {
+          "name": "numDataElements"
+        },
+        {
+          "name": "sampleModel"
+        },
+        {
+          "name": "sampleModelTranslateX"
+        },
+        {
+          "name": "sampleModelTranslateY"
+        },
+        {
+          "name": "width"
+        }
+      ]
+    },
+    {
+      "type": "java.awt.image.SampleModel",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "height"
+        },
+        {
+          "name": "width"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getPixels",
+          "parameterTypes": [
+            "int",
+            "int",
+            "int",
+            "int",
+            "int[]",
+            "java.awt.image.DataBuffer"
+          ]
+        },
+        {
+          "name": "setPixels",
+          "parameterTypes": [
+            "int",
+            "int",
+            "int",
+            "int",
+            "int[]",
+            "java.awt.image.DataBuffer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.awt.image.SinglePixelPackedSampleModel",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "bitMasks"
+        },
+        {
+          "name": "bitOffsets"
+        },
+        {
+          "name": "bitSizes"
+        },
+        {
+          "name": "maxBitSize"
+        }
+      ]
+    },
+    {
+      "type": "java.io.Serializable"
+    },
+    {
+      "type": "java.lang.Boolean",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Byte",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "byte"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Character",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "char"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Class",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getComponentType",
+          "parameterTypes": []
+        },
+        {
+          "name": "isSealed",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ClassValue"
+    },
+    {
+      "type": "java.lang.Double",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "double"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Float",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "float"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Integer",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Long",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Object",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "toString",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Object[]"
+    },
+    {
+      "type": "java.lang.Short",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "short"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.String",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "byte[]"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "byte[]",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "getBytes",
+          "parameterTypes": []
+        },
+        {
+          "name": "getBytes",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "toCharArray",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.String[]"
+    },
+    {
+      "type": "java.lang.System",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getProperty",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "load",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Throwable",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "toString",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.UnsatisfiedLinkError",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Void",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.invoke.MethodHandle"
+    },
+    {
+      "type": "java.lang.invoke.MethodHandles"
+    },
+    {
+      "type": "java.lang.invoke.MethodHandles$Lookup"
+    },
+    {
+      "type": "java.lang.invoke.MethodType"
+    },
+    {
+      "type": "java.lang.reflect.Method",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getParameterTypes",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturnType",
+          "parameterTypes": []
+        },
+        {
+          "name": "isDefault",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.net.StandardSocketOptions"
+    },
+    {
+      "type": "java.nio.Buffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "position",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.ByteBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.CharBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.DoubleBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.FloatBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.IntBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.LongBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.ShortBuffer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "array",
+          "parameterTypes": []
+        },
+        {
+          "name": "arrayOffset",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.file.Files"
+    },
+    {
+      "type": "java.security.AlgorithmParametersSpi"
+    },
+    {
+      "type": "java.security.KeyStoreSpi"
+    },
+    {
+      "type": "java.security.interfaces.RSAPrivateKey"
+    },
+    {
+      "type": "java.security.interfaces.RSAPublicKey"
+    },
+    {
+      "type": "java.sql.SQLException"
+    },
+    {
+      "type": "javax.crypto.interfaces.DHPrivateKey"
+    },
+    {
+      "type": "javax.crypto.interfaces.DHPublicKey"
+    },
+    {
+      "type": "javax.imageio.plugins.jpeg.JPEGHuffmanTable",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "lengths"
+        },
+        {
+          "name": "values"
+        }
+      ]
+    },
+    {
+      "type": "javax.imageio.plugins.jpeg.JPEGQTable",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "qTable"
+        }
+      ]
+    },
+    {
+      "type": "javax.imageio.spi.ImageReaderSpi"
+    },
+    {
+      "type": "javax.imageio.spi.ImageWriterSpi"
+    },
+    {
+      "type": "kotlin.Any"
+    },
+    {
+      "type": "kotlin.Boolean"
+    },
+    {
+      "type": "kotlin.ByteArray"
+    },
+    {
+      "type": "kotlin.Cloneable"
+    },
+    {
+      "type": "kotlin.Function0"
+    },
+    {
+      "type": "kotlin.Function2"
+    },
+    {
+      "type": "kotlin.Function3"
+    },
+    {
+      "type": "kotlin.Int"
+    },
+    {
+      "type": "kotlin.Long"
+    },
+    {
+      "type": "kotlin.Metadata",
+      "methods": [
+        {
+          "name": "bv",
+          "parameterTypes": []
+        },
+        {
+          "name": "d1",
+          "parameterTypes": []
+        },
+        {
+          "name": "d2",
+          "parameterTypes": []
+        },
+        {
+          "name": "k",
+          "parameterTypes": []
+        },
+        {
+          "name": "mv",
+          "parameterTypes": []
+        },
+        {
+          "name": "pn",
+          "parameterTypes": []
+        },
+        {
+          "name": "xi",
+          "parameterTypes": []
+        },
+        {
+          "name": "xs",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.SafePublicationLazyImpl"
+    },
+    {
+      "type": "kotlin.String"
+    },
+    {
+      "type": "kotlin.Throwable"
+    },
+    {
+      "type": "kotlin.Unit"
+    },
+    {
+      "type": "kotlin.collections.List"
+    },
+    {
+      "type": "kotlin.collections.Map"
+    },
+    {
+      "type": "kotlin.jvm.internal.DefaultConstructorMarker"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.ReflectionFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.km.jvm.internal.JvmMetadataExtensions"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.ErasedOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.FieldOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.JavaIncompatibilityRulesOverridabilityCondition"
+    },
+    {
+      "type": "kotlinx.coroutines.AwaitAll"
+    },
+    {
+      "type": "kotlinx.coroutines.AwaitAll$AwaitAllNode"
+    },
+    {
+      "type": "kotlinx.coroutines.CancellableContinuationImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.CancelledContinuation"
+    },
+    {
+      "type": "kotlinx.coroutines.CompletedExceptionally"
+    },
+    {
+      "type": "kotlinx.coroutines.DispatchedCoroutine"
+    },
+    {
+      "type": "kotlinx.coroutines.EventLoopImplBase"
+    },
+    {
+      "type": "kotlinx.coroutines.InvokeOnCancelling"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport$Finishing"
+    },
+    {
+      "type": "kotlinx.coroutines.channels.BufferedChannel"
+    },
+    {
+      "type": "kotlinx.coroutines.flow.StateFlowImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ConcurrentLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.DispatchedContinuation"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LimitedDispatcher"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueue"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueueCore"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.Segment"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ThreadSafeHeap"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler$Worker"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.WorkQueue"
+    },
+    {
+      "type": "kotlinx.coroutines.swing.SwingDispatcherFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.sync.MutexImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.sync.SemaphoreAndMutexImpl"
+    },
+    {
+      "type": "kotlinx.io.RefCountingCopyTracker"
+    },
+    {
+      "type": "kotlinx.io.Source"
+    },
+    {
+      "type": "long"
+    },
+    {
+      "type": "okhttp3.internal.connection.RealCall"
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.ContentBrandingReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.ContentDescriptionReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.EncodingChunkReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.EncryptionChunkReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.FileHeaderReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.LanguageListReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.MetadataReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.StreamBitratePropertiesReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.audio.asf.io.StreamChunkReader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractDataType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractDataTypeList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractIntStringValuePair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractString",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractStringStringValuePair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.AbstractValuePair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.BooleanByte",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.BooleanByte"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.BooleanString",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.ByteArraySizeTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.ByteArraySizeTerminated"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.DataTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.EventTimingCode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.EventTimingCodeList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.EventTimingCodeList"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.HashMapInterface",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.ID3v2LyricLine",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.Lyrics3Image",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.Lyrics3Line",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.Lyrics3TimeStamp",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.MultipleTextEncodedStringNullTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.MultipleTextEncodedStringNullTerminated$Values",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.NumberFixedLength",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.NumberFixedLength"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.NumberHashMap",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.NumberHashMap"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.NumberVariableLength",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.NumberVariableLength"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.Pair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.PairedTextEncodedStringNullTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.PairedTextEncodedStringNullTerminated$ValuePairs",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.PartOfSet",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.PartOfSet"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.PartOfSet$PartOfSetValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringDate",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringDateTime",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringFixedLength",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringHashMap",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.StringHashMap"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringNullTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.StringNullTerminated"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.StringSizeTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.StringSizeTerminated"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.SynchronisedTempoCode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.SynchronisedTempoCodeList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.SynchronisedTempoCodeList"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.TCONString",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.TCONString"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.TempoCode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.TextEncodedStringNullTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.TextEncodedStringNullTerminated"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.datatype.TextEncodedStringSizeTerminated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.datatype.TextEncodedStringSizeTerminated"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v1Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Frame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Frame$EncodingFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Frame$StatusFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Tag$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractID3v2Tag$FrameAndSubId",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractTag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractTagFrame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractTagFrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AbstractTagItem",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.AggregatedFrame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3Compression",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3Frames",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3SyncSafeInteger",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3Tags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3TextEncodingConversion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3Unsynchronization",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v11Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v11Tag$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v1FieldKey",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v1Iterator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v1Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v1Tag$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v1TagField",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v22FieldKey",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v22Frame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v22Frames",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v22PreferredFrameOrderComparator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v22Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23FieldKey",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23Frame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23Frame$EncodingFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23Frame$StatusFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23Frames",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23PreferredFrameOrderComparator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v23Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24FieldKey",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24Frame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24Frame$EncodingFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24Frame$StatusFlags",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24Frames",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24PreferredFrameOrderComparator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v24Tag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.ID3v2ChapterFrames",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.Id3FieldType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.Id3SupportingTag",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.TyerTdatAggregatedFrame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.AbstractFrameBodyNumberTotal",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.AbstractFrameBodyPairs",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.AbstractFrameBodyTextInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.AbstractFrameBodyUrlLink",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.AbstractID3v2FrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyAENC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyAENC"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyAPIC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyAPIC"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyPIC"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyASPI",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyCHAP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyCOMM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyCOMM"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyCOMR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyCRM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyCTOC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyDeprecated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyENCR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyENCR"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyEQU2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyEQUA",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyETCO",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyETCO"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyEncrypted",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyGEOB",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyGEOB"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyGRID",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyGRID"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyGRP1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyIPLS",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyLINK",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyMCDI",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyMCDI"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyMLLT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyMVIN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyMVNM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyOWNE",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyPCNT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyPCNT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyPIC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyPOPM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyPOPM"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyPOSS",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyPOSS"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyPRIV",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyPRIV"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyRBUF",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyRBUF"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyRVA2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyRVAD",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyRVRB",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodySEEK",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodySIGN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodySYLT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodySYLT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodySYTC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodySYTC"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTALB",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTALB"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTBPM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTBPM"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTCMP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTCMP"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTCOM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.nio.ByteBuffer",
+            "int"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTCOM"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTCON",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTCON"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTCOP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTCOP"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDAT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDEN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDLY",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTDLY"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDOR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTORY"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDRC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTDAT"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTIME"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTRDA"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTYER"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDRL",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTDTG",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTENC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTENC"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTEXT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTEXT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTFLT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTFLT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTIME",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTIPL",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT3",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTIT3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTKEY",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTKEY"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTLAN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTLAN"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTLEN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTLEN"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTMCL",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTMED",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTMED"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTMOO",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTOAL",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTOAL"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTOFN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTOFN"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTOLY",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTOLY"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTOPE",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTOPE"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTORY",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTOWN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTOWN"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE3",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE4",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPE4"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPOS",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPOS"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPRO",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTPUB",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTPUB"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTRCK",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTRCK"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTRDA",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTRSN",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTRSN"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTRSO",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTRSO"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSIZ",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSO2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOA",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOA"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOP"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTSOT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSRC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTSRC"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSSE",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTSSE"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTSST",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTXXX",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTXXX"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyTYER",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyTYER"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyUFID",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyUFID"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyUSER",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyUSER"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyUSLT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyUSLT"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyUnsupported",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWCOM",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWCOM"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWCOP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWCOP"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAF",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAF"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAR"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAS",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWOAS"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWORS",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWORS"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWPAY",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWPAY"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWPUB",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWPUB"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyWXXX",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jaudiotagger.tag.id3.framebody.FrameBodyWXXX"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyXSOA",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyXSOP",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.FrameBodyXSOT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.ID3v22FrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.ID3v23FrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.ID3v24FrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.framebody.ID3v2ChapterFrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.reference.ID3Rating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.reference.ID3Rating$1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.reference.ITunesRating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.reference.MediaMonkeyPlayerRating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.reference.MediaPlayerRating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.ChannelTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.EventTimingTimestampTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.EventTimingTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.ID3NumberTotalFields",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.ID3V2ExtendedGenreTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.ImageFormats",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.InterpolationTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.MusicianCredits",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.ReceivedAsTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.StandardIPLSKey",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.SynchronisedLyricsContentType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.TextEncoding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.id3.valuepair.V2GenreTypes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.AbstractLyrics3",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.AbstractLyrics3v2FieldFrameBody",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyAUT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyEAL",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyEAR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyETT",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyIMG",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyIND",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyINF",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyLYR",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.FieldFrameBodyUnsupported",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.Lyrics3v1",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.Lyrics3v1Iterator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.Lyrics3v2",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.Lyrics3v2Field",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.jaudiotagger.tag.lyrics3.Lyrics3v2Fields",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "org.slf4j.Logger"
+    },
+    {
+      "type": "org.sqlite.BusyHandler",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "callback",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.Collation",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "xCompare",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.Function",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "args"
+        },
+        {
+          "name": "context"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "xFunc",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.Function$Aggregate",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "clone",
+          "parameterTypes": []
+        },
+        {
+          "name": "xFinal",
+          "parameterTypes": []
+        },
+        {
+          "name": "xStep",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.Function$Window",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "xInverse",
+          "parameterTypes": []
+        },
+        {
+          "name": "xValue",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.JDBC"
+    },
+    {
+      "type": "org.sqlite.ProgressHandler",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "progress",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.core.DB",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "onCommit",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "onUpdate",
+          "parameterTypes": [
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "long"
+          ]
+        },
+        {
+          "name": "throwex",
+          "parameterTypes": []
+        },
+        {
+          "name": "throwex",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.core.DB$ProgressObserver",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "progress",
+          "parameterTypes": [
+            "int",
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.sqlite.core.NativeDB",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "busyHandler"
+        },
+        {
+          "name": "commitListener"
+        },
+        {
+          "name": "pointer"
+        },
+        {
+          "name": "progressHandler"
+        },
+        {
+          "name": "updateListener"
+        }
+      ],
+      "methods": [
+        {
+          "name": "stringToUtf8ByteArray",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "throwex",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.awt.image.ByteComponentRaster",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "data"
+        },
+        {
+          "name": "dataOffsets"
+        },
+        {
+          "name": "pixelStride"
+        },
+        {
+          "name": "scanlineStride"
+        },
+        {
+          "name": "type"
+        }
+      ]
+    },
+    {
+      "type": "sun.java2d.Disposer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "addRecord",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.management.VMManagementImpl",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "compTimeMonitoringSupport"
+        },
+        {
+          "name": "currentThreadCpuTimeSupport"
+        },
+        {
+          "name": "objectMonitorUsageSupport"
+        },
+        {
+          "name": "otherThreadCpuTimeSupport"
+        },
+        {
+          "name": "remoteDiagnosticCommandsSupport"
+        },
+        {
+          "name": "synchronizerUsageSupport"
+        },
+        {
+          "name": "threadAllocatedMemorySupport"
+        },
+        {
+          "name": "threadContentionMonitoringSupport"
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore$DualFormatPKCS12",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA224withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA256withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.JavaKeyStore$JKS",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.NativePRNG",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.security.SecureRandomParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA224",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA512",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.X509Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.certpath.PKIXCertPathValidator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.PSSParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAKeyFactory$Legacy",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAKeyPairGenerator$Legacy",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAPSSSignature",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA224withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA256withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.KeyManagerFactoryImpl$SunX509",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.SSLContextImpl$TLSContext",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.TrustManagerFactoryImpl$PKIXFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityInfoAccessExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.BasicConstraintsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CRLDistributionPointsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CertificatePoliciesExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.ExtendedKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.KeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.NetscapeCertTypeExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.OCSPNoCheckExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.PrivateKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectAlternativeNameExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en"
+    },
+    {
+      "type": "sun.util.resources.cldr.CalendarData"
+    },
+    {
+      "type": "sun.util.resources.cldr.TimeZoneNames"
+    },
+    {
+      "type": "sun.util.resources.cldr.TimeZoneNames_en"
+    },
+    {
+      "type": "sun.util.resources.cldr.TimeZoneNames_en_US"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_cleanup_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_drain_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_flush_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_output_device_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_output_device_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_output_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_output_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_pause_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_play_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_resume_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_set_volume_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_setup_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_track_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_audio_track_t$ByValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_callback_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "callback",
+          "parameterTypes": [
+            "uk.co.caprica.vlcj.binding.internal.libvlc_event_t",
+            "com.sun.jna.Pointer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_chapter_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_chapter_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_cancel_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_cbs",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_display_error_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_display_login_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_display_progress_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_display_question_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_id",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_dialog_update_progress_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_display_callback_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_equalizer_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_event_e",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_event_manager_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_event_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "obj"
+        },
+        {
+          "name": "type"
+        },
+        {
+          "name": "u"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_event_u",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "media_duration_changed"
+        },
+        {
+          "name": "media_freed"
+        },
+        {
+          "name": "media_list_item_added"
+        },
+        {
+          "name": "media_list_item_deleted"
+        },
+        {
+          "name": "media_list_player_next_item_set"
+        },
+        {
+          "name": "media_list_will_add_item"
+        },
+        {
+          "name": "media_list_will_delete_item"
+        },
+        {
+          "name": "media_meta_changed"
+        },
+        {
+          "name": "media_parsed_changed"
+        },
+        {
+          "name": "media_player_audio_device"
+        },
+        {
+          "name": "media_player_audio_volume"
+        },
+        {
+          "name": "media_player_buffering"
+        },
+        {
+          "name": "media_player_chapter_changed"
+        },
+        {
+          "name": "media_player_es_changed"
+        },
+        {
+          "name": "media_player_length_changed"
+        },
+        {
+          "name": "media_player_media_changed"
+        },
+        {
+          "name": "media_player_pausable_changed"
+        },
+        {
+          "name": "media_player_position_changed"
+        },
+        {
+          "name": "media_player_scrambled_changed"
+        },
+        {
+          "name": "media_player_seekable_changed"
+        },
+        {
+          "name": "media_player_snapshot_taken"
+        },
+        {
+          "name": "media_player_time_changed"
+        },
+        {
+          "name": "media_player_title_changed"
+        },
+        {
+          "name": "media_player_vout"
+        },
+        {
+          "name": "media_state_changed"
+        },
+        {
+          "name": "media_subitem_added"
+        },
+        {
+          "name": "media_subitemtree_added"
+        },
+        {
+          "name": "media_thumbnail_generated"
+        },
+        {
+          "name": "renderer_discoverer_item_added"
+        },
+        {
+          "name": "renderer_discoverer_item_deleted"
+        },
+        {
+          "name": "vlm_media_event"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_instance_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_lock_callback_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_log_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_log_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_close_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_discoverer_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_discoverer_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_discoverer_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_list_player_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_list_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_open_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_player_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_read_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_seek_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_slave_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_stats_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "f_demux_bitrate"
+        },
+        {
+          "name": "f_input_bitrate"
+        },
+        {
+          "name": "f_send_bitrate"
+        },
+        {
+          "name": "i_decoded_audio"
+        },
+        {
+          "name": "i_decoded_video"
+        },
+        {
+          "name": "i_demux_corrupted"
+        },
+        {
+          "name": "i_demux_discontinuity"
+        },
+        {
+          "name": "i_demux_read_bytes"
+        },
+        {
+          "name": "i_displayed_pictures"
+        },
+        {
+          "name": "i_lost_abuffers"
+        },
+        {
+          "name": "i_lost_pictures"
+        },
+        {
+          "name": "i_played_abuffers"
+        },
+        {
+          "name": "i_read_bytes"
+        },
+        {
+          "name": "i_sent_bytes"
+        },
+        {
+          "name": "i_sent_packets"
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_thumbnail_request_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_track_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_track_u",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_media_track_u$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_module_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_module_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_navigate_mode_e",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_picture_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_rd_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_rd_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_rectangle_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_renderer_discoverer_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_renderer_item_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_subtitle_track_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_subtitle_track_t$ByValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_title_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_title_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_track_description_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_track_description_t$ByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_unlock_callback_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_adjust_option_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_cleanup_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_format_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_getProcAddress_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_logo_option_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_makeCurrent_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_marquee_option_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_setup_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_swap_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_track_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_track_t$ByValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_update_output_cb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_viewpoint_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.libvlc_video_viewpoint_t$ByValue",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_duration_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_duration"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_freed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "md"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_list_item_added",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "index"
+        },
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_list_item_deleted",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "index"
+        },
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_list_player_next_item_set",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_list_will_add_item",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "index"
+        },
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_list_will_delete_item",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "index"
+        },
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_meta_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "meta_type"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_parsed_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_status"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_parsed_status",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_audio_device",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "device"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_audio_volume",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "volume"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_buffering",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_cache"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_chapter_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_chapter"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_es_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "i_id"
+        },
+        {
+          "name": "i_type"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_length_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_length"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_media_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "md"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_pausable_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_pausable"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_position_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_position"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_scrambled_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_scrambled"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_seekable_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_seekable"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_snapshot_taken",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "filename"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_time_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_time"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_title_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_title"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_player_vout",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_count"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_preparsed_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_state_changed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_state"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_subitem_added",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "new_child"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_subitemtree_added",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.media_thumbnail_generated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "p_thumbnail"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.renderer_discoverer_item_added",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.renderer_discoverer_item_deleted",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "item"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.internal.vlm_media_event",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "psz_instance_name"
+        },
+        {
+          "name": "psz_media_name"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.lib.Kernel32",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.lib.LibC",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.lib.LibDwmApi",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.lib.LibVlc",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.lib.LibX11",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.component.OsxComponentId",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.init.LinuxNativeInit",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.strings.NativeString",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.strings.NativeUri",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.types.size_t",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "uk.co.caprica.vlcj.binding.support.types.size_tByReference",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "jniAccessible": true
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.AppDirDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.ConfigDirConfigFileDiscoveryDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.JnaLibraryPathDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.LinuxWellKnownDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.MacOsWellKnownDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.SystemPathDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.UserDirConfigFileDiscoveryDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.factory.discovery.provider.WindowsInstallDirectoryProvider"
+    },
+    {
+      "type": "uk.co.caprica.vlcj.support.eventmanager.NativeEventManager$EventCallback"
+    },
+    {
+      "type": "void"
+    },
+    {
+      "type": {
+        "proxy": [
+          "dev.oxikt.runtime.UniffiLib"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "dr.ulysses.fingerprint.UniffiLib"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "uk.co.caprica.vlcj.binding.lib.LibC"
+        ]
+      }
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/maven/org.xerial/sqlite-jdbc/pom.properties"
+    },
+    {
+      "glob": "META-INF/services/ch.qos.logback.classic.spi.Configurator"
+    },
+    {
+      "glob": "META-INF/services/io.ktor.client.HttpClientEngineContainer"
+    },
+    {
+      "glob": "META-INF/services/java.net.spi.InetAddressResolverProvider"
+    },
+    {
+      "glob": "META-INF/services/java.net.spi.URLStreamHandlerProvider"
+    },
+    {
+      "glob": "META-INF/services/java.nio.channels.spi.SelectorProvider"
+    },
+    {
+      "glob": "META-INF/services/java.sql.Driver"
+    },
+    {
+      "glob": "META-INF/services/java.time.zone.ZoneRulesProvider"
+    },
+    {
+      "glob": "META-INF/services/javax.imageio.spi.ImageInputStreamSpi"
+    },
+    {
+      "glob": "META-INF/services/javax.imageio.spi.ImageOutputStreamSpi"
+    },
+    {
+      "glob": "META-INF/services/javax.imageio.spi.ImageReaderSpi"
+    },
+    {
+      "glob": "META-INF/services/javax.imageio.spi.ImageTranscoderSpi"
+    },
+    {
+      "glob": "META-INF/services/javax.imageio.spi.ImageWriterSpi"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.km.internal.extensions.MetadataExtensions"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.resolve.ExternalOverridabilityCondition"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.util.ModuleVisibilityHelper"
+    },
+    {
+      "glob": "META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory"
+    },
+    {
+      "glob": "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"
+    },
+    {
+      "glob": "META-INF/services/uk.co.caprica.vlcj.factory.discovery.provider.DiscoveryDirectoryProvider"
+    },
+    {
+      "glob": "ai/onnxruntime/native/linux-x64/libdxcompiler.so"
+    },
+    {
+      "glob": "ai/onnxruntime/native/linux-x64/libonnxruntime.so"
+    },
+    {
+      "glob": "ai/onnxruntime/native/linux-x64/libonnxruntime4j_jni.so"
+    },
+    {
+      "glob": "ai/onnxruntime/native/linux-x64/libonnxruntime_providers_shared.so"
+    },
+    {
+      "glob": "ai/onnxruntime/native/linux-x64/libwebgpu_dawn.so"
+    },
+    {
+      "glob": "ch/qos/logback/classic/logback-classic-version.properties"
+    },
+    {
+      "glob": "ch/qos/logback/core/logback-core-version.properties"
+    },
+    {
+      "glob": "com/sun/jna/linux-x86-64/libjnidispatch.so"
+    },
+    {
+      "glob": "kotlin/collections/collections.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/kotlin.kotlin_builtins"
+    },
+    {
+      "glob": "linux-x86-64/libkristine_fingerprint.so"
+    },
+    {
+      "glob": "linux-x86-64/liboxikt_runtime.so"
+    },
+    {
+      "glob": "logback-test.xml"
+    },
+    {
+      "glob": "logback.xml"
+    },
+    {
+      "glob": "org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/nfc.nrm"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/nfkc.nrm"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/uprops.icu"
+    },
+    {
+      "module": "java.base",
+      "glob": "sun/net/idn/uidna.spp"
+    },
+    {
+      "module": "java.desktop",
+      "glob": "sun/awt/resources/awt_en.properties"
+    },
+    {
+      "module": "java.logging",
+      "glob": "sun/util/logging/resources/logging_en.properties"
+    },
+    {
+      "bundle": "sun.awt.resources.awt"
+    },
+    {
+      "bundle": "sun.util.logging.resources.logging"
+    }
+  ]
+}

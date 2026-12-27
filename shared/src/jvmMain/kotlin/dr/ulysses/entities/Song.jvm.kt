@@ -1,7 +1,6 @@
 package dr.ulysses.entities
 
 import dr.ulysses.SUPPORTED_EXTENSIONS
-import dr.ulysses.fingerprint.opusArtwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
@@ -67,7 +66,7 @@ private fun scannedSong(
     duration = duration,
 )
 
-actual fun getDurationFromMetadata(path: String): Int? =
+actual suspend fun getDurationFromMetadata(path: String): Int? =
     runCatching {
         val file = File(path.substringAfter("file:///"))
         opusTagsOf(file)?.durationSeconds?.toInt() ?: AudioFileIO.read(file).audioHeader.trackLength
@@ -78,13 +77,4 @@ internal actual fun editSongFile(
     edit: (File) -> Unit,
 ) = edit(file)
 
-actual suspend fun artworkFromFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
-    runCatching {
-        val file = File(localFilePath(path))
-        if (opusTagsOf(file) != null) {
-            opusArtwork(file.path)
-        } else {
-            AudioFileIO.read(file).tag?.firstArtwork?.binaryData
-        }
-    }.getOrNull()
-}
+actual suspend fun artworkFromFile(path: String): ByteArray? = coverInFile(path)

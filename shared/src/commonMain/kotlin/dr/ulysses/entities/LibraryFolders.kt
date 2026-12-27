@@ -4,6 +4,7 @@ import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
 import dr.ulysses.player.Player
 import io.github.vinceglb.filekit.PlatformFile
+import io.ktor.client.request.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,18 @@ expect suspend fun musicFolder(): String?
  * a browser that can write to it.
  */
 internal expect val canChangeFiles: StateFlow<Boolean>
+
+/**
+ * Whether this device's songs can be synced with a server: always, except in the browser, which needs an open music
+ * folder.
+ */
+internal expect val canSync: StateFlow<Boolean>
+
+/**
+ * Opens the web app's music folder and waits until its songs are read, keeping the connection to a server; false when
+ * the user or the browser doesn't allow it. Only right after a click.
+ */
+internal expect suspend fun openMusicFolder(): Boolean
 
 /**
  * Lets the user pick the web app's music folder; other devices set its path in Settings.
@@ -59,10 +72,10 @@ expect suspend fun writeSongFile(
 ): String?
 
 /**
- * The file of the song at [path], read as it's consumed, so any size fits; null when it can't be read, and in the
- * browser.
+ * What makes the file of the song at [path] a request's body, read as it's sent, so any size fits; null when it
+ * can't be read.
  */
-expect fun readSongFile(path: String): SongContent?
+expect suspend fun songFileBody(path: String): (HttpRequestBuilder.() -> Unit)?
 
 /**
  * The playlist files (.m3u, .m3u8) in the folder [root] and below.

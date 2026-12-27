@@ -6,6 +6,8 @@ import dr.ulysses.entities.MusicFolder.root
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.player.restoreQueueOnDevice
+import io.ktor.utils.io.*
+import kotlinx.browser.window
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,9 +18,9 @@ import org.w3c.files.File
 import kotlin.math.roundToInt
 
 /**
- * The folder on the user's computer whose songs the web app plays. Chrome and Edge remember it and can change its
- * files; other browsers only read it, and it has to be picked again on each visit. Song paths start with its name:
- * "/Music/Artist/Song.mp3".
+ * The folder whose songs the web app plays, on the user's computer or on a WebDAV server such as Nextcloud. Chrome and
+ * Edge remember one on the computer and can change its files; other browsers only read it, and it has to be picked again
+ * on each visit. Song paths start with its name: "/Music/Artist/Song.mp3".
  */
 object MusicFolder {
     val state: StateFlow<State>
@@ -27,7 +29,7 @@ object MusicFolder {
     private val scope = MainScope()
     private val scans = Mutex()
 
-    // The browser's handle of the folder; null where it only gave the files
+    // The browser's handle of the folder, or webDavFolder; null where the browser only gave the files
     private var root: JsAny? = null
 
     // By path; null while the folder isn't open
@@ -42,7 +44,14 @@ object MusicFolder {
                 null
             }
             root = runCatching {
-                keptHandle().await()
+                keptHandle().await()?.let { kept ->
+                    if (isWebDavLogin(kept)) {
+                        startWebDavWorker()
+                        webDavFolder(kept)
+                    } else {
+                        kept
+                    }
+                }
             }.onFailure {
                 ensureActive()
                 Logger.w(it) {
@@ -52,7 +61,8 @@ object MusicFolder {
             state.update {
                 it.copy(
                     isKnown = true,
-                    name = name
+                    name = name,
+                    login = root?.let(::webDavLoginOf)
                 )
             }
             restoreQueueOnDevice()
@@ -80,15 +90,16 @@ object MusicFolder {
     }
 
     /**
-     * Opens the folder known from before: the browser asks for access, or for the folder where it can't keep it.
+     * Opens the folder known from before: the browser asks for access, or for the folder where it can't keep it. A
+     * newly picked one disconnects from the server, unless it [staysConnected].
      */
-    suspend fun open(): Boolean {
+    suspend fun open(staysConnected: Boolean = false): Boolean {
         if (files != null) {
             return true
         }
         val handle = root
         val opened = if (handle == null) {
-            pick()
+            pick(staysConnected)
         } else {
             attempt("Couldn't ask for access") {
                 requestAccess(handle, "read").await().toString() == GRANTED
@@ -102,7 +113,7 @@ object MusicFolder {
         return opened
     }
 
-    private suspend fun pick(): Boolean {
+    private suspend fun pick(staysConnected: Boolean = false): Boolean {
         val picked = runCatching {
             if (canKeepFolder()) {
                 pickFolderHandle()
@@ -133,15 +144,75 @@ object MusicFolder {
             }
             return false
         }
-        // The user wants this folder's songs now, not a server's
-        NetworkManager.disconnect()
-        if (canKeepFolder()) {
-            root = picked
-            attempt("Couldn't keep the folder for the next visit") {
-                keepHandle(picked).await()
-            }
-        } else {
+        if (!canKeepFolder()) {
             files = picked
+        }
+        return use(
+            handle = picked.takeIf {
+                canKeepFolder()
+            },
+            name = name,
+            staysConnected = staysConnected
+        )
+    }
+
+    /**
+     * Uses a folder on a WebDAV server from now on; returns what's wrong if that isn't possible, else null.
+     */
+    suspend fun connect(
+        address: String,
+        user: String,
+        password: String,
+        folder: String,
+    ): String? {
+        if (address.trim().startsWith("http://") && window.location.protocol == "https:") {
+            return "The address must start with https://, or the browser blocks it."
+        }
+        val handle = runCatching {
+            connectToWebDav(
+                address = address.trim(),
+                user = user.trim(),
+                password = password.trim(),
+                folder = folder.trim()
+            )
+        }.getOrElse {
+            currentCoroutineContext().ensureActive()
+            Logger.w(it) {
+                "Couldn't open the WebDAV folder"
+            }
+            return webDavProblem(
+                error = it,
+                address = address
+            )
+        }
+        startWebDavWorker()
+        val isOpen = use(
+            handle = handle,
+            name = nameOf(handle)
+        )
+        if (isOpen) {
+            MainViewModel.scanLibrary(
+                onServer = false
+            )
+        }
+        return null
+    }
+
+    /**
+     * @param handle Null where the browser only gave the files
+     */
+    private suspend fun use(
+        handle: JsAny?,
+        name: String,
+        staysConnected: Boolean = false,
+    ): Boolean {
+        // The user wants this folder's songs now, not a server's
+        if (!staysConnected) {
+            NetworkManager.disconnect()
+        }
+        root = handle
+        attempt("Couldn't keep the folder for the next visit") {
+            keepHandle(handle).await()
         }
         SettingsRepository.upsert(
             Setting(
@@ -152,11 +223,13 @@ object MusicFolder {
         state.update {
             it.copy(
                 name = name,
+                login = handle?.let(::webDavLoginOf),
                 isOpen = files != null,
+                canWrite = false,
                 problem = null
             )
         }
-        return root == null || load()
+        return handle == null || load()
     }
 
     /**
@@ -164,18 +237,26 @@ object MusicFolder {
      */
     private suspend fun load(): Boolean {
         val handle = root ?: return files != null
-        files = attempt("Couldn't read the music folder") {
+        var problem: String? = null
+        files = runCatching {
             filesIn(handle).await()
-        }
+        }.onFailure {
+            currentCoroutineContext().ensureActive()
+            Logger.w(it) {
+                "Couldn't read the music folder"
+            }
+            problem = webDavLoginOf(handle)?.let { login ->
+                webDavProblem(
+                    error = it,
+                    address = login.address
+                )
+            } ?: GONE
+        }.getOrNull()
         state.update {
             it.copy(
                 isOpen = files != null,
                 canWrite = files != null,
-                problem = if (files == null) {
-                    GONE
-                } else {
-                    null
-                }
+                problem = problem
             )
         }
         return files != null
@@ -197,7 +278,10 @@ object MusicFolder {
             it.toString()
         }.filter {
             it.substringAfterLast('.').lowercase() in SUPPORTED_EXTENSIONS
+        }.sortedBy {
+            it !in known
         }
+        val isOnServer = state.value.login != null
         val found = mutableListOf<Song>()
         try {
             paths.chunked(FILES_AT_ONCE).forEachIndexed { index, chunk ->
@@ -220,9 +304,17 @@ object MusicFolder {
                 if (files !== scanned) {
                     return@withLock
                 }
+                // Reading many songs from a server takes minutes; after a reload it goes on from here
+                if (isOnServer && index % 25 == 24 && known.size < found.size) {
+                    SongRepository.syncWithScan(found + (known - paths.toSet()).values)
+                }
             }
             forgetOtherFolders(library)
             SongRepository.syncWithScan(found)
+            // New songs missing as the server went away; the next scan reads them
+            if (found.size < paths.size && isOnServer) {
+                isStillThere()
+            }
         } finally {
             state.update {
                 it.copy(
@@ -238,7 +330,7 @@ object MusicFolder {
         files: JsAny,
         path: String,
     ): Song? = attempt("Skipped $path") {
-        withAudio(fileAt(files, path).await()) { audio ->
+        withAudio(peekAt(files, path) ?: fileAt(files, path).await()) { audio ->
             Song(
                 path = path,
                 title = tagOf(audio, "title").orEmpty().ifBlank {
@@ -297,10 +389,24 @@ object MusicFolder {
     }
 
     /**
+     * Where a song on a server can be played from while it loads; null when [file] has to load it first.
+     */
+    fun streamAddress(path: String): String? = files?.let {
+        streamAddress(
+            files = it,
+            path = path
+        )
+    }
+
+    /**
      * Whether the folder is still there after a file couldn't be read; if not, the user is told.
      */
     suspend fun isStillThere(): Boolean {
         val there = (root?.let(::isThere) ?: files?.let(::isAnyReadable))?.await()?.toBoolean() == true
+        if (!there && state.value.login != null) {
+            // Finds out what's wrong, unless the server is back
+            return load()
+        }
         if (!there) {
             files = null
             state.update {
@@ -320,10 +426,16 @@ object MusicFolder {
     internal suspend fun <T> read(
         path: String,
         read: (AudioFile) -> T?,
-    ): T? = file(path)?.let {
-        attempt("Couldn't read the tags of $path") {
+    ): T? {
+        val file = files?.let {
+            peekAt(
+                files = it,
+                path = path
+            )
+        } ?: file(path) ?: return null
+        return attempt("Couldn't read the tags of $path") {
             withAudio(
-                file = it,
+                file = file,
                 use = read
             )
         }
@@ -362,6 +474,71 @@ object MusicFolder {
     }
 
     /**
+     * Writes the new file at [path] as [content] comes in; false when a file is there already. Throws when it can't be
+     * written, or fewer bytes came than promised, and leaves no file then.
+     */
+    suspend fun add(
+        path: String,
+        content: SongContent,
+    ): Boolean {
+        // Every other file would fail the same way
+        if (!mayChange()) {
+            throw UnsupportedOperationException("The browser wasn't allowed to change the music folder. Try again")
+        }
+        val file = explained {
+            newFileAt(
+                root = checkNotNull(root),
+                files = checkNotNull(files),
+                path = path
+            ).await()
+        } ?: return false
+        val buffer = ByteArray(BUFFER_BYTES)
+        var written = 0L
+        try {
+            while (true) {
+                val count = content.channel.readAvailable(buffer)
+                if (count < 0) {
+                    break
+                }
+                appendTo(
+                    file = file,
+                    bytes = buffer.copyOf(count).toJs()
+                ).await()
+                written += count
+            }
+            check(content.length == null || written == content.length) {
+                "Got $written of ${content.length} bytes"
+            }
+            explained {
+                finish(file).await()
+            }
+        } catch (e: Throwable) {
+            withContext(NonCancellable) {
+                giveUp(file).await()
+            }
+            throw e
+        }
+        return true
+    }
+
+    /**
+     * [write], with what's wrong in the user's words when a server doesn't take the file.
+     */
+    private suspend fun <T> explained(write: suspend () -> T): T = runCatching {
+        write()
+    }.getOrElse {
+        currentCoroutineContext().ensureActive()
+        val login = state.value.login ?: throw it
+        throw IllegalStateException(
+            message = webDavProblem(
+                error = it,
+                address = login.address
+            ),
+            cause = it
+        )
+    }
+
+    /**
      * Changes the tags in the file at [path] with [edit]; throws when that isn't possible.
      */
     internal suspend fun edit(
@@ -384,7 +561,7 @@ object MusicFolder {
     }
 
     /**
-     * Browsers can't move a file of the user's: it is copied, and the old one goes once the copy is whole.
+     * Browsers can't move a file on the computer: it is copied, and the old one goes once the copy is whole.
      */
     suspend fun move(
         from: String,
@@ -393,6 +570,15 @@ object MusicFolder {
         val handle = checkNotNull(root)
         check(!isTaken(handle, to).await().toBoolean()) {
             "$to is taken"
+        }
+        if (webDavLoginOf(handle) != null) {
+            moveOnWebDav(
+                folder = handle,
+                files = checkNotNull(files),
+                from = from,
+                to = to
+            ).await()
+            return@attempt
         }
         val file = fileAt(checkNotNull(files), from).await()
         write(
@@ -403,8 +589,8 @@ object MusicFolder {
         check(sizeOf(copy) == sizeOf(file)) {
             "Only ${sizeOf(copy)} of ${sizeOf(file)} bytes were copied"
         }
-        delete(from)
-    } == true
+        check(delete(from))
+    } != null
 
     suspend fun delete(path: String): Boolean = attempt("Couldn't delete $path") {
         deleteAt(
@@ -461,6 +647,7 @@ object MusicFolder {
     /**
      * @param isKnown Whether there was a folder on an earlier visit is known
      * @param name The folder's name; null while none was ever picked
+     * @param login Of the WebDAV server it is on; null for one on the computer
      * @param isOpen Its songs can be played now
      * @param canWrite Its files can be changed, once the user allows it
      * @param progress How many of how many files a scan has read; null while none runs
@@ -470,6 +657,7 @@ object MusicFolder {
     data class State(
         val isKnown: Boolean = false,
         val name: String? = null,
+        val login: WebDavLogin? = null,
         val isOpen: Boolean = false,
         val canWrite: Boolean = false,
         val progress: Pair<Int, Int>? = null,
@@ -482,4 +670,5 @@ object MusicFolder {
     private const val WRITE = "readwrite"
     private const val GONE = "The folder can't be read. Was it moved, renamed or unplugged?"
     private const val FILES_AT_ONCE = 8
+    private const val BUFFER_BYTES = 256 * 1024
 }

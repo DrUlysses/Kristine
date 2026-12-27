@@ -17,6 +17,21 @@
     </style>
 </head>
 <body>
+<script>
+    // Compose 1.13 can select past the end of its hidden text field after quick keys; the browser's error would
+    // freeze the app
+    const setBaseAndExtent = Selection.prototype.setBaseAndExtent;
+    Selection.prototype.setBaseAndExtent = function (anchor, anchorOffset, focus, focusOffset) {
+        const end = (node) => node.length ?? node.childNodes.length;
+        setBaseAndExtent.call(
+            this,
+            anchor,
+            Math.min(anchorOffset, end(anchor)),
+            focus,
+            Math.min(focusOffset, end(focus))
+        );
+    };
+</script>
 <script src="webApp.js"></script>
 </body>
 </html>

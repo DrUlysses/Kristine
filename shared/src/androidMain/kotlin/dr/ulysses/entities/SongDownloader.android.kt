@@ -5,7 +5,6 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dr.ulysses.Logger
-import dr.ulysses.api.external.rawFingerprint
 import io.ktor.util.cio.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,8 +14,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
-
-actual val canDownloadSongs = true
 
 private const val WORK_FOLDER = "download-"
 
@@ -70,28 +67,15 @@ actual suspend fun downloadAudio(
     }?.let {
         error("${it.name} already exists in $folder")
     }
-    inWorkFolder { work ->
-        val downloaded = downloadMp3(
-            target = query,
-            work = work,
-            fileName = fileName,
-            onProgress = onProgress
-        )
+    withYouTubeAudio(
+        query = query,
+        fileName = fileName,
+        onProgress = onProgress
+    ) { downloaded ->
         intoMusicFolder(
             file = downloaded,
             folder = folder
         ) ?: error("${downloaded.name} couldn't be written to $folder")
-    }
-}
-
-actual suspend fun youTubeFingerprint(link: String): IntArray? = withContext(Dispatchers.IO) {
-    inWorkFolder { work ->
-        val downloaded = downloadMp3(
-            target = link,
-            work = work,
-            fileName = "sound"
-        )
-        rawFingerprint(downloaded.absolutePath)
     }
 }
 
@@ -102,7 +86,7 @@ private fun downloadMp3(
     target: String,
     work: File,
     fileName: String,
-    onProgress: (String) -> Unit = {},
+    onProgress: (String) -> Unit,
 ): File {
     val request = ytDlpRequest(
         target = target,
@@ -148,14 +132,26 @@ actual suspend fun youTubeVideos(link: String): List<YouTubeVideo> = withContext
 
 // yt-dlp works in a folder of its own: in the music folder it would take an existing file of the same name for its
 // download, and change or delete it
-private suspend fun <T> inWorkFolder(block: suspend (File) -> T): T {
+internal actual suspend fun <T> withYouTubeAudio(
+    query: String,
+    fileName: String,
+    onProgress: (String) -> Unit,
+    use: suspend (File) -> T,
+): T = withContext(Dispatchers.IO) {
     val context: Context by inject(Context::class.java)
     ensureYtDlp(context)
     val work = File(context.cacheDir, "$WORK_FOLDER${System.nanoTime()}").apply {
         mkdirs()
     }
     try {
-        return block(work)
+        use(
+            downloadMp3(
+                target = query,
+                work = work,
+                fileName = fileName,
+                onProgress = onProgress
+            )
+        )
     } finally {
         work.deleteRecursively()
     }

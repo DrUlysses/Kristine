@@ -17,11 +17,16 @@ ogg_pager = "0.8"
 realfft = "3"
 rubato = "5"
 rusty-chromaprint = "0.3"
-# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes. Opus comes from libopus, compiled from its C source,
-# which needs CMake; its 0.3 is for the next Symphonia. WMA comes from the ffmpeg program where there is one
+# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes. WMA comes from the ffmpeg program where there is one
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac"] }
-symphonia-adapter-libopus = "0.2.9"
 uniffi = "0.32.0"
+
+# Opus, compiled from libopus' C source, which needs CMake; its 0.3 is for the next Symphonia. The web app decodes it
+# with webApp/decoder
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+symphonia-adapter-libopus = "0.2.9"
+# Decodes covers to compare them
+zune-jpeg = "0.5"
 
 # The beats for the hidden game. rten runs the model; not on 32-bit ARM, where it has no SIMD and would be too slow
 [target.'cfg(target_pointer_width = "64")'.dependencies]

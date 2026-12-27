@@ -50,6 +50,11 @@ internal object LibraryRoutes {
      * The WebSocket for long tasks: [TaskCommand]s in, [TaskUpdate]s out.
      */
     const val TASKS_ROUTE = "/api/tasks"
+
+    /**
+     * The WebSocket for a web app's own downloads: one [YouTubeRequest] in, [YouTubeAnswer]s out.
+     */
+    const val YOUTUBE_ROUTE = "/api/youtube"
 }
 
 /**

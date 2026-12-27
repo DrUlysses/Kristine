@@ -29,6 +29,11 @@ internal const val PAIR_ROUTE = "/pair"
 /** Names the WebSockets' protocol; the device's key follows as a second one, since a browser can send no headers. */
 internal const val SOCKET_PROTOCOL = "kristine"
 
+/**
+ * Passes a web app's WebSocket on to an MPD server on the local network, byte by byte: `/mpd?address=<it>&port=<it>`.
+ */
+internal const val MPD_ROUTE = "/mpd"
+
 /** Plays commands from LAN clients, pushes [PlayerUpdate]s to them and announces itself over UDP. */
 expect class NetworkServer() {
     suspend fun start(): ServerInfo

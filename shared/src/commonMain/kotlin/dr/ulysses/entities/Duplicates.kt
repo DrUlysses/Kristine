@@ -24,9 +24,12 @@ expect suspend fun deleteSongFile(path: String): Boolean
 
 /**
  * Asks the user once to let the app change the song files of [paths] that other apps created, which Android 11+
- * requires; files the user refuses then fail to change.
+ * requires; files the user refuses then fail to change. Files refused before are asked for only when [again].
  */
-expect suspend fun allowChanges(paths: List<String>)
+expect suspend fun allowChanges(
+    paths: List<String>,
+    again: Boolean = true,
+)
 
 /**
  * Copies that sound the same; [best] is the one with the most complete tags and the cleanest file name.

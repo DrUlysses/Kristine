@@ -1,12 +1,9 @@
 package dr.ulysses.entities
 
-import dr.ulysses.api.external.rawFingerprint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.io.path.createTempDirectory
-
-actual val canDownloadSongs = true
 
 actual suspend fun downloadAudio(
     query: String,
@@ -20,49 +17,48 @@ actual suspend fun downloadAudio(
     }?.let {
         error("${it.name} already exists in $folder")
     }
-    inWorkFolder { work ->
-        val downloaded = downloadMp3(
-            "--embed-thumbnail", // becomes the artwork; needs ffmpeg, like --extract-audio
-            "--embed-metadata", // YouTube's title and channel, until the song is sorted
-            query,
-            work = work,
-            fileName = fileName,
-            onProgress = onProgress
-        )
+    withYouTubeAudio(
+        query = query,
+        fileName = fileName,
+        onProgress = onProgress
+    ) { downloaded ->
         // copyTo refuses to overwrite, should a file of that name have appeared meanwhile
         val target = downloaded.copyTo(File(folder, downloaded.name))
         "file:///" + target.absolutePath
     }
 }
 
-actual suspend fun youTubeFingerprint(link: String): IntArray? = inWorkFolder { work ->
-    val downloaded = downloadMp3(
-        link,
-        work = work,
-        fileName = "sound"
-    )
-    rawFingerprint("file:///" + downloaded.absolutePath)
-}
-
 // yt-dlp works in a folder of its own: in the music folder it would take an existing file of the same name for its
 // download, and change or delete it
-private suspend fun <T> inWorkFolder(block: suspend (File) -> T): T = withContext(Dispatchers.IO) {
+internal actual suspend fun <T> withYouTubeAudio(
+    query: String,
+    fileName: String,
+    onProgress: (String) -> Unit,
+    use: suspend (File) -> T,
+): T = withContext(Dispatchers.IO) {
     val work = createTempDirectory("kristine-download").toFile()
     try {
-        block(work)
+        use(
+            downloadMp3(
+                query = query,
+                work = work,
+                fileName = fileName,
+                onProgress = onProgress
+            )
+        )
     } finally {
         work.deleteRecursively()
     }
 }
 
 /**
- * The mp3 yt-dlp makes in [work] with [arguments], of which the last is what to download.
+ * The mp3 yt-dlp makes of [query] in [work].
  */
 private suspend fun downloadMp3(
-    vararg arguments: String,
+    query: String,
     work: File,
     fileName: String,
-    onProgress: (String) -> Unit = {},
+    onProgress: (String) -> Unit,
 ): File {
     val (exitCode, output) = ytDlp(
         "--extract-audio",
@@ -77,7 +73,9 @@ private suspend fun downloadMp3(
         // The final file's path, printed once converted; --print alone would only simulate
         "--print", "after_move:filepath",
         "--no-simulate",
-        *arguments,
+        "--embed-thumbnail", // becomes the artwork; needs ffmpeg, like --extract-audio
+        "--embed-metadata", // YouTube's title and channel, until the song is sorted
+        query,
         onLine = onProgress
     )
     check(exitCode == 0) {

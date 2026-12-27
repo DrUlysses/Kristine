@@ -12,4 +12,7 @@ actual suspend fun deleteSongFile(path: String): Boolean = withContext(Dispatche
 }
 
 // Desktop files have no owner app
-actual suspend fun allowChanges(paths: List<String>) = Unit
+actual suspend fun allowChanges(
+    paths: List<String>,
+    again: Boolean,
+) = Unit

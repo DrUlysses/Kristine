@@ -76,13 +76,22 @@ object FileChanges {
     }
 
     /**
-     * Asks for the files of [paths] that other apps created and the user hasn't allowed yet; nothing is asked while
-     * the app isn't on screen, e.g. while it serves another device.
+     * Asks for the files of [paths] that other apps created and the user hasn't allowed yet, those refused before only
+     * when [again]; nothing is asked while the app isn't on screen, e.g. while it serves another device.
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    internal suspend fun allow(paths: List<String>): Unit = asking.withLock {
+    internal suspend fun allow(
+        paths: List<String>,
+        again: Boolean,
+    ): Unit = asking.withLock {
         val context = context()
-        val missing = indexForgotten(paths).values.filter { item ->
+        val items = indexForgotten(paths).values
+        if (again) {
+            refused -= items.map {
+                it.uri
+            }.toSet()
+        }
+        val missing = items.filter { item ->
             !item.isOwn && item.canAsk && item.uri !in refused && context.checkUriPermission(
                 item.uri,
                 Process.myPid(),
@@ -116,9 +125,15 @@ object FileChanges {
     }
 }
 
-actual suspend fun allowChanges(paths: List<String>) {
+actual suspend fun allowChanges(
+    paths: List<String>,
+    again: Boolean,
+) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        FileChanges.allow(paths)
+        FileChanges.allow(
+            paths = paths,
+            again = again
+        )
     }
 }
 

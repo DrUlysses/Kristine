@@ -295,9 +295,8 @@ object AutoSort {
             allowChanges(proposals.map {
                 it.song.path
             })
-            proposals.forEachIndexed { index, proposal ->
-                val song = proposal.song
-                val match = proposal.match
+            proposals.forEachIndexed { index, (val song, val match) ->
+                var isSaved = true
                 // A song deleted since its lookup, e.g. as a duplicate, must not come back as an entry without a file
                 if (song.path in known) {
                     val ownAlbum = albumToKeep(song)
@@ -319,8 +318,8 @@ object AutoSort {
                                 currentCoroutineContext().ensureActive()
                             }.getOrNull()
                         }
-                        MainViewModel.saveSong(
-                            inLibrarySpelling(
+                        isSaved = MainViewModel.saveSong(
+                            song = inLibrarySpelling(
                                 song = song.copy(
                                     title = if (isSorted) {
                                         song.title
@@ -336,8 +335,9 @@ object AutoSort {
                                     artwork = artwork
                                 ),
                                 library = library
-                            )
-                        )
+                            ),
+                            wasAsked = true
+                        ) != null
                     }.onFailure {
                         currentCoroutineContext().ensureActive()
                         Logger.e(it) {
@@ -347,8 +347,9 @@ object AutoSort {
                 }
                 localState.update { state ->
                     state.copy(
+                        // One whose file couldn't be changed can be tried again
                         matches = state.matches.filter {
-                            it.song.path != song.path
+                            it.song.path != song.path || !isSaved
                         },
                         sorting = index + 1 to proposals.size
                     )
@@ -484,6 +485,42 @@ object AutoSort {
             titleKey(guess.title) == title && artistKeys(guess.artist).any {
                 it in artists
             }
+        }
+    }
+
+    /**
+     * Clearly another song than [song], so its cover is wrong there. Not the opposite of [isSameSong]: another version,
+     * spelling, length or album edition, or an uploader named after the artist, may still have the right cover.
+     */
+    internal fun isAnotherSong(
+        song: Song,
+        match: MetadataCandidate,
+    ): Boolean {
+        val guesses = song.guesses()
+        val title = titleKey(match.title.replace(IN_BRACKETS, " "))
+        val isSameTitle = guesses.any {
+            titleKey(it.title.replace(IN_BRACKETS, " ")) == title
+        }
+        val artists = artistKeys(match.artist)
+        val isSameArtist = guesses.any { guess ->
+            artistKeys(guess.artist).any {
+                it in artists
+            }
+        }
+        return if (isSameArtist) {
+            val length = song.duration ?: 0
+            val matchLength = match.durationSeconds ?: 0
+            // The same length too: a title spelled differently, like "Going" and "Goin'"
+            val isSameLength = length > 0 && abs(length - matchLength) <= MetadataSearch.MAX_SAME_LENGTH_GAP
+            !isSameTitle && !isSameLength && MetadataSearch.similarity(
+                a = albumToKeep(song),
+                b = match.album
+            ) < MetadataSearch.MIN_TITLE_SIMILARITY
+        } else {
+            !isSameTitle || !isUploadOf(
+                uploader = song.artist,
+                artist = match.artist.split(ARTIST_SEPARATOR).first()
+            )
         }
     }
 

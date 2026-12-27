@@ -260,10 +260,13 @@ fun ArtistView(
                 NameMerger.mergeInto(
                     songs = bySong,
                     artist = name
-                )
-                // The page then shows the artist of the new name
-                MainViewModel.setCurrentArtist(name)
-                MainViewModel.setTopBarText(name)
+                ) {
+                    // The page then shows the artist of the new name, unless it was left meanwhile
+                    if (MainViewModel.state.currentArtist == artist && MainViewModel.state.topBarText == artist) {
+                        MainViewModel.setCurrentArtist(name)
+                        MainViewModel.setTopBarText(name)
+                    }
+                }
             }
         )
     }

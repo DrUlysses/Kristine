@@ -295,7 +295,8 @@ object Player {
      * further than [DRIFT_TOLERANCE_MS] from there. Must be called on the main thread, where the device's player lives.
      */
     fun correctDrift(targetMs: Long) {
-        if (!remote || followedPath == null || !isPlayingOnDevice()) {
+        // A Cast device takes seconds to play on after a seek, so chasing the drift would only stutter
+        if (!remote || followedPath == null || Casting.state.device != null || !isPlayingOnDevice()) {
             wasCorrected = false
             return
         }
@@ -765,10 +766,13 @@ object Player {
     /**
      * Starts a new queue of [songs] at [first], as a click in a song list or a playlist does; moving within the
      * queue (next, previous, a click in the queue) is [onPlaySongCommand].
+     *
+     * @param firstIndex Where [first] is in [songs], for a playlist of MPD, which may hold a song twice; Kristine's don't
      */
     fun startQueue(
         songs: List<Song>,
         first: Song,
+        firstIndex: Int = songs.indexOf(first),
     ) {
         if (!remote) {
             // A new queue is a new choice: radio stops
@@ -803,7 +807,10 @@ object Player {
                         artwork = null
                     )
                 },
-                currentSongIndex = queue.indexOf(first)
+                // Songs left out of the queue don't count
+                currentSongIndex = songs.take(firstIndex.coerceAtLeast(0)).count {
+                    it.isPlayable()
+                }
             )
         )
     }

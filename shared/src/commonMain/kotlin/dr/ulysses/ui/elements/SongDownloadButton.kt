@@ -58,7 +58,8 @@ fun DownloadButton(
     onClick: () -> Unit,
 ) {
     // A connected server downloads into its own library
-    if (!canDownloadSongs && !isRemote) {
+    val canDownload by canDownloadSongs.collectAsState()
+    if (!canDownload && !isRemote) {
         return
     }
     val status by SongDownloader.status.collectAsState()

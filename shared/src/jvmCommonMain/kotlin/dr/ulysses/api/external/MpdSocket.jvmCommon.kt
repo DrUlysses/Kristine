@@ -4,88 +4,26 @@ import io.ktor.network.selector.*
 import io.ktor.network.sockets.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 
 // One for all connections: each holds a system handle that is never released, and reconnecting opens many
 private val selector = SelectorManager(Dispatchers.IO)
 
-internal actual class MpdSocket(
-    private val socket: Socket,
-) {
-    private val input = socket.openReadChannel()
-    private val output = socket.openWriteChannel(autoFlush = true)
-
-    suspend fun greet() {
-        val greeting = input.readLine()
-        if (greeting?.startsWith("OK MPD") != true) {
-            throw MpdException("Not an MPD server: $greeting")
-        }
-    }
-
-    // Off the caller's thread: a library is thousands of lines, each read resuming the reader, which on the UI
-    // thread waits for the next frame every time. Not cancellable once sent: an answer left half read would be
-    // taken for the next command's, e.g. when scrolling cancels the artwork of songs leaving the screen
-    actual suspend fun command(line: String): List<Pair<String, String>> =
-        withContext(NonCancellable + Dispatchers.IO) {
-            send(line).first
-        }
-
-    actual suspend fun idle(line: String): List<Pair<String, String>> =
-        withContext(Dispatchers.IO) {
-            send(line).first
-        }
-
-    actual suspend fun binary(line: String): Pair<List<Pair<String, String>>, ByteArray> =
-        withContext(NonCancellable + Dispatchers.IO) {
-            send(line)
-        }
-
-    actual fun close() = socket.close()
-
-    // The answer's key/value pairs, and the chunk of binary data of albumart and readpicture
-    private suspend fun send(line: String): Pair<List<Pair<String, String>>, ByteArray> {
-        output.writeStringUtf8("$line\n")
-        val pairs = mutableListOf<Pair<String, String>>()
-        var bytes = ByteArray(0)
-        while (true) {
-            val answer = nextLine()
-            when {
-                answer == "OK" -> return pairs to bytes
-                answer.startsWith("ACK") -> throw MpdException(answer)
-                answer.startsWith("binary: ") -> {
-                    bytes = input.readByteArray(answer.removePrefix("binary: ").toInt())
-                    // The data ends with a newline of its own
-                    input.readLine()
-                }
-
-                else -> pairs += pair(answer)
-            }
-        }
-    }
-
-    private suspend fun nextLine() = input.readLine() ?: throw MpdException("The server closed the connection")
-
-    private fun pair(line: String) = line.substringBefore(": ") to line.substringAfter(
-        delimiter = ": ",
-        missingDelimiterValue = ""
-    )
-}
-
-internal actual suspend fun openMpdSocket(
+internal actual suspend fun connectToMpd(
     address: String,
     port: Int,
-): MpdSocket {
+): MpdConnection {
     val socket = aSocket(selector).tcp().connect(
         hostname = address,
         port = port
     )
-    val mpdSocket = MpdSocket(socket)
-    try {
-        mpdSocket.greet()
-    } catch (e: Exception) {
-        mpdSocket.close()
-        throw e
-    }
-    return mpdSocket
+    val output = socket.openWriteChannel(
+        autoFlush = true
+    )
+    return MpdConnection(
+        input = socket.openReadChannel(),
+        send = {
+            output.writeFully(it)
+        },
+        close = socket::close
+    )
 }

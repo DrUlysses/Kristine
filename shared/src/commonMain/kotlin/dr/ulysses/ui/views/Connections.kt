@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Sync
+import dr.ulysses.entities.canSync
+import dr.ulysses.entities.openMusicFolder
 import dr.ulysses.network.*
 import dr.ulysses.ui.elements.MpdPasswordField
 import dr.ulysses.ui.elements.toClipEntry
@@ -149,6 +151,7 @@ private fun ConnectField() {
     var type by remember {
         mutableStateOf(ServerType.Kristine)
     }
+    val recentServers by NetworkManager.recentServers.collectAsState()
     val password = rememberTextFieldState()
     var isInvalid by remember {
         mutableStateOf(false)
@@ -249,6 +252,18 @@ private fun ConnectField() {
         ),
         modifier = Modifier.fillMaxWidth()
     )
+    if (type == ServerType.Mpd && !canPlayServerSongsHere) {
+        // A browser can't open MPD's plain connections
+        Text(
+            text = recentServers.firstOrNull {
+                it.type == ServerType.Kristine
+            }?.let {
+                "The browser reaches MPD through your Kristine server ${it.address}, on that server's network."
+            } ?: "The browser reaches MPD through a Kristine server. Connect to one first.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     if (type == ServerType.Mpd) {
         MpdPasswordField(
             password = password,
@@ -398,6 +413,11 @@ private fun CurrentServerCard(
     onSync: () -> Unit,
 ) {
     val sync by Sync.state.collectAsState()
+    val canSync by canSync.collectAsState()
+    val scope = rememberCoroutineScope()
+    var isOpening by remember {
+        mutableStateOf(false)
+    }
     // The web app can't store songs: choosing "This device" there would silence the server and play nothing
     val canPlayHere = type.canPlayHere && canPlayServerSongsHere
     Card(
@@ -501,7 +521,8 @@ private fun CurrentServerCard(
                     Text(
                         text = when {
                             !type.canManageLibrary -> "Only with a Kristine server"
-                            !canPlayServerSongsHere -> "The browser can't sync its songs with a server"
+                            isOpening -> "Reading the music folder"
+                            !canSync -> "Open your music folder to copy and sort songs between it and the server"
                             else -> {
                                 sync.step ?: "Copy and sort songs and playlists between this device and the server"
                             }
@@ -510,15 +531,30 @@ private fun CurrentServerCard(
                     )
                 }
                 FilledTonalButton(
-                    onClick = onSync,
-                    enabled = isConnected && type.canManageLibrary && canPlayServerSongsHere
+                    onClick = {
+                        if (canSync) {
+                            onSync()
+                        } else {
+                            isOpening = true
+                            scope.launch {
+                                try {
+                                    if (openMusicFolder()) {
+                                        Sync.compare()
+                                    }
+                                } finally {
+                                    isOpening = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = isConnected && type.canManageLibrary && !isOpening
                 ) {
                     // The comparison runs on connecting: how much a sync would do
                     Text(
-                        if (sync.isCompared && sync.todo > 0) {
-                            "$SYNC · ${sync.todo}"
-                        } else {
-                            SYNC
+                        when {
+                            !canSync -> "Open folder"
+                            sync.isCompared && sync.todo > 0 -> "$SYNC · ${sync.todo}"
+                            else -> SYNC
                         }
                     )
                 }

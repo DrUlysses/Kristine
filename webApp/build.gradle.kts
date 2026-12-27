@@ -34,3 +34,26 @@ kotlin {
         }
     }
 }
+
+// The Rust library of :fingerprint for sound.worker.mjs; `rustup target add wasm32-unknown-unknown` once
+val buildSoundLibrary by tasks.registering(Exec::class) {
+    val fingerprint = layout.projectDirectory.dir("../fingerprint")
+    val target = "wasm32-unknown-unknown"
+    inputs.files(
+        fingerprint.dir("src/commonMain/rust"),
+        fingerprint.file("Cargo.toml"),
+        fingerprint.file("Cargo.lock")
+    )
+    val library = fingerprint.file("target/$target/release/kristine_fingerprint.wasm")
+    outputs.file(library)
+    workingDir(fingerprint)
+    commandLine("cargo", "build", "--release", "--lib", "--target", target)
+}
+
+tasks.named<Copy>("wasmJsProcessResources") {
+    from(buildSoundLibrary) {
+        rename {
+            "sound.wasm"
+        }
+    }
+}

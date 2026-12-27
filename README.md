@@ -11,6 +11,10 @@ as a remote control for another Kristine or an MPD server.
 2. In **Settings**, set the **Music folder**, and optionally:
     - **AcoustID key**: a free key from [acoustid.org](https://acoustid.org), to identify songs by their sound.
 3. To use another device's library: **Connections**, then pick a nearby server or enter its address.
+   The web app reaches MPD and YouTube through the Kristine server it was last connected to.
+4. To play music from a Nextcloud in the web app, its administrator installs the app
+   [WebAppPassword](https://apps.nextcloud.com/apps/webapppassword) and adds `https://drulysses.github.io` to its
+   allowed origins. Then choose **Open from Nextcloud** and sign in with an app password.
 
 ### Server (Docker)
 

@@ -3,6 +3,7 @@ package dr.ulysses.network
 import dr.ulysses.Logger
 import dr.ulysses.SUPPORTED_EXTENSIONS
 import dr.ulysses.api.internal.LibraryRoutes
+import dr.ulysses.api.internal.helperApi
 import dr.ulysses.api.internal.libraryApi
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
@@ -214,6 +215,7 @@ actual class NetworkServer {
                     call.respond(HttpStatusCode.NoContent)
                 }
                 libraryApi()
+                helperApi()
                 webSocket(
                     path = "/player",
                     protocol = SOCKET_PROTOCOL

@@ -4,7 +4,6 @@ import dr.ulysses.Logger
 import dr.ulysses.api.internal.LibraryClient
 import dr.ulysses.api.internal.isRemote
 import dr.ulysses.entities.*
-import dr.ulysses.network.canPlayServerSongsHere
 import io.ktor.client.request.*
 import io.ktor.client.request.forms.*
 import io.ktor.client.statement.*
@@ -34,7 +33,7 @@ data class MetadataCandidate(
 
 /**
  * Audio fingerprint from Chromaprint, or null where the file can't be decoded (WMA needs ffmpeg, and
- * doesn't work on Android) and in the browser.
+ * doesn't work on Android).
  */
 @Serializable
 data class AudioFingerprint(
@@ -299,6 +298,34 @@ object MetadataSearch {
             )
         }?.artworkUrl ?: return null
         return downloadArtwork(url)
+    }
+
+    /**
+     * The addresses of covers that versions before 1.19.0 could take for [song] from another one: half the words in
+     * common were enough for them.
+     */
+    suspend fun coversOfOthers(song: Song): List<String> {
+        val title = clean(song.title)
+        val [others, own] = deezer("${song.artist} $title").filter {
+            similarity(
+                a = it.artist,
+                b = song.artist
+            ) >= MIN_TITLE_SIMILARITY &&
+                    similarity(
+                        a = it.title,
+                        b = title
+                    ) >= MIN_TITLE_SIMILARITY
+        }.partition {
+            AutoSort.isAnotherSong(
+                song = song,
+                match = it
+            )
+        }
+        return others.mapNotNull {
+            it.artworkUrl
+        }.distinct() - own.mapNotNull {
+            it.artworkUrl
+        }.toSet()
     }
 
     suspend fun downloadArtwork(
@@ -724,9 +751,6 @@ object MetadataSearch {
      * missing, AcoustID's error, or that AcoustID doesn't know the recording.
      */
     suspend fun whyNoSoundMatch(song: Song): String {
-        if (!canPlayServerSongsHere && !isRemote) {
-            return "A browser can't identify songs by their sound. The desktop app or a server can."
-        }
         if (acoustIdKey() == null) {
             return "To identify songs by their sound, set AcoustIdApiKey in Settings: a free application key " +
                     "from acoustid.org."

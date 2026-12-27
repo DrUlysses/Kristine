@@ -11,6 +11,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,6 +33,9 @@ internal class MpdClient(
 
     private var library: List<Song>? = null
     private var queue: List<Song> = emptyList()
+
+    // MPD's id of each song in [queue]: it stays when another client moves the song meanwhile
+    private var queueIds: List<String> = emptyList()
     private var playState = "stop"
     private var onPosition: (PositionUpdate) -> Unit = {}
 
@@ -74,7 +78,7 @@ internal class MpdClient(
             }
             commands = commandSocket
             library = null
-            queue = songs(command("playlistinfo"))
+            readQueue()
             onConnected()
             onWindow(window())
             coroutineScope {
@@ -94,7 +98,7 @@ internal class MpdClient(
                         library = null
                     }
                     if ("playlist" in changed) {
-                        queue = songs(command("playlistinfo"))
+                        readQueue()
                     }
                     onWindow(window())
                 }
@@ -136,13 +140,14 @@ internal class MpdClient(
             )
 
             is PlaySongCommand -> {
-                val position = command.index?.takeIf {
-                    queue.getOrNull(it)?.path == command.song.path
-                } ?: queue.indexOfFirst {
-                    it.path == command.song.path
+                // The queue may have changed since the tap: then the copy closest to the tapped place
+                val position = queue.indices.filter {
+                    queue[it].path == command.song.path
+                }.minByOrNull {
+                    abs(it - (command.index ?: 0))
                 }
-                if (position >= 0) {
-                    command("play $position")
+                if (position != null) {
+                    command("playid ${queueIds[position]}")
                 } else {
                     commandList(
                         listOf(
@@ -313,6 +318,17 @@ internal class MpdClient(
             data += bytes
         } while (data.size < size)
         return data
+    }
+
+    private suspend fun readQueue() {
+        val pairs = command("playlistinfo")
+        val songs = songs(pairs)
+        queueIds = pairs.filter {
+            it.first == "Id"
+        }.map {
+            it.second
+        }
+        queue = songs
     }
 
     private suspend fun window(): QueueWindowUpdate {

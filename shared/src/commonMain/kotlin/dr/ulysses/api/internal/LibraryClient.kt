@@ -58,16 +58,19 @@ internal object LibraryClient {
         fallback = emptyList()
     )
 
+    /**
+     * Null when the server didn't save it, e.g. because it couldn't be reached.
+     */
     suspend fun saveSong(
         song: Song,
         sort: Boolean,
-    ): Song = call(
+    ): Song? = call(
         route = LibraryRoutes.SONG_SAVE,
         body = SaveRequest(
             song = song,
             sort = sort
         ),
-        fallback = song
+        fallback = null
     )
 
     suspend fun fingerprint(path: String): AudioFingerprint? = call(

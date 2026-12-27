@@ -198,6 +198,9 @@ object Sync {
     // The files being downloaded: two songs may aim at one, and written together both would pass its check
     private val claimedFiles = HashSet<String>()
     private var job: Job? = null
+
+    // Why the last song that failed did, for the summary
+    private var copyFailure: String? = null
     private const val PARALLEL_COPIES = 3
 
     fun setDirection(direction: Direction) = state.update {
@@ -225,6 +228,10 @@ object Sync {
     fun compare() {
         if (!begin("Reading both libraries")) {
             return
+        }
+        // E.g. Firefox only reads the music folder
+        if (!canChangeFiles.value) {
+            setDirection(Direction.ToServer)
         }
         job = scope.launch {
             compareNow()
@@ -339,9 +346,11 @@ object Sync {
         }
         job = scope.launch {
             val result = runCatching {
-                allowChanges(sortHere.map {
-                    it.own.path
-                })
+                if (direction.pulls) {
+                    allowChanges(sortHere.map {
+                        it.own.path
+                    })
+                }
                 val sortedHere = each(
                     step = "Sorting here",
                     items = sortHere,
@@ -354,6 +363,7 @@ object Sync {
                     sortThere(it)
                     true
                 }
+                copyFailure = null
                 val root = musicFolder()
                 // A few at a time: one request at a time leaves the network idle between small files. Not more, as
                 // each song is held in memory until written
@@ -676,6 +686,7 @@ object Sync {
                 if (it is UnsupportedOperationException) {
                     throw it
                 }
+                copyFailure = it.message
                 Logger.e(it) {
                     "$step failed for $item"
                 }
@@ -708,7 +719,8 @@ object Sync {
         }
         val failed = downloaded.second - downloaded.first + uploaded.second - uploaded.first
         if (failed > 0) {
-            add("${songs(failed)} couldn't be copied: a file of that name is there already")
+            val reason = copyFailure?.removeSuffix(".") ?: "a file of that name is there already"
+            add("${songs(failed)} couldn't be copied: $reason")
         }
         if (skipped > 0) {
             add("${songs(skipped)} of the playlists aren't on the receiving side and were left out")
@@ -820,7 +832,7 @@ object Sync {
      */
     private suspend fun sortHere(match: Match): Boolean {
         val server = LibraryClient.songByPath(match.server.path) ?: match.server
-        MainViewModel.saveSong(
+        return MainViewModel.saveSong(
             song = match.own.copy(
                 title = server.title,
                 artist = server.artist,
@@ -828,9 +840,9 @@ object Sync {
                 // Null keeps this device's own cover
                 artwork = server.artwork
             ),
-            onThisDevice = true
-        )
-        return true
+            onThisDevice = true,
+            wasAsked = true
+        ) != null
     }
 
     /**
@@ -904,10 +916,10 @@ object Sync {
      * This device's [song] in the server's library with its tags; a sorted one is filed there like a manual save.
      */
     private suspend fun uploadThere(song: Song): Boolean {
-        val content = readSongFile(song.path) ?: return false
+        val body = songFileBody(song.path) ?: return false
         val path = NetworkManager.uploadSong(
             song = song,
-            content = content
+            body = body
         ) ?: return false
         if (song.state == Song.State.Sorted) {
             sortThere(

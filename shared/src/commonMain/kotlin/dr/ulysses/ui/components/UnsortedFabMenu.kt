@@ -3,10 +3,7 @@ package dr.ulysses.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,15 +14,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dr.ulysses.entities.Maintenance
 import dr.ulysses.entities.SongRepository
+import dr.ulysses.entities.repairCovers
+import dr.ulysses.ui.elements.songs
 import kotlinx.coroutines.flow.Flow
 
 private data class UnsortedFabMenuState(
     val expanded: Boolean = false,
     val showRemoveDialog: Boolean = false,
     val showUpdateDurationDialog: Boolean = false,
+    val showRepairCoversDialog: Boolean = false,
     val showResultDialog: Boolean = false,
     val showProgressDialog: Boolean = false,
     val changedCount: Int = 0,
+    val failedCount: Int = 0,
     val processedCount: Int = 0,
     val totalCount: Int = 0,
     val progress: Float = 0f,
@@ -35,7 +36,8 @@ private data class UnsortedFabMenuState(
 private enum class OperationType {
     NONE,
     REMOVE_NON_EXISTING,
-    UPDATE_DURATIONS
+    UPDATE_DURATIONS,
+    REPAIR_COVERS
 }
 
 /**
@@ -71,6 +73,7 @@ fun UnsortedFabMenu() {
         state = state.copy(
             showRemoveDialog = false,
             showUpdateDurationDialog = false,
+            showRepairCoversDialog = false,
             showProgressDialog = true,
             operationType = operation
         )
@@ -79,6 +82,7 @@ fun UnsortedFabMenu() {
             name = when (operation) {
                 OperationType.REMOVE_NON_EXISTING -> "Removing missing songs"
                 OperationType.UPDATE_DURATIONS -> "Updating durations"
+                OperationType.REPAIR_COVERS -> "Repairing covers"
                 OperationType.NONE -> "Processing"
             },
             progress = progress
@@ -87,6 +91,7 @@ fun UnsortedFabMenu() {
                 processedCount = p.processed,
                 totalCount = p.total,
                 changedCount = p.changed,
+                failedCount = p.failed,
                 progress = if (p.total > 0) {
                     p.processed.toFloat() / p.total
                 } else {
@@ -176,6 +181,48 @@ fun UnsortedFabMenu() {
         )
     }
 
+    if (state.showRepairCoversDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                state = state.copy(
+                    showRepairCoversDialog = false
+                )
+            },
+            title = {
+                Text("Repair wrong covers?")
+            },
+            text = {
+                Text(
+                    "Before version 1.19.0, a song without a cover could get the one of another song. This looks up " +
+                            "every song online and replaces such covers, also in the files. Other covers stay."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        run(
+                            operation = OperationType.REPAIR_COVERS,
+                            progress = repairCovers()
+                        )
+                    }
+                ) {
+                    Text("Yes")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        state = state.copy(
+                            showRepairCoversDialog = false
+                        )
+                    }
+                ) {
+                    Text("No")
+                }
+            }
+        )
+    }
+
     if (state.showProgressDialog) {
         AlertDialog(
             onDismissRequest = { /* Not dismissable while the operation runs */ },
@@ -183,6 +230,7 @@ fun UnsortedFabMenu() {
                 when (state.operationType) {
                     OperationType.REMOVE_NON_EXISTING -> Text("Removing non-existing songs")
                     OperationType.UPDATE_DURATIONS -> Text("Updating song durations")
+                    OperationType.REPAIR_COVERS -> Text("Checking covers")
                     else -> Text("Processing...")
                 }
             },
@@ -225,6 +273,9 @@ fun UnsortedFabMenu() {
                                     top = 8.dp
                                 )
                             )
+
+                        // What it found is repaired at the end, so there's no count yet
+                        OperationType.REPAIR_COVERS -> {}
 
                         else ->
                             Text(
@@ -273,6 +324,16 @@ fun UnsortedFabMenu() {
                                     ""
                                 }
                             }. The player slider should now work correctly."
+                        )
+
+                    OperationType.REPAIR_COVERS ->
+                        Text(
+                            "Repaired the covers of ${songs(state.changedCount)}." +
+                                    if (state.failedCount > 0) {
+                                        " ${songs(state.failedCount)} couldn't be checked or changed; try again later."
+                                    } else {
+                                        ""
+                                    }
                         )
 
                     else ->
@@ -335,6 +396,24 @@ fun UnsortedFabMenu() {
                 Icon(
                     imageVector = Icons.Filled.Update,
                     contentDescription = "Update song durations"
+                )
+            }
+
+            SmallFloatingActionButton(
+                onClick = {
+                    state = state.copy(
+                        expanded = false,
+                        showRepairCoversDialog = true
+                    )
+                },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.padding(
+                    bottom = 8.dp
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ImageSearch,
+                    contentDescription = "Repair wrong covers"
                 )
             }
         }

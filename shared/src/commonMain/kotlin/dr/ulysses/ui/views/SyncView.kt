@@ -69,6 +69,7 @@ fun SyncView() {
         }
     }
     val direction = state.direction
+    val canChangeFiles by canChangeFiles.collectAsState()
     val changes = remember(state.different) {
         changes(state.different)
     }
@@ -121,7 +122,7 @@ fun SyncView() {
                         Sync.Direction.entries.forEachIndexed { index, entry ->
                             SegmentedButton(
                                 selected = direction == entry,
-                                enabled = isIdle,
+                                enabled = isIdle && (canChangeFiles || !entry.pulls),
                                 onClick = {
                                     Sync.setDirection(entry)
                                 },
@@ -133,6 +134,14 @@ fun SyncView() {
                                 Text(entry.label)
                             }
                         }
+                    }
+                    if (!canChangeFiles) {
+                        Text(
+                            text = "This browser can only read the music folder, so songs only go to the server. " +
+                                    "Chrome and Edge can sync both ways.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     SwitchRow(
                         text = "Copy missing songs",

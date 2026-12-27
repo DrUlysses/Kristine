@@ -7,6 +7,7 @@ import dr.ulysses.api.internal.TaskCommand
 import dr.ulysses.entities.*
 import dr.ulysses.player.Player
 import dr.ulysses.player.pauseCurrentSongOnDevice
+import io.ktor.client.request.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -200,11 +201,18 @@ object NetworkManager {
             recentServers.value.firstOrNull().takeIf {
                 !canPlayServerSongsHere && SettingsRepository.get(SettingKey.OwnLibrary)?.value != "true"
             }?.let {
-                dial(
-                    address = it.address,
-                    port = it.port,
-                    keepTrying = true
-                )
+                when (it.type) {
+                    ServerType.Kristine -> dial(
+                        address = it.address,
+                        port = it.port,
+                        keepTrying = true
+                    )
+
+                    ServerType.Mpd -> connectToMpd(
+                        address = it.address,
+                        port = it.port
+                    )
+                }
             }
         }
     }
@@ -332,7 +340,7 @@ object NetworkManager {
                     }
                     keepOwnLibrary(false)
                     // In the background, so Connections can show what a sync would do
-                    if (canPlayServerSongsHere) {
+                    if (canSync.value) {
                         Sync.compare()
                     }
                     rememberServer(
@@ -479,6 +487,7 @@ object NetworkManager {
                             wasConnected = true
                             connectionError.value = null
                             isConnected.value = true
+                            keepOwnLibrary(false)
                             Player.setRemote(true)
                         },
                         onWindow = Player::onRemoteWindow,
@@ -764,15 +773,15 @@ object NetworkManager {
     )
 
     /**
-     * Streams [content] as [song]'s file to the connected server's library; its path there, or null when the name is
-     * taken.
+     * Streams [body], from [songFileBody], as [song]'s file to the connected server's library; its path there, or null
+     * when the name is taken.
      */
     suspend fun uploadSong(
         song: Song,
-        content: SongContent,
+        body: HttpRequestBuilder.() -> Unit,
     ): String? = client.uploadSong(
         song = song,
-        content = content
+        body = body
     )
 
     private suspend fun localCopy(song: Song): Song? =

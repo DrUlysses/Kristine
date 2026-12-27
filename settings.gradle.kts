@@ -42,5 +42,6 @@ include(
     ":fingerprint",
     ":androidApp",
     ":desktopApp",
+    ":serverApp",
     ":webApp"
 )

@@ -28,10 +28,7 @@ import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.player.Player
 import dr.ulysses.ui.components.*
-import dr.ulysses.ui.elements.LoadingIndicator
-import dr.ulysses.ui.elements.MpdPasswordDialog
-import dr.ulysses.ui.elements.SettingsDropdownEntry
-import dr.ulysses.ui.elements.canManageLibrary
+import dr.ulysses.ui.elements.*
 import dr.ulysses.ui.game.SpaceGameDialog
 import dr.ulysses.ui.permissions.PermissionsAlert
 import kotlinx.coroutines.currentCoroutineContext
@@ -294,6 +291,11 @@ fun Main() {
                 }
             }
         )
+    }
+
+    val notSaved by MainViewModel.notSaved.collectAsState()
+    if (notSaved.isNotEmpty()) {
+        NotSavedDialog(notSaved)
     }
 
     if (gameOpen) {
@@ -652,10 +654,11 @@ fun Main() {
                                         }
                                         SongsList(
                                             songs = songs,
-                                            onClick = { song ->
+                                            onClickAt = { index ->
                                                 Player.startQueue(
                                                     songs = songs,
-                                                    first = song
+                                                    first = songs[index],
+                                                    firstIndex = index
                                                 )
                                             }
                                         )
