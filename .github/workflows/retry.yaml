@@ -1,0 +1,57 @@
+name: Retry jobs without a Mac
+
+# GitHub often has no free Mac and cancels the job after 15 minutes, before its first step. This starts such jobs of a
+# release's build again, one after another, for some hours
+on:
+  workflow_run:
+    workflows: [ Build Kristine ]
+    types: [ completed ]
+    branches: [ main ]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    name: Retry
+    # The loop below follows the later attempts itself
+    if: github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start jobs again that got no Mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: repos/${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
+        run: |
+          for attempt in {1..8}; do
+            starved=
+            canceled=$(gh api "$REPO/actions/runs/$RUN/jobs" --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
+            for job in $canceled; do
+              if gh api "$REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+                starved=$job
+                break
+              fi
+            done
+            if [ -z "$starved" ]; then
+              echo "No job is without a Mac"
+              exit 0
+            fi
+            sleep 10m
+            # Starting an old build again would cancel a newer one, see "concurrency" in build.yaml
+            newest=$(gh api "$REPO/actions/workflows/$WORKFLOW/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
+            if [ "$newest" != "$RUN" ]; then
+              echo "There is a newer build"
+              exit 0
+            fi
+            echo "Retry $attempt of job $starved"
+            gh api -X POST "$REPO/actions/jobs/$starved/rerun"
+            sleep 1m
+            until [ "$(gh api "$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do
+              sleep 1m
+            done
+          done
+          echo "::error::GitHub had no free Mac"
+          exit 1

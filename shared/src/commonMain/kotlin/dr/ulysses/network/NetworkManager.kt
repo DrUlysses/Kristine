@@ -18,7 +18,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-private val DRIFT_CHECK_INTERVAL = 2.seconds
+private val DRIFT_CHECK_INTERVAL = 1.seconds
 
 private val BUSY_RETRY_INTERVAL = 2.seconds
 
@@ -753,7 +753,7 @@ object NetworkManager {
             val positionMs = update.positionMs + (nowMs() - readAtMs)
             Player.onRemotePosition(positionMs)
             if (playOn.value == PlayOn.Amplify) {
-                Player.correctDrift(positionMs + amplifyDelayMs)
+                Player.correctDrift(amplifyDelayMs)
             }
         }
     }

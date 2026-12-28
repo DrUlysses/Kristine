@@ -375,13 +375,13 @@ jobs:
           - takeScreenshot:
               path: 3-player
               optional: true
-          # The first song ends, then those after it, until the last one plays
+          # The first song ends, then those after it, until the last one plays. Maestro counts the timeouts from the last tap
           - extendedWaitUntil:
               notVisible: ".*Artist mp3.*"
               timeout: 60000
           - extendedWaitUntil:
               notVisible: ".*Up next.*"
-              timeout: 120000
+              timeout: 180000
           - assertVisible: ".*Artist m4a.*"
           - takeScreenshot:
               path: 4-last-song
@@ -389,7 +389,7 @@ jobs:
           # It ends too, and the queue begins again
           - extendedWaitUntil:
               visible: ".*Artist mp3.*"
-              timeout: 60000
+              timeout: 180000
           EOF
           "$RUNNER_TEMP/maestro/bin/maestro" --device "$DEVICE" test --test-output-dir "$PWD" flow.yaml
 
@@ -404,7 +404,9 @@ jobs:
         if: failure()
         run: |
           cause=$(
-            grep -h "CommandFailed" simulator/*/flow/logs/maestro.log | sed "s/.*CommandFailed: //"
+            grep -hoE "(Launch|Tap|Assert|Take) .* (COMPLETED|FAILED)$" simulator/*/flow/logs/maestro.log
+            echo "On the screen:"
+            jq -r '[.. | objects | .accessibilityText? // empty | select(. != "")] | unique | join(", ")' simulator/*/flow/screen-hierarchy/*.json
             for crash in simulator/*/flow/logs/crash-report.txt; do
               tail -n +2 "$crash" | jq -r '"Crashed in: " + ([(.lastExceptionBacktrace // .threads[.faultingThread].frames)[].symbol
                 | select(. != null)][:12] | join(" < "))'
