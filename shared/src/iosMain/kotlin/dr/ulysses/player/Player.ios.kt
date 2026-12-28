@@ -7,7 +7,6 @@ import dr.ulysses.entities.Song
 import dr.ulysses.entities.audioFile
 import dr.ulysses.entities.moved
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.cValue
 import kotlinx.coroutines.*
 import platform.AVFAudio.*
 import platform.AVFoundation.*
@@ -245,9 +244,16 @@ internal object DevicePlayer {
                 value = positionMs,
                 timescale = 1000
             ),
-            // Else it goes to the next place that is easy to reach, seconds away
-            toleranceBefore = cValue(),
-            toleranceAfter = cValue()
+            // Else it goes to the next place that is easy to reach, seconds away. An empty CMTime isn't zero but invalid,
+            // which ends the app
+            toleranceBefore = CMTimeMake(
+                value = 0,
+                timescale = 1
+            ),
+            toleranceAfter = CMTimeMake(
+                value = 0,
+                timescale = 1
+            )
         )
     }
 

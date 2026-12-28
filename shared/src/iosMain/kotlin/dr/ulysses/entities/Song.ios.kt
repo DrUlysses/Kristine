@@ -36,13 +36,25 @@ actual suspend fun refreshSongs(): List<Song> = withContext(Dispatchers.IO) {
     songs
 }
 
+private fun isFlac(path: String) = path.endsWith(
+    suffix = ".flac",
+    ignoreCase = true
+)
+
 private fun scannedSong(path: String): Song {
     val file = audioFile(path)
+    val flacTexts = if (isFlac(path)) {
+        flacTexts(localFilePath(path))
+    } else {
+        emptyMap()
+    }
     return Song(
         path = path,
-        title = file.text(AVMetadataCommonKeyTitle) ?: path.substringAfterLast('/').substringBeforeLast('.'),
-        artist = file.text(AVMetadataCommonKeyArtist) ?: "Unknown artist",
-        album = file.text(AVMetadataCommonKeyAlbumName) ?: "Unknown album",
+        title = file.text(AVMetadataCommonKeyTitle)
+            ?: flacTexts["TITLE"]
+            ?: path.substringAfterLast('/').substringBeforeLast('.'),
+        artist = file.text(AVMetadataCommonKeyArtist) ?: flacTexts["ARTIST"] ?: "Unknown artist",
+        album = file.text(AVMetadataCommonKeyAlbumName) ?: flacTexts["ALBUM"] ?: "Unknown album",
         duration = file.seconds()
     )
 }
@@ -69,7 +81,11 @@ actual suspend fun getDurationFromMetadata(path: String): Int? = withContext(Dis
 actual suspend fun artworkFromFile(path: String): ByteArray? = coverInFile(path)
 
 actual suspend fun coverInFile(path: String): ByteArray? = withContext(Dispatchers.IO) {
-    audioFile(path).item(AVMetadataCommonKeyArtwork)?.dataValue?.toBytes()
+    if (isFlac(path)) {
+        flacCover(localFilePath(path))
+    } else {
+        audioFile(path).item(AVMetadataCommonKeyArtwork)?.dataValue?.toBytes()
+    }
 }
 
 actual fun isSamePicture(

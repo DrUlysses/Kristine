@@ -329,12 +329,12 @@ jobs:
           xcrun simctl install "$DEVICE" build/ios/Debug-iphonesimulator/Kristine.app
           SONGS="$(xcrun simctl get_app_container "$DEVICE" dr.ulysses.kristine data)/Documents"
           mkdir -p "$SONGS"
-          # The titles differ from the files' names, which show when the tags can't be read
+          # The artists show whose tags can be read; without them the title is the file's name
           number=0
           for format in mp3 flac wav opus m4a; do
             number=$((number + 1))
             ffmpeg -nostdin -loglevel error -f lavfi -i anullsrc=r=48000 -t 15 -metadata title="Song $number" \
-              -metadata artist="Artist $format" -metadata album="Album" "$SONGS/file $format.$format"
+              -metadata artist="Artist $format" -metadata album="Album" "$SONGS/Song $number.$format"
           done
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           echo "SONGS=$SONGS" >> "$GITHUB_ENV"
@@ -360,11 +360,12 @@ jobs:
           - extendedWaitUntil:
               visible: ".*Artist mp3.*"
               timeout: 60000
+          - assertVisible: ".*Artist flac.*"
           - assertVisible: ".*Artist m4a.*"
           - takeScreenshot:
               path: 2-library
               optional: true
-          - tapOn: ".*Artist mp3.*"
+          - tapOn: ".*Song 1.*"
           # The small player
           - tapOn:
               point: "35%,92%"
@@ -395,8 +396,23 @@ jobs:
       # A song iOS can't play is skipped, which looks like one that ended
       - name: Look for songs that didn't play
         run: |
-          grep "Couldn't play" "$SONGS/kristine.log" || exit 0
-          ! grep -qE "Couldn't play .*\.(mp3|m4a)" "$SONGS/kristine.log"
+          grep -o "Couldn't play .*" "$SONGS/kristine.log" | sed "s/^/::warning::/" || true
+          ! grep -qE "Couldn't play .*\.(mp3|flac|m4a)" "$SONGS/kristine.log"
+
+      # Unlike the log and the files, everyone can read this without signing in
+      - name: Show what failed
+        if: failure()
+        run: |
+          cause=$(
+            grep -h "CommandFailed" simulator/*/flow/logs/maestro.log | sed "s/.*CommandFailed: //"
+            for crash in simulator/*/flow/logs/crash-report.txt; do
+              tail -n +2 "$crash" | jq -r '"Crashed in: " + ([(.lastExceptionBacktrace // .threads[.faultingThread].frames)[].symbol
+                | select(. != null)][:12] | join(" < "))'
+            done
+            tail -n 20 "$SONGS/kristine.log"
+          ) || true
+          cause=${cause//%/%25}
+          echo "::error title=iOS simulator::${cause//$'\n'/%0A}"
 
       - name: Collect the logs
         if: always()

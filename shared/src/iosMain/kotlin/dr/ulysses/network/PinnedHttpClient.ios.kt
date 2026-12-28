@@ -26,16 +26,16 @@ internal actual fun pinnedHttpClient(
         handleChallenge { _, _, challenge, completionHandler ->
             val trust = challenge.protectionSpace.serverTrust
             if (trust == null) {
-                completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                completionHandler(NSURLSessionAuthChallengePerformDefaultHandling.convert(), null)
                 return@handleChallenge
             }
             val fingerprint = fingerprintOf(trust)
             fingerprint?.let(onCertificate)
             if (fingerprint == null || pinnedFingerprint != null && fingerprint != pinnedFingerprint) {
-                completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
+                completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge.convert(), null)
             } else {
                 completionHandler(
-                    NSURLSessionAuthChallengeUseCredential,
+                    NSURLSessionAuthChallengeUseCredential.convert(),
                     NSURLCredential.credentialForTrust(trust)
                 )
             }

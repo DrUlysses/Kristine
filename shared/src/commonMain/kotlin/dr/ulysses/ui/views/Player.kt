@@ -75,7 +75,10 @@ fun Player(onOpen: () -> Unit) {
                 onClick = onOpen
             )
     ) {
-        Column {
+        // The Surface reaches under the system's bar, the buttons don't
+        Column(
+            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+        ) {
             LinearProgressIndicator(
                 progress = {
                     progressOf(
