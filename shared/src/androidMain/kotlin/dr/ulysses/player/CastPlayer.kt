@@ -732,15 +732,10 @@ internal class CastPlayer(
         volumeOperationType: Int,
     ): ListenableFuture<*> {
         this.volume = volume
-        volumeRequest = request(
-            namespace = CAST_RECEIVER_NAMESPACE,
-            type = "SET_VOLUME"
-        ) {
-            putJsonObject("volume") {
-                put("level", volume)
-            }
-        }
-        return done()
+        return sendVolume(
+            key = "level",
+            value = JsonPrimitive(volume)
+        )
     }
 
     override fun handleSetDeviceVolume(
@@ -766,12 +761,22 @@ internal class CastPlayer(
         flags: Int,
     ): ListenableFuture<*> {
         isMuted = muted
+        return sendVolume(
+            key = "muted",
+            value = JsonPrimitive(muted)
+        )
+    }
+
+    private fun sendVolume(
+        key: String,
+        value: JsonPrimitive,
+    ): ListenableFuture<*> {
         volumeRequest = request(
             namespace = CAST_RECEIVER_NAMESPACE,
             type = "SET_VOLUME"
         ) {
             putJsonObject("volume") {
-                put("muted", muted)
+                put(key, value)
             }
         }
         return done()

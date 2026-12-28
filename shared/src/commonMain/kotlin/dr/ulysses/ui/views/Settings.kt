@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dr.ulysses.Platform
 import dr.ulysses.api.external.AiServer
 import dr.ulysses.api.external.LanguageModel
 import dr.ulysses.api.external.findAiServers
@@ -17,6 +18,7 @@ import dr.ulysses.entities.*
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.network.canPlayServerSongsHere
+import dr.ulysses.platform
 import dr.ulysses.ui.components.WebDavRow
 import dr.ulysses.ui.elements.LicensesDialog
 import dr.ulysses.ui.elements.RadioRow
@@ -121,10 +123,10 @@ fun Settings(
             )
         }
         items(
-            if (canPlayServerSongsHere) {
-                DEVICE_KEYS
-            } else {
-                WEB_KEYS
+            when (platform) {
+                Platform.Ios -> DEVICE_KEYS - FOLDER_KEYS // the app has only its own folder
+                Platform.Web -> WEB_KEYS
+                Platform.Android, Platform.Desktop -> DEVICE_KEYS
             }
         ) { key ->
             SettingRow(
@@ -151,7 +153,7 @@ fun Settings(
             }
         }
         // Only Android freezes an app that isn't open
-        if (!isDesktopOrWasm()) {
+        if (platform == Platform.Android) {
             item {
                 // shortcut: Android asks for the notification permission itself; ask here once targetSdk is 33 or higher
                 SwitchRow(
@@ -171,7 +173,7 @@ fun Settings(
             }
         }
         // shortcut: only for the phone; the desktop app could use it too, show it there once it is tested
-        if (!isDesktopOrWasm()) {
+        if (platform == Platform.Android) {
             item {
                 TextModelRow()
             }
@@ -472,7 +474,6 @@ private val WEB_KEYS = buildList {
     addAll(DEVICE_KEYS)
     remove(SettingKey.PlaylistPath)
     remove(SettingKey.AmplifyDelayMs)
-
 }
 
 // How this device's speaker lags is this device's own

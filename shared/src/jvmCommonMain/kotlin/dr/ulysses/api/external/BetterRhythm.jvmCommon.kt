@@ -96,10 +96,11 @@ private suspend fun calculate(path: String): Rhythm? {
     isTooSlow = time >= LIMIT
     // The way to measure a phone: adb logcat | grep "Better beats"
     Logger.i {
-        "Better beats: ${rhythm?.beats?.size ?: "failed, no"} beats, ${
-            rhythm?.beats?.lastOrNull()?.div(1000) ?: 0
-        } s " +
-                "of song in $time, memory $before to $most MB, $free MB were free"
+        val beats = rhythm?.beats
+        "Better beats: ${beats?.size ?: "failed, no"} beats, ${
+            beats?.lastOrNull()?.div(1000) ?: 0
+        } s of song in $time, " +
+                "memory $before to $most MB, $free MB were free"
     }
     return rhythm?.let(::rhythmFrom)
 }

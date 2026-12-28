@@ -38,12 +38,26 @@ kotlin {
     wasmJs {
         browser()
     }
+
+    // The app around it is the Xcode project in iosApp. Not a static framework: Xcode would have to link SQLite itself
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            binaryOption("bundleId", "dr.ulysses.kristine.shared")
+        }
+    }
     applyDefaultHierarchyTemplate {
         common {
-            // Android and desktop share the JVM-only code: Ktor server, UDP discovery, jaudiotagger
-            group("jvmCommon") {
-                withCompilations {
-                    it.platformType == KotlinPlatformType.jvm || it.platformType == KotlinPlatformType.androidJvm
+            // The apps share what a browser can't do: files and sockets
+            group("apps") {
+                // Android and desktop share the JVM-only code: Ktor server, UDP discovery, jaudiotagger
+                group("jvmCommon") {
+                    withCompilations {
+                        it.platformType == KotlinPlatformType.jvm || it.platformType == KotlinPlatformType.androidJvm
+                    }
+                }
+                group("ios") {
+                    withIos()
                 }
             }
             withWasmJs()
@@ -87,10 +101,12 @@ kotlin {
             implementation(libs.sqldelight.coroutines.extension)
             implementation(libs.androidx.material3.adaptive)
         }
+        getByName("appsMain").dependencies {
+            implementation(libs.kotlinx.io.core)
+        }
         getByName("jvmCommonMain").dependencies {
             implementation(projects.fingerprint)
             implementation(libs.jthink.jaudiotagger)
-            implementation(libs.kotlinx.io.core)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.ktor.network.tls.certificates)
             // The audio tagger; the same ai.onnxruntime API as onnxruntime-android, whose classes Android uses at runtime
@@ -118,6 +134,10 @@ kotlin {
             implementation(libs.caprica.vlcj)
             implementation(libs.sqldelight.driver)
             implementation(libs.onnxruntime)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+            implementation(libs.sqldelight.native.driver)
         }
         wasmJsMain {
             languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")

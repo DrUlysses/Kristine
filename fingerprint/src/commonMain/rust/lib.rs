@@ -18,15 +18,15 @@ use base64::prelude::{Engine, BASE64_URL_SAFE_NO_PAD};
 use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::{Fft, FixedSync, Resampler};
 use rusty_chromaprint::{Configuration, FingerprintCompressor, Fingerprinter};
-use symphonia::core::audio::{SampleBuffer, SignalSpec};
-use symphonia::core::codecs::{CodecRegistry, Decoder, DecoderOptions, CODEC_TYPE_NULL};
-use symphonia::core::conv::ConvertibleSample;
+use symphonia::core::audio::conv::ConvertibleSample;
+use symphonia::core::audio::AudioSpec;
+use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
+use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::errors::Error;
-use symphonia::core::formats::{FormatOptions, FormatReader};
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
 use symphonia::core::io::{MediaSource, MediaSourceStream, ReadOnlySource};
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
-use symphonia::core::sample::Sample;
 #[cfg(not(target_arch = "wasm32"))]
 use symphonia_adapter_libopus::OpusDecoder;
 use std::fs::File;
@@ -51,7 +51,7 @@ fn codecs() -> &'static CodecRegistry {
         let mut codecs = CodecRegistry::new();
         symphonia::default::register_enabled_codecs(&mut codecs);
         #[cfg(not(target_arch = "wasm32"))]
-        codecs.register_all::<OpusDecoder>();
+        codecs.register_audio_decoder::<OpusDecoder>();
         codecs
     })
 }
@@ -91,7 +91,7 @@ impl Drop for Ffmpeg {
 /// The first audio track of a file, decoded packet by packet.
 struct Decoding {
     format: Box<dyn FormatReader>,
-    decoder: Box<dyn Decoder>,
+    decoder: Box<dyn AudioDecoder>,
     track_id: u32,
     /// The track's length in frames, when the container states it
     known_frames: Option<u64>,
@@ -117,27 +117,23 @@ impl Decoding {
         };
         let stream = MediaSourceStream::new(source, Default::default());
         let format = symphonia::default::get_probe()
-            .format(&hint, stream, &FormatOptions { enable_gapless: gapless, ..Default::default() }, &MetadataOptions::default())?
-            .format;
-        let track = format
-            .tracks()
-            .iter()
-            .find(|it| it.codec_params.codec != CODEC_TYPE_NULL)
-            .ok_or(Error::Unsupported("no audio track"))?;
+            .probe(&hint, stream, FormatOptions::default(), MetadataOptions::default())?;
+        let track = format.first_track_known_codec(TrackType::Audio).ok_or(Error::Unsupported("no audio track"))?;
+        let codec = track.codec_params.as_ref().and_then(|it| it.audio()).ok_or(Error::Unsupported("no audio track"))?;
         let track_id = track.id;
         // ffmpeg can't know the length when it starts to write
-        let known_frames = track.codec_params.n_frames.filter(|_| ffmpeg.is_none());
-        let decoder = codecs().make(&track.codec_params, &DecoderOptions::default())?;
+        let known_frames = track.num_frames.filter(|_| ffmpeg.is_none());
+        let decoder = codecs().make_audio_decoder(codec, &AudioDecoderOptions::default().gapless(gapless))?;
         Ok(Decoding { format, decoder, track_id, known_frames, _ffmpeg: ffmpeg })
     }
 
     /// Decodes the next packet into `buffer` (interleaved) and gives its frame count and format; None at the end of
     /// the file or when it can't be read further. Rate and channels come from the decoded audio: an MP4 track's
     /// header may not name its channels. A damaged packet is skipped, like fpcalc does.
-    fn next<S: Sample + ConvertibleSample>(&mut self, buffer: &mut Option<SampleBuffer<S>>) -> Option<(usize, SignalSpec)> {
+    fn next<S: ConvertibleSample>(&mut self, buffer: &mut Vec<S>) -> Option<(usize, AudioSpec)> {
         loop {
-            let packet = self.format.next_packet().ok()?;
-            if packet.track_id() != self.track_id {
+            let packet = self.format.next_packet().ok()??;
+            if packet.track_id != self.track_id {
                 continue;
             }
             let decoded = match self.decoder.decode(&packet) {
@@ -145,16 +141,8 @@ impl Decoding {
                 Err(Error::DecodeError(_)) => continue,
                 Err(_) => return None,
             };
-            let spec = *decoded.spec();
-            let frames = decoded.frames();
-            // Opus packets can get longer within a file
-            if buffer.as_ref().is_some_and(|it| it.capacity() < frames * spec.channels.count()) {
-                *buffer = None;
-            }
-            buffer
-                .get_or_insert_with(|| SampleBuffer::new(decoded.capacity() as u64, spec))
-                .copy_interleaved_ref(decoded);
-            return Some((frames, spec));
+            decoded.copy_to_vec_interleaved(buffer);
+            return Some((decoded.frames(), decoded.spec().clone()));
         }
     }
 }
@@ -193,21 +181,19 @@ fn compute(path: &Path) -> Result<Fingerprint, Error> {
     let mut sample_rate: u32 = 0;
     let mut channels: usize = 0;
     let mut frames: u64 = 0;
-    let mut buffer: Option<SampleBuffer<i16>> = None;
+    let mut buffer: Vec<i16> = Vec::new();
     while let Some((count, spec)) = decoding.next(&mut buffer) {
         if sample_rate == 0 {
-            sample_rate = spec.rate;
-            channels = spec.channels.count();
+            sample_rate = spec.rate();
+            channels = spec.channels().count();
             printer
                 .start(sample_rate, channels as u32)
                 .map_err(|_| Error::Unsupported("sample rate or channels"))?;
         }
         let limit = MAX_SECONDS * u64::from(sample_rate);
         if frames < limit {
-            if let Some(samples) = &buffer {
-                let wanted = (count as u64).min(limit - frames) as usize;
-                printer.consume(&samples.samples()[..wanted * channels]);
-            }
+            let wanted = (count as u64).min(limit - frames) as usize;
+            printer.consume(&buffer[..wanted * channels]);
         } else if decoding.known_frames.is_some() {
             // The container knows the length: the rest needn't be decoded
             break;
@@ -239,15 +225,13 @@ pub fn samples_16k(path: String, max_seconds: u32) -> Option<Vec<u8>> {
 
 fn mono_16k(path: &Path, max_seconds: u32) -> Result<Vec<f32>, Error> {
     let mut decoding = Decoding::open(path, false)?;
-    let mut buffer: Option<SampleBuffer<f32>> = None;
+    let mut buffer: Vec<f32> = Vec::new();
     let mut mono: Vec<f32> = Vec::new();
     let mut rate: u32 = 0;
-    while let Some((count, spec)) = decoding.next(&mut buffer) {
-        rate = spec.rate;
-        let channels = spec.channels.count();
-        if let Some(samples) = &buffer {
-            mix_down(&samples.samples()[..count * channels], channels, &mut mono);
-        }
+    while let Some((_, spec)) = decoding.next(&mut buffer) {
+        rate = spec.rate();
+        let channels = spec.channels().count();
+        mix_down(&buffer, channels, &mut mono);
         if mono.len() as u64 >= u64::from(max_seconds) * u64::from(rate) {
             break;
         }

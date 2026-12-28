@@ -265,7 +265,10 @@ object SortSuggestions {
         }.toMap()
     }
 
-    private fun tagsOf(match: Sync.Match) = listOf(
+    /**
+     * The tags that differ in [match]: the name, this device's and the server's.
+     */
+    fun tagsOf(match: Sync.Match) = listOf(
         Triple(TITLE, match.own.title, match.server.title),
         Triple(ARTIST, match.own.artist, match.server.artist),
         Triple(ALBUM, match.own.album.orEmpty(), match.server.album.orEmpty())
@@ -312,7 +315,7 @@ object SortSuggestions {
     )
 
     private const val TITLE = "Title"
-    private const val ARTIST = "Artist"
+    const val ARTIST = "Artist"
     private const val ALBUM = "Album"
 
     // Questions per request: small enough for a 16k context with the albums listed

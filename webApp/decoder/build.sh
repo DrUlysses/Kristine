@@ -2,7 +2,7 @@
 # Makes src/wasmJsMain/resources/decoder.wasm from FFmpeg's source, with Emscripten: only needed to change or update it
 # Usage: build.sh <work folder>
 set -e
-VERSION=7.1.1
+VERSION=9.1
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1"
 cd "$1"

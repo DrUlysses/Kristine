@@ -15,7 +15,5 @@ actual fun setVolume(volume: Float) {
     mediaPlayer.audio().setVolume((volume * 100).toInt())
 }
 
-actual fun isDesktopOrWasm(): Boolean = true
-
 @Composable
 actual fun currentWindowSizeClass(): WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

@@ -14,7 +14,5 @@ actual fun setVolume(volume: Float) {
     audioElement.volume = volume.toDouble()
 }
 
-actual fun isDesktopOrWasm(): Boolean = true
-
 @Composable
 actual fun currentWindowSizeClass(): WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

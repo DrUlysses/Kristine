@@ -20,8 +20,6 @@ actual fun setVolume(volume: Float) {
     PlayerObject.player?.volume = volume
 }
 
-actual fun isDesktopOrWasm(): Boolean = false
-
 // Not LocalWindowInfo: after rotating back it kept the landscape width, so a phone in portrait got the tablet layout
 @Composable
 actual fun currentWindowSizeClass(): WindowSizeClass {

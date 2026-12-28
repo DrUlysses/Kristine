@@ -6,7 +6,6 @@ use crate::{mix_down, Decoding};
 use realfft::RealFftPlanner;
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
-use symphonia::core::audio::SampleBuffer;
 use symphonia::core::errors::Error;
 
 const FRAMES_PER_SECOND: usize = 100;
@@ -183,21 +182,19 @@ struct Sound {
 fn listen(path: &Path) -> Result<Sound, Error> {
     // Without the silence encoders add in front, which players leave out too
     let mut decoding = Decoding::open(path, true)?;
-    let mut buffer: Option<SampleBuffer<f32>> = None;
+    let mut buffer: Vec<f32> = Vec::new();
     let mut spectrum: Option<Spectrum> = None;
     let mut mono: Vec<f32> = Vec::new();
     let mut sound = Sound { rises: vec![], bands: vec![] };
-    while let Some((count, spec)) = decoding.next(&mut buffer) {
-        let channels = spec.channels.count();
+    while let Some((_, spec)) = decoding.next(&mut buffer) {
+        let channels = spec.channels().count();
         let spectrum = spectrum.get_or_insert_with(|| {
-            let spectrum = Spectrum::new(spec.rate);
+            let spectrum = Spectrum::new(spec.rate());
             // The first window's middle is the song's start
             mono.resize(spectrum.window.len() / 2, 0.0);
             spectrum
         });
-        if let Some(samples) = &buffer {
-            mix_down(&samples.samples()[..count * channels], channels, &mut mono);
-        }
+        mix_down(&buffer, channels, &mut mono);
         let mut start = 0;
         while start + spectrum.window.len() <= mono.len() {
             let bands = spectrum.bands(&mono[start..start + spectrum.window.len()]);

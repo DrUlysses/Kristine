@@ -123,13 +123,14 @@ internal fun requestAccess(
 ): Promise<JsString> = js("handle.requestPermission({ mode })")
 
 /**
- * Writes [content], a buffer or a stream, to [path], creating its folders. The file changes only once all is written.
+ * The file at [path], with its folders, for [appendTo], then [finish] or [giveUp], or for [fill]; it changes only once
+ * all is written. Null when one is there already, unless [mayReplace].
  */
-internal fun writeAt(
+internal fun openAt(
     root: JsAny,
     files: JsAny,
     path: String,
-    content: JsAny,
+    mayReplace: Boolean,
 ): Promise<JsAny?> = js(
     """(async () => {
     const names = path.split("/").slice(2);
@@ -138,51 +139,15 @@ internal fun writeAt(
     for (const each of names) {
         folder = await folder.getDirectoryHandle(each, { create: true });
     }
-    const isNew = !files.has(path);
-    const file = await folder.getFileHandle(name, { create: true });
-    // Came to the server since the folder was read
-    if (root.login && isNew && file.size !== undefined) throw new Error(path + " is taken");
-    try {
-        const writable = await file.createWritable();
-        if (content instanceof ReadableStream) {
-            await content.pipeTo(writable);
-        } else {
-            await writable.write(content);
-            await writable.close();
-        }
-    } catch (error) {
-        // A server keeps nothing of a file that didn't arrive whole
-        if (isNew && !root.login) await folder.removeEntry(name).catch(() => {});
-        throw error;
-    }
-    files.set(path, file);
-})()"""
-)
-
-/**
- * A new file at [path], with its folders, for [appendTo], then [finish] or [giveUp]; null when one is there already.
- */
-internal fun newFileAt(
-    root: JsAny,
-    files: JsAny,
-    path: String,
-): Promise<JsAny?> = js(
-    """(async () => {
-    const names = path.split("/").slice(2);
-    const name = names.pop();
-    let folder = root;
-    for (const each of names) {
-        folder = await folder.getDirectoryHandle(each, { create: true });
-    }
-    const isThere = await folder.getFileHandle(name).then(() => true, (error) => {
-        if (error.name === "NotFoundError") return false;
+    const existing = await folder.getFileHandle(name).catch((error) => {
+        if (error.name === "NotFoundError") return null;
         throw error;
     });
-    if (isThere) return null;
-    const file = await folder.getFileHandle(name, { create: true });
+    if (existing && !mayReplace) return null;
+    const file = existing ?? await folder.getFileHandle(name, { create: true });
     // A server keeps nothing of a file that didn't arrive whole, and may have got another one meanwhile
     const remove = async () => {
-        if (!root.login) await folder.removeEntry(name).catch(() => {});
+        if (!existing && !root.login) await folder.removeEntry(name).catch(() => {});
     };
     try {
         const writable = await file.createWritable();
@@ -191,6 +156,30 @@ internal fun newFileAt(
         await remove();
         throw error;
     }
+})()"""
+)
+
+/**
+ * Writes all of [content], a buffer or a stream, to [file].
+ */
+internal fun fill(
+    file: JsAny,
+    content: JsAny,
+): Promise<JsAny?> = js(
+    """(async () => {
+    try {
+        if (content instanceof ReadableStream) {
+            await content.pipeTo(file.writable);
+        } else {
+            await file.writable.write(content);
+            await file.writable.close();
+        }
+    } catch (error) {
+        await file.writable.abort().catch(() => {});
+        await file.remove();
+        throw error;
+    }
+    file.done();
 })()"""
 )
 

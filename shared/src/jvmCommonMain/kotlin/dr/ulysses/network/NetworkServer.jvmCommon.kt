@@ -30,7 +30,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.net.InetAddress
 import java.net.NetworkInterface
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.use
 
@@ -455,14 +454,10 @@ actual class NetworkServer {
                 }
             }
 
-            is RemoveFromQueueCommand -> {
-                val songs = Player.state.currentPlaylist.songs
-                songs.indices.filter {
-                    songs[it].path == command.path
-                }.minByOrNull {
-                    abs(it - command.index)
-                }?.let(Player::onRemoveFromQueueCommand)
-            }
+            is RemoveFromQueueCommand -> Player.state.currentPlaylist.songs.closestCopy(
+                path = command.path,
+                index = command.index
+            )?.let(Player::onRemoveFromQueueCommand)
 
             PauseCommand -> Player.onPauseCommand()
             is SeekCommand -> Player.onSeekCommand(command.position * 1000L)

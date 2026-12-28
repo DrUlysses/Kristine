@@ -3,6 +3,8 @@ package dr.ulysses
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Severity
 import dr.ulysses.network.appDataDirectory
+import io.ktor.utils.io.*
+import io.ktor.utils.io.locks.*
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -24,8 +26,9 @@ internal actual fun logFileWriter(): LogWriter? = runCatching {
 /**
  * Appends every line to [file], with the time and the stack trace of its exception.
  */
+@OptIn(InternalAPI::class) // Kotlin has no lock of its own for all apps
 private class FileLogWriter(private val file: Path) : LogWriter() {
-    private val lock = Any()
+    private val lock = SynchronizedObject()
 
     override fun log(
         severity: Severity,

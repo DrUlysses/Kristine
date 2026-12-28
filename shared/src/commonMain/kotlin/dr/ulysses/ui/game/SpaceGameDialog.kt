@@ -1074,26 +1074,25 @@ private val SHIP = shape(0, -14, 4, -4, 13, 6, 13, 11, 4, 8, 0, 11, -4, 8, -13, 
  * What a kind of enemy looks like: [wings] that beat, the right [wing] alone, and a [body].
  */
 private class Look(
-    val wings: Path,
-    val wing: Path,
+    wing: IntArray,
     val body: Path,
-)
+) {
+    val wings = symmetric(*wing)
+    val wing = shape(*wing)
+}
 
 // Their noses point down
 private val LOOKS = mapOf(
     Kind.Boss to Look(
-        wings = symmetric(0, -4, 5, -12, 10, -14, 9, -6, 16, -4, 18, 5, 12, 13, 11, 5, 4, 3, 0, 5),
-        wing = shape(0, -4, 5, -12, 10, -14, 9, -6, 16, -4, 18, 5, 12, 13, 11, 5, 4, 3, 0, 5),
+        wing = intArrayOf(0, -4, 5, -12, 10, -14, 9, -6, 16, -4, 18, 5, 12, 13, 11, 5, 4, 3, 0, 5),
         body = symmetric(0, -11, 4, -7, 6, 1, 3, 13, 0, 9)
     ),
     Kind.Escort to Look(
-        wings = symmetric(0, -3, 7, -10, 13, -11, 13, -4, 7, 0, 12, 3, 11, 9, 6, 9, 0, 3),
-        wing = shape(0, -3, 7, -10, 13, -11, 13, -4, 7, 0, 12, 3, 11, 9, 6, 9, 0, 3),
+        wing = intArrayOf(0, -3, 7, -10, 13, -11, 13, -4, 7, 0, 12, 3, 11, 9, 6, 9, 0, 3),
         body = symmetric(0, -8, 3, -6, 2, 6, 0, 11)
     ),
     Kind.Drone to Look(
-        wings = symmetric(0, -4, 8, -10, 13, -8, 12, -3, 6, 2, 0, 2),
-        wing = shape(0, -4, 8, -10, 13, -8, 12, -3, 6, 2, 0, 2),
+        wing = intArrayOf(0, -4, 8, -10, 13, -8, 12, -3, 6, 2, 0, 2),
         body = symmetric(0, -9, 3, -7, 5, 0, 3, 7, 0, 11)
     )
 )

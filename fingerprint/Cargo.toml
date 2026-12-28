@@ -17,18 +17,20 @@ ogg_pager = "0.8"
 realfft = "3"
 rubato = "5"
 rusty-chromaprint = "0.3"
-# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes. WMA comes from the ffmpeg program where there is one
-symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac"] }
+# The formats of SUPPORTED_EXTENSIONS that Symphonia decodes. WMA comes from the ffmpeg program where there is one.
+# id3v1, id3v2 and ape read no tags here: without them MP3s with such tags are often not recognized
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac", "id3v1", "id3v2", "ape"] }
+# The version OxiKT needs
 uniffi = "0.32.0"
 
-# Opus, compiled from libopus' C source, which needs CMake; its 0.3 is for the next Symphonia. The web app decodes it
+# Opus, compiled from libopus' C source, which needs CMake. The web app decodes it
 # with webApp/decoder
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-symphonia-adapter-libopus = "0.2.9"
+symphonia-adapter-libopus = "0.3"
 # Decodes covers to compare them
 zune-jpeg = "0.5"
 
-# The beats for the hidden game. rten runs the model; not on 32-bit ARM, where it has no SIMD and would be too slow
+# The beats for the hidden game. rten, in the version of beat-this, runs the model; not on 32-bit ARM, where it has no SIMD and would be too slow
 [target.'cfg(target_pointer_width = "64")'.dependencies]
 anyhow = "1"
 beat-this = { version = "1.1", default-features = false }

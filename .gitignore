@@ -27,3 +27,5 @@ kotlin-js-store
 # The trial of a server without Java, with its tests; needs this PC's files
 /graalvm/
 Plan.md
+# Xcode's settings of each user
+xcuserdata

@@ -4,6 +4,7 @@ import io.ktor.network.selector.*
 import io.ktor.network.sockets.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 
 // One for all connections: each holds a system handle that is never released, and reconnecting opens many
 private val selector = SelectorManager(Dispatchers.IO)
