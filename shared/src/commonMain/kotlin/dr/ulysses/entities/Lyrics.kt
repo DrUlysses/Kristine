@@ -36,6 +36,12 @@ object Lyrics {
 
     private val TIME = Regex("""\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?]""")
 
+    // "[offset:+500]": all lines come that many milliseconds sooner
+    private val OFFSET = Regex(
+        pattern = """\[offset:\s*([+-]?\d+)\s*]""",
+        option = RegexOption.IGNORE_CASE
+    )
+
     // "[ar:Artist]", "[length:3:20]": an .lrc file's information, not lyrics
     private val INFO = Regex("""^\[[a-zA-Z]+:.*]$""")
 
@@ -89,16 +95,18 @@ object Lyrics {
      */
     internal fun parse(text: String): List<LyricLine> {
         val lines = text.lines()
+        val offset = OFFSET.find(text)?.groupValues?.get(1)?.toLongOrNull() ?: 0
         val timed = lines.flatMap { line ->
             val words = line.replace(
                 regex = TIME,
                 replacement = ""
             ).trim()
             TIME.findAll(line).map { stamp ->
-                val (minutes, seconds, fraction) = stamp.destructured
+                val [minutes, seconds, fraction] = stamp.destructured
+                // "xx" are hundredths, "xxx" thousandths
+                val time = (minutes.toLong() * 60 + seconds.toLong()) * 1000 + fraction.padEnd(3, '0').toLong()
                 LyricLine(
-                    // "xx" are hundredths, "xxx" thousandths
-                    time = (minutes.toLong() * 60 + seconds.toLong()) * 1000 + fraction.padEnd(3, '0').toLong(),
+                    time = (time - offset).coerceAtLeast(0),
                     text = words
                 )
             }.toList()

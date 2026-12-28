@@ -69,7 +69,7 @@ fun ManageUnsortedList(
             DownloadFromYouTubeChip()
         }
         // A song without its file can't be played or tagged: it waits for its file in a tab of its own
-        val (toSort, missing) = unsortedSongs.partition {
+        val [toSort, missing] = unsortedSongs.partition {
             it.state != Song.State.NotDownloaded
         }
         var showsMissing by rememberSaveable {

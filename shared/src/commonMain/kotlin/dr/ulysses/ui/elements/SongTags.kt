@@ -206,7 +206,7 @@ private suspend fun translate(
         system = "Translate these music tags into the language with the ISO 639-1 code \"$language\". " +
                 "Keep each short. Answer as {\"<tag>\": \"<translation>\"}.",
         prompt = missing.joinToString(", ")
-    )?.forEach { (word, translation) ->
+    )?.forEach { [word, translation] ->
         translations["$language|$word"] = translation
     }
 }

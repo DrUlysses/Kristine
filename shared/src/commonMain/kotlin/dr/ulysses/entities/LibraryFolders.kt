@@ -133,7 +133,7 @@ suspend fun planOrganize(): OrganizePlan? {
     }
     val root = musicFolder() ?: return null
     val library = SongRepository.getAllSongs()
-    val (playlistFiles, unmatched) = playlistFiles(root).partition {
+    val [playlistFiles, unmatched] = playlistFiles(root).partition {
         playlistFileSongs(
             file = it,
             library = library
@@ -160,7 +160,7 @@ suspend fun planOrganize(): OrganizePlan? {
     }.keys
     // A disk check per song: kept off the UI thread. A target differing only in case is usually the song's own file
     // where names ignore case (Android, Windows, macOS); [organize] renames it in two steps
-    val (taken, free) = withContext(Dispatchers.Default) {
+    val [taken, free] = withContext(Dispatchers.Default) {
         moves.partition {
             it.target in sameTarget || (!isCaseOnly(it) && fileExists(it.target))
         }
@@ -200,7 +200,7 @@ suspend fun organize(moves: List<Move>): List<Move> {
     allowChanges(moves.map {
         it.song.path
     })
-    val (caseOnly, others) = moves.partition(::isCaseOnly)
+    val [caseOnly, others] = moves.partition(::isCaseOnly)
     val failed = others.filterNot {
         moveHere(it)
     }.toMutableList()
@@ -237,7 +237,7 @@ suspend fun organize(moves: List<Move>): List<Move> {
             delete = true
         )
     }
-    parked.forEach { (move, temporary) ->
+    parked.forEach { [move, temporary] ->
         val song = move.song.copy(
             path = temporary
         )

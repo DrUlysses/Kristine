@@ -536,7 +536,7 @@ object AutoSort {
      * [nameKey] without accents; a name of symbols only, like "░ ▒ ▓ █", is its own.
      */
     private fun spellingKey(name: String) = nameKey(
-        name.lowercase().map {
+        composed(name).lowercase().map {
             ACCENTS[it] ?: it
         }.joinToString("")
     ).ifEmpty {
@@ -565,7 +565,7 @@ object AutoSort {
         return squashed.length >= 4 && squashed in squash(uploader)
     }
 
-    private fun squash(text: String) = text.lowercase()
+    private fun squash(text: String) = composed(text).lowercase()
         .replace('$', 's')
         .filter(Char::isLetterOrDigit)
 
@@ -587,7 +587,7 @@ object AutoSort {
     /**
      * Lower case words without accents or dots, so "Mötley" is "motley" and "A.B.C." is "abc".
      */
-    private fun words(text: String) = text.lowercase()
+    private fun words(text: String) = composed(text).lowercase()
         .filter {
             it != '.' && it != '\'' && it != '’'
         }.map {

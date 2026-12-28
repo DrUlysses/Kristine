@@ -20,7 +20,7 @@ import java.io.File
  */
 private class TagArtwork : StandardArtwork() {
     override fun setImageFromData(): Boolean {
-        runCatching {
+        val _ = runCatching {
             super.setImageFromData()
         }
         return true

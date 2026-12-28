@@ -9,7 +9,7 @@ import org.khronos.webgl.toIntArray
 actual suspend fun audioFingerprint(path: String): AudioFingerprint? = soundListsOf(
     path = path,
     action = SoundAction.Fingerprint
-)?.let { (seconds, _, compressed) ->
+)?.let { [seconds, _, compressed] ->
     AudioFingerprint(
         durationSeconds = ints(seconds).first(),
         fingerprint = compressed.toString()
@@ -19,7 +19,7 @@ actual suspend fun audioFingerprint(path: String): AudioFingerprint? = soundList
 actual suspend fun rawFingerprint(path: String): IntArray? = soundListsOf(
     path = path,
     action = SoundAction.Fingerprint
-)?.let { (_, raw) ->
+)?.let { [_, raw] ->
     ints(raw)
 }
 
@@ -28,7 +28,7 @@ actual suspend fun rhythm(path: String): Rhythm? = soundListsOf(
     action = SoundAction.Rhythm
 )?.map {
     ints(it).toList()
-}?.let { (beats, accents, energies, sections) ->
+}?.let { [beats, accents, energies, sections] ->
     Rhythm(
         beats = beats,
         accents = accents,

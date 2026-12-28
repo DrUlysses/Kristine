@@ -123,15 +123,6 @@ object TagRepository : KoinComponent {
         }
     }
 
-    /**
-     * This device's most used words, so new tags reuse them instead of near-synonyms.
-     */
-    suspend fun vocabulary(limit: Int): List<String> = sharedDatabase { db ->
-        db.songTagQueries.wordCounts(limit.toLong()).awaitAsList().map {
-            it.word
-        }
-    }
-
     private const val USER = "user"
 }
 

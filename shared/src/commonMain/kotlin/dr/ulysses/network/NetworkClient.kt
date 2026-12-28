@@ -64,7 +64,7 @@ class NetworkClient {
                     Logger.e(it) {
                         "UDP discovery stopped"
                     }
-                }.collect { (address, port) ->
+                }.collect { [address, port] ->
                     servers[address] = Seen(
                         port = port,
                         at = Clock.System.now().toEpochMilliseconds()
@@ -435,7 +435,7 @@ class NetworkClient {
     }
 
     /**
-     * Streams [body], from [songFileBody], as [song]'s file to the server's library, with [song]'s tags; returns its path
+     * Streams [body], from `songFileBody`, as [song]'s file to the server's library, with [song]'s tags; returns its path
      * there, or null when a file of that name is there already.
      */
     suspend fun uploadSong(

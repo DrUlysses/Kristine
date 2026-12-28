@@ -90,7 +90,7 @@ private suspend fun WebSocketServerSession.passOnToMpd(
         "$address isn't on the local network"
     }
     val connection = connectToMpd(
-        address = host.hostAddress,
+        address = checkNotNull(host.hostAddress),
         port = port
     )
     try {
@@ -113,7 +113,7 @@ private suspend fun WebSocketServerSession.passOnToMpd(
                 for (frame in incoming) {
                     connection.send(frame.data)
                 }
-            } catch (e: CancellationException) {
+            } catch (_: CancellationException) {
                 currentCoroutineContext().ensureActive()
             }
             answers.cancel()

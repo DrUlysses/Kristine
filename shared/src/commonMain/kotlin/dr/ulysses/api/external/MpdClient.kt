@@ -5,6 +5,7 @@ import dr.ulysses.api.internal.LibraryRoutes
 import dr.ulysses.api.internal.PlaylistSaveRequest
 import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.Song
+import dr.ulysses.entities.containsText
 import dr.ulysses.network.*
 import dr.ulysses.player.RepeatMode
 import kotlinx.coroutines.*
@@ -29,6 +30,7 @@ internal class MpdClient(
 
     // One command at a time on the command connection; the other connection only waits for changes
     private val lock = Mutex()
+    private val removals = Mutex()
     private var commands: MpdSocket? = null
 
     private var library: List<Song>? = null
@@ -166,6 +168,25 @@ internal class MpdClient(
                 }
             }
 
+            is RemoveFromQueueCommand -> {
+                // One after the other, so quick removals of a song's copies each find the ones still there
+                removals.withLock {
+                    val copies = command("playlistfind file ${quote(command.path)}")
+                    val positions = copies.filter {
+                        it.first == "Pos"
+                    }
+                    val ids = copies.filter {
+                        it.first == "Id"
+                    }
+                    val closest = positions.indices.minByOrNull {
+                        abs(positions[it].second.toInt() - command.index)
+                    }
+                    if (closest != null) {
+                        command("deleteid ${ids[closest].second}")
+                    }
+                }
+            }
+
             PauseCommand -> command("pause 1")
             is SeekCommand -> command("seekcur ${command.position}")
             is SetVolumeCommand -> command("setvol ${(command.volume * 100).roundToInt()}")
@@ -224,12 +245,9 @@ internal class MpdClient(
         LibraryRoutes.SONGS_SEARCH -> {
             val query = Json.decodeFromString<String>(body)
             Json.encodeToString(
-                library().filter { song ->
-                    listOfNotNull(song.title, song.artist, song.album).any {
-                        it.contains(
-                            other = query,
-                            ignoreCase = true
-                        )
+                library().filter { (val title, val album, val artist) ->
+                    listOfNotNull(title, artist, album).any {
+                        it.containsText(query)
                     }
                 }
             )
@@ -241,10 +259,7 @@ internal class MpdClient(
             val query = Json.decodeFromString<String>(body)
             Json.encodeToString(
                 playlists().filter {
-                    it.name.contains(
-                        other = query,
-                        ignoreCase = true
-                    )
+                    it.name.containsText(query)
                 }
             )
         }
@@ -267,13 +282,24 @@ internal class MpdClient(
             ) {
                 throw MpdException("A playlist named $name exists")
             }
+            // MPD can't make an empty playlist: it gets any song, which is taken out again
+            val songs = request.playlist.songs.ifEmpty {
+                library().take(1).ifEmpty {
+                    throw MpdException("Without songs in its library MPD can't store an empty playlist")
+                }
+            }
             commandList(
-                listOfNotNull(request.oldName?.let {
-                    "rm ${quote(it)}"
-                }) +
-                        request.playlist.songs.map {
-                            "playlistadd ${quote(name)} ${quote(it.path)}"
-                        }
+                buildList {
+                    request.oldName?.let {
+                        add("rm ${quote(it)}")
+                    }
+                    songs.mapTo(this) {
+                        "playlistadd ${quote(name)} ${quote(it.path)}"
+                    }
+                    if (request.playlist.songs.isEmpty()) {
+                        add("playlistclear ${quote(name)}")
+                    }
+                }
             )
             Json.encodeToString(Unit)
         }
@@ -303,7 +329,7 @@ internal class MpdClient(
     ): ByteArray? {
         var data = ByteArray(0)
         do {
-            val (pairs, bytes) = try {
+            val [pairs, bytes] = try {
                 lock.withLock {
                     connected().binary("$command ${quote(path)} ${data.size}")
                 }
@@ -321,7 +347,23 @@ internal class MpdClient(
     }
 
     private suspend fun readQueue() {
-        val pairs = command("playlistinfo")
+        val pairs = mutableListOf<Pair<String, String>>()
+        // In parts: MPD closes the connection on an answer over 8 MB, by default. A change in between is reported by idle
+        do {
+            val start = pairs.count {
+                it.first == "Id"
+            }
+            val part = try {
+                command("playlistinfo $start:${start + 2000}")
+            } catch (e: MpdException) {
+                if (start == 0) {
+                    throw e
+                }
+                // The queue got shorter in between
+                emptyList()
+            }
+            pairs += part
+        } while (part.isNotEmpty())
         val songs = songs(pairs)
         queueIds = pairs.filter {
             it.first == "Id"
@@ -375,14 +417,22 @@ internal class MpdClient(
         connected().command(line)
     }
 
-    // One answer for all of [lines], which MPD runs in order and stops at the first failing one
-    private suspend fun commandList(lines: List<String>) = command(
-        lines.joinToString(
-            separator = "\n",
-            prefix = "command_list_begin\n",
-            postfix = "\ncommand_list_end"
-        )
-    )
+    // MPD runs [lines] in order and stops at the first failing one. It closes the connection on a list over 2 MB, by
+    // default, and on an empty line. 200 lines stay below that with the longest paths (4 KB, twice that when quoted).
+    // Not cancellable between the parts: a playlist would be left half saved
+    private suspend fun commandList(lines: List<String>) = withContext(NonCancellable) {
+        lock.withLock {
+            for (part in lines.chunked(200)) {
+                connected().command(
+                    part.joinToString(
+                        separator = "\n",
+                        prefix = "command_list_begin\n",
+                        postfix = "\ncommand_list_end"
+                    )
+                )
+            }
+        }
+    }
 
     private fun connected() = commands ?: throw MpdException("Not connected")
 
@@ -403,7 +453,7 @@ internal class MpdClient(
                 )
             }
         }
-        for ((key, value) in pairs) {
+        for ([key, value] in pairs) {
             // Folders and playlists in a listing end the song before them too
             if (key == "file" || key == "directory" || key == "playlist") {
                 add()

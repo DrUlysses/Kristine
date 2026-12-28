@@ -54,7 +54,7 @@ fun ManageDuplicates() {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            val (done, total) = progress
+            val [done, total] = progress
             Text("$step $done of $total…")
             LinearProgressIndicator(
                 progress = {
@@ -378,7 +378,7 @@ private data class Resolution(
 )
 
 /**
- * Keeps [kept] and deletes the group's other copies; a copy that couldn't be deleted stays.
+ * Keeps [keep] and deletes the group's other copies; a copy that couldn't be deleted stays.
  */
 private suspend fun resolve(
     group: DuplicateGroup,

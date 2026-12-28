@@ -70,9 +70,21 @@ internal object LrcLib {
         val duration = song.duration
         return found.filter {
             duration == null || it.duration == null || abs(it.duration - duration) <= 5
-        }.sortedBy {
-            it.syncedLyrics.isNullOrBlank()
-        }.firstNotNullOfOrNull {
+        }.sortedWith(
+            compareBy(
+                {
+                    it.syncedLyrics.isNullOrBlank()
+                },
+                {
+                    // The closer the length, the likelier the same recording, and so the same times
+                    if (duration == null || it.duration == null) {
+                        Double.MAX_VALUE
+                    } else {
+                        abs(it.duration - duration)
+                    }
+                }
+            )
+        ).firstNotNullOfOrNull {
             it.lyrics
         }
     }

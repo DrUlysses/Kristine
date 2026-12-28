@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -45,6 +48,9 @@ import dr.ulysses.ui.elements.forgetCovers
 import kotlinx.coroutines.delay
 import kristine.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Bottom bar of the main screen; tapping it opens [NowPlaying].
@@ -248,7 +254,6 @@ private fun NowPlayingContent(
         if (showLyrics && song != null) {
             LyricsView(
                 song = song,
-                position = position,
                 modifier = Modifier.size(size)
             )
         } else {
@@ -470,7 +475,7 @@ private fun NowPlayingContent(
                         enabled = duration > 0,
                         onValueChangeFinished = {
                             position = seekBar.value.toInt()
-                            Player.onSeekCommand(position)
+                            Player.onSeekCommand(position * 1000L)
                         },
                     )
                     Row(Modifier.fillMaxWidth()) {
@@ -799,13 +804,11 @@ internal fun forgetArtwork(path: String) {
 }
 
 /**
- * [song]'s lyrics; synced ones keep the line at [position] (seconds) highlighted near the middle, and a tap on a line
- * seeks there.
+ * [song]'s lyrics; synced ones keep the line being sung highlighted near the middle, and a tap on a line seeks there.
  */
 @Composable
 private fun LyricsView(
     song: Song,
-    position: Int,
     modifier: Modifier,
 ) {
     // Null while looking
@@ -836,15 +839,7 @@ private fun LyricsView(
 
             else -> {
                 val listState = rememberLazyListState()
-                val isSynced = found.first().time != null
-                // shortcut: the position comes in whole seconds, so a line lights up up to a second late
-                val current = if (isSynced) {
-                    found.indexOfLast {
-                        (it.time ?: 0) <= position * 1000L
-                    }
-                } else {
-                    -1
-                }
+                val current by rememberCurrentLine(found)
                 LaunchedEffect(current) {
                     if (current >= 0) {
                         listState.animateScrollToItem(
@@ -883,7 +878,7 @@ private fun LyricsView(
                                 .fillMaxWidth()
                                 .clickable(enabled = line.time != null) {
                                     line.time?.let {
-                                        Player.onSeekCommand((it / 1000).toInt())
+                                        Player.onSeekCommand(it)
                                     }
                                 }.padding(
                                     vertical = 6.dp
@@ -894,6 +889,62 @@ private fun LyricsView(
             }
         }
     }
+}
+
+/**
+ * The index of the line being sung in [lines], -1 before the first one and for lyrics without times.
+ */
+@Composable
+private fun rememberCurrentLine(lines: List<LyricLine>): State<Int> {
+    val current = remember(lines) {
+        mutableIntStateOf(-1)
+    }
+    if (lines.first().time == null) {
+        return current
+    }
+    val state = Player.state
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // The server's queue window has whole seconds only
+    LaunchedEffect(
+        key1 = lines,
+        key2 = state.isPlaying,
+        key3 = state.isRemotePlaying
+    ) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (state.isRemotePlaying && state.isPlaying) {
+                NetworkManager.askPosition()
+                delay(1.seconds)
+            }
+        }
+    }
+    LaunchedEffect(
+        key1 = lines,
+        key2 = state.isPlaying
+    ) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var toldMs = -1L
+            var toldAt = TimeSource.Monotonic.markNow()
+            // Also while paused, as a seek moves the line then too
+            while (true) {
+                val positionMs = Player.soundPositionMs()
+                if (positionMs != toldMs) {
+                    toldMs = positionMs
+                    toldAt = TimeSource.Monotonic.markNow()
+                }
+                // Android's player tells the same position for up to a second while the song goes on
+                val sinceMs = if (state.isPlaying) {
+                    toldAt.elapsedNow().inWholeMilliseconds.coerceAtMost(1000)
+                } else {
+                    0
+                }
+                current.intValue = lines.indexOfLast {
+                    (it.time ?: 0) <= toldMs + sinceMs
+                }
+                delay(50.milliseconds)
+            }
+        }
+    }
+    return current
 }
 
 /**
@@ -916,7 +967,7 @@ private fun rememberPosition(
         }
         do {
             position.value = Player.position()
-            delay(500)
+            delay(500.milliseconds)
         } while (isPlaying)
     }
     return position

@@ -17,7 +17,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dr.ulysses.api.internal.LibraryClient
-import dr.ulysses.network.*
+import dr.ulysses.network.ApprovalRequest
+import dr.ulysses.network.ApprovedDevice
+import dr.ulysses.network.DeviceAccess
+import dr.ulysses.network.NetworkManager
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,27 +43,17 @@ fun DeviceApproval() {
     pairing?.let {
         PairingDialog(it)
     }
-    val own by DeviceAccess.requests.collectAsState(emptyList())
-    val remote by NetworkManager.approvalRequests.collectAsState()
-    val request = own.firstOrNull() ?: remote.firstOrNull() ?: return
+    val requests by NetworkManager.openApprovals.collectAsState(emptyList())
+    val request = requests.firstOrNull() ?: return
     // A new dialog for each request, so a tap meant for one can't answer the next
     key(request.id) {
         ApprovalDialog(
             request = request,
             onAnswer = { number ->
-                if (request in own) {
-                    DeviceAccess.answer(
-                        requestId = request.id,
-                        number = number
-                    )
-                } else {
-                    NetworkManager.send(
-                        AnswerApprovalCommand(
-                            requestId = request.id,
-                            number = number
-                        )
-                    )
-                }
+                NetworkManager.answerApproval(
+                    requestId = request.id,
+                    number = number
+                )
             }
         )
     }
@@ -134,7 +127,8 @@ private fun PairingDialog(pairing: NetworkManager.Pairing) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Open Kristine on a device that is connected to ${pairing.address} and tap this number there."
+                        "Tap this number on a device that is connected to ${pairing.address}, " +
+                                "in Kristine or its notification."
                     )
                     TextButton(
                         onClick = NetworkManager::askForPairingCode

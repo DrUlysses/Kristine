@@ -113,6 +113,14 @@ object Player {
      */
     val canMoveInQueue get() = !remote || remoteQueue != null
 
+    // As a remote control: whether the server takes songs out of its queue; an older one doesn't say so
+    private var canRemoveRemotely by mutableStateOf(false)
+
+    /**
+     * Whether [onRemoveFromQueueCommand] works for the queue shown.
+     */
+    val canRemoveFromQueue get() = !remote || (canRemoveRemotely && remoteQueue != null)
+
     /**
      * As a remote control: the server's volume, 0 to 1.
      */
@@ -219,6 +227,7 @@ object Player {
             return
         }
         remoteQueue = null
+        canRemoveRemotely = false
         if (remote) {
             // The web app's controls act on the server from now on: nothing may play on here without them
             if (!canPlayServerSongsHere && state.isPlaying) {
@@ -245,6 +254,13 @@ object Player {
         }
     }
 
+    /**
+     * As a remote control: the server takes songs out of its queue.
+     */
+    fun onRemoteCanRemove() {
+        canRemoveRemotely = remote
+    }
+
     /** As a remote control: shows the server's queue window. */
     fun onRemoteWindow(window: QueueWindowUpdate) {
         if (!remote) {
@@ -253,7 +269,14 @@ object Player {
         window.volume?.let {
             remoteVolume = it
         }
-        remotePosition = (window.position ?: 0) * 1000L
+        val toldMs = (window.position ?: 0) * 1000L
+        val knownMs = remotePositionMs()
+        // The window has whole seconds only, and took a moment to come: the known position is more exact if it agrees
+        remotePosition = if (window.current?.path == state.currentSong?.path && knownMs - toldMs in 0..1500) {
+            knownMs
+        } else {
+            toldMs
+        }
         remotePositionAt = TimeSource.Monotonic.markNow()
         window.queue?.let {
             remoteQueue = it
@@ -280,10 +303,10 @@ object Player {
         }
     }
 
-    // A song may be queued twice: its neighbors tell which one plays
+    // A song may be queued twice: its neighbors tell which one plays, or where the one was that left the queue
     private fun List<Song>.currentIn(window: QueueWindowUpdate): Int {
-        val matches = indices.filter {
-            this[it].path == window.current?.path
+        val matches = (0..size).filter {
+            window.current == null || getOrNull(it)?.path == window.current.path
         }
         return matches.firstOrNull {
             getOrNull(it - 1)?.path == window.previous?.path && getOrNull(it + 1)?.path == window.next?.path
@@ -664,13 +687,14 @@ object Player {
         )
     }
 
-    fun onSeekCommand(position: Int) {
+    fun onSeekCommand(positionMs: Long) {
+        val position = (positionMs / 1000).toInt()
         if (remote) {
             remotePosition = position * 1000L
             remotePositionAt = TimeSource.Monotonic.markNow()
             return NetworkManager.send(SeekCommand(position))
         }
-        seekToOnDevice(position * 1000L)
+        seekToOnDevice(positionMs)
         // Clients count on from the position they were told, which a seek changes
         tellClients(position)
     }
@@ -833,39 +857,51 @@ object Player {
     }
 
     /**
-     * Takes every copy of [song] out of the local queue, e.g. because its file goes.
+     * Takes every copy of [song] out of the local queue, e.g. because its file goes; a server's queue stays.
      */
-    fun onRemoveFromQueueCommand(song: Song) = state.currentPlaylist.songs.indices.reversed().filter {
-        state.currentPlaylist.songs[it].path == song.path
-    }.forEach(::onRemoveFromQueueCommand)
+    fun onRemoveFromQueueCommand(song: Song) {
+        if (remote) {
+            return
+        }
+        state.currentPlaylist.songs.indices.reversed().filter {
+            state.currentPlaylist.songs[it].path == song.path
+        }.forEach(::onRemoveFromQueueCommand)
+    }
 
     /**
-     * Takes the song at [index] out of the local queue; the current song stops, any other keeps playing.
+     * Takes the song at [index] out of the queue, here or on the connected server; the current song stops (MPD goes on
+     * with the next one), any other keeps playing.
      */
     fun onRemoveFromQueueCommand(index: Int) {
         val songs = state.currentPlaylist.songs
-        if (remote || index !in songs.indices) {
+        if (index !in songs.indices || !canRemoveFromQueue) {
             return
         }
-        // Else turning shuffle off brings the song back
-        originalOrder = originalOrder?.withoutCopies(listOf(songs[index]))
-        requestedTrack = requestedTrack?.let {
-            when {
-                it > index -> it - 1
-                it == index -> null
-                else -> it
+        val isCurrent = index == state.currentTrackNum
+        val queue = songs.filterIndexed { i, _ ->
+            i != index
+        }
+        if (remote) {
+            remoteQueue = queue
+        } else {
+            // Else turning shuffle off brings the song back
+            originalOrder = originalOrder?.withoutCopies(listOf(songs[index]))
+            requestedTrack = requestedTrack?.let {
+                when {
+                    it > index -> it - 1
+                    it == index -> null
+                    else -> it
+                }
+            }
+            if (isCurrent) {
+                stopCurrentSongOnDevice()
             }
         }
-        val isCurrent = index == state.currentTrackNum
-        if (isCurrent) {
-            stopCurrentSongOnDevice()
-        }
+        // As a remote control: shown right away; the server's next window confirms it
         setState {
             copy(
                 currentPlaylist = currentPlaylist.copy(
-                    songs = songs.filterIndexed { i, _ ->
-                        i != index
-                    }
+                    songs = queue
                 ),
                 // Play resumes where the removed song was, so the next song plays next
                 currentTrackNum = if (index < currentTrackNum) {
@@ -878,6 +914,14 @@ object Player {
                 } else {
                     currentSong
                 }
+            )
+        }
+        if (remote) {
+            return NetworkManager.send(
+                RemoveFromQueueCommand(
+                    index = index,
+                    path = songs[index].path
+                )
             )
         }
         removeFromPlayListOnDevice(index)

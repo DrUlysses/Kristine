@@ -65,7 +65,10 @@ fun MergeNamesView() {
     fun isOneChoice(group: NameGroup) = group.id in deezer &&
             group.spellings.size == 1 &&
             deezer[group.id].let {
-                it == null || it == group.suggestion
+                it == null || looksSame(
+                    a = it,
+                    b = group.suggestion
+                )
             }
 
     // By the library alone, so cards don't jump while Deezer answers
@@ -236,7 +239,10 @@ private fun GroupCard(
     val options = group.spellings + listOfNotNull(
         deezer?.takeIf { name ->
             group.spellings.none {
-                it.first == name
+                looksSame(
+                    a = it.first,
+                    b = name
+                )
             }
         }?.let {
             it to 0
@@ -270,14 +276,14 @@ private fun GroupCard(
                         NameGroup.Kind.Album -> albumOf(song).orEmpty()
                         NameGroup.Kind.Title -> song.title.trim()
                     }
-                }.distinct().joinToString(" · "),
+                }.distinctBy(::composed).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
-            options.forEach { (name, count) ->
+            options.forEach { [name, count] ->
                 RadioRow(
                     selected = chosen == name,
                     enabled = isEnabled,

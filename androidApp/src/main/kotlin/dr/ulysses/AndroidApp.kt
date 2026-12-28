@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dr.ulysses.entities.FileChanges
 import dr.ulysses.inject.initKoin
+import dr.ulysses.network.ApprovalNotifications
 import dr.ulysses.network.KeepAliveService
 import dr.ulysses.network.NetworkManager
 import org.koin.android.ext.koin.androidContext
@@ -22,6 +23,7 @@ class AndroidApp : Application() {
         // The connections live as long as the app, not its screen
         NetworkManager.start()
         KeepAliveService.watch(this)
+        ApprovalNotifications.watch(this)
     }
 }
 
@@ -39,5 +41,15 @@ class AppActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         KeepAliveService.start(this)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ApprovalNotifications.isAppOpen.value = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        ApprovalNotifications.isAppOpen.value = false
     }
 }

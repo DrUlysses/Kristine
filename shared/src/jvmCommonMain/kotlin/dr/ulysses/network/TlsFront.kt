@@ -16,10 +16,9 @@ import javax.net.ssl.SSLContext
  * Accepts TLS connections on [port] on every interface and relays the decrypted bytes to the plain server
  * listening on loopback at [backendPort].
  *
- * Ktor's CIO server can't serve TLS, and Netty, which can, needs Android 8; the platform's TLS server socket
- * works on every Android version.
+ * Ktor's CIO server can't serve TLS; the platform's TLS server socket does it without another server engine.
  */
-// shortcut: javax.net.ssl and java.net sockets, because no Kotlin library serves TLS on Android below 8
+// shortcut: javax.net.ssl and java.net sockets, as only Ktor's Netty engine serves TLS; use it if this class grows
 internal class TlsFront(
     keyStore: KeyStore,
     password: CharArray,

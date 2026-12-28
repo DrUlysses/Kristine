@@ -82,7 +82,7 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
             val spellings = spellings(songs.mapNotNull(::albumTitleOf))
             // One spelling, but "Artist - Album", "Album (2018)" or "Album (Deluxe)" still needs writing as "Album"
             if (
-                songs.mapNotNull(::albumOf).distinct().size < 2 &&
+                songs.mapNotNull(::albumOf).distinctBy(::composed).size < 2 &&
                 songs.all {
                     albumTitleOf(it) == albumOf(it)
                 }
@@ -116,7 +116,7 @@ fun findNameGroups(library: List<Song>): List<NameGroup> {
 private const val TITLE_ID = "title|"
 
 // Not by [nameKey]: titles that differ in punctuation only, like "C" and "C#", are different songs
-private fun titleKey(song: Song) = "${artistKey(artistOf(song))}|${plainTitle(song.title).lowercase()}"
+private fun titleKey(song: Song) = "${artistKey(artistOf(song))}|${composed(plainTitle(song.title)).lowercase()}"
 
 /**
  * [nameKey] that also ignores a leading "The" and reads "$" as "s". Different artists can share it, so it only finds
@@ -348,8 +348,8 @@ fun inLibrarySpelling(
 private fun titleWithFeatured(song: Song): String {
     val featured = featuredOf(song)
     val named = FEAT_IN_TITLE.containsMatchIn(song.title) || featured.all {
-        song.title.contains(
-            other = it,
+        composed(song.title).contains(
+            other = composed(it),
             ignoreCase = true
         )
     }
@@ -359,13 +359,6 @@ private fun titleWithFeatured(song: Song): String {
         "${song.title} (feat. ${featured.joinToString(" & ")})"
     }
 }
-
-private fun spellings(names: List<String>) =
-    names.groupingBy {
-        it
-    }.eachCount().toList().sortedByDescending {
-        it.second
-    }
 
 private val FEAT_IN_TITLE = Regex(
     pattern = """\b(feat\.?|ft\.|featuring)\s""",

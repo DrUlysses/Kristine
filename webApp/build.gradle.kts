@@ -1,6 +1,3 @@
-@file:OptIn(ExperimentalWasmDsl::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
@@ -36,7 +33,7 @@ kotlin {
 }
 
 // The Rust library of :fingerprint for sound.worker.mjs; `rustup target add wasm32-unknown-unknown` once
-val buildSoundLibrary by tasks.registering(Exec::class) {
+val buildSoundLibrary = tasks.register<Exec>("buildSoundLibrary") {
     val fingerprint = layout.projectDirectory.dir("../fingerprint")
     val target = "wasm32-unknown-unknown"
     inputs.files(

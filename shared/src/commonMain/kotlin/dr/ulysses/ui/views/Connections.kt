@@ -71,7 +71,7 @@ fun Connections(onSync: () -> Unit) {
                 change = it
             )
         }
-        currentServer?.let { (address, port) ->
+        currentServer?.let { [address, port] ->
             CurrentServerCard(
                 server = serverText(
                     address = address,
@@ -366,7 +366,7 @@ private fun NearbyServers(
                 )
             )
         }
-        servers.forEach { (address, port) ->
+        servers.forEach { [address, port] ->
             val isCurrent = (address to port) == currentServer
             ListItem(
                 leadingContent = {

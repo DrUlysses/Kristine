@@ -9,9 +9,7 @@ import dr.ulysses.player.Player
 import dr.ulysses.player.pauseCurrentSongOnDevice
 import io.ktor.client.request.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -65,7 +63,7 @@ object NetworkManager {
     private val client = NetworkClient()
     private val mpd = MpdClient(
         onDenied = {
-            currentServer.value?.let { (address, port) ->
+            currentServer.value?.let { [address, port] ->
                 passwordRequest.value = PasswordRequest(
                     address = address,
                     port = port,
@@ -138,6 +136,16 @@ object NetworkManager {
      */
     val approvalRequests: StateFlow<List<ApprovalRequest>>
         field = MutableStateFlow(emptyList<ApprovalRequest>())
+
+    /**
+     * The devices that want to use this device's own server or the connected one.
+     */
+    val openApprovals: Flow<List<ApprovalRequest>> = combine(
+        DeviceAccess.requests,
+        approvalRequests
+    ) { own, remote ->
+        own + remote
+    }
 
     /**
      * Where the server's songs play: there, on this device instead, or on both.
@@ -326,6 +334,7 @@ object NetworkManager {
 
                     is PositionUpdate -> onPosition(update)
                     is ApprovalRequestsUpdate -> approvalRequests.value = update.requests
+                    CanRemoveFromQueueUpdate -> Player.onRemoteCanRemove()
                 }
             },
             onConnectionChanged = { connected ->
@@ -489,6 +498,7 @@ object NetworkManager {
                             isConnected.value = true
                             keepOwnLibrary(false)
                             Player.setRemote(true)
+                            Player.onRemoteCanRemove()
                         },
                         onWindow = Player::onRemoteWindow,
                         onPosition = ::onPosition
@@ -564,6 +574,31 @@ object NetworkManager {
             )
         }
         client.sendPair(EnterCodeCommand(code))
+    }
+
+    /**
+     * Picks [number] for a device out of [openApprovals], or refuses it with null.
+     */
+    fun answerApproval(
+        requestId: String,
+        number: Int?,
+    ) {
+        val isRemote = approvalRequests.value.any {
+            it.id == requestId
+        }
+        if (isRemote) {
+            send(
+                AnswerApprovalCommand(
+                    requestId = requestId,
+                    number = number
+                )
+            )
+        } else {
+            DeviceAccess.answer(
+                requestId = requestId,
+                number = number
+            )
+        }
     }
 
     fun dismissCertificateChange() {

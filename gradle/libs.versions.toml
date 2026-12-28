@@ -1,6 +1,6 @@
 [versions]
 # Main
-kristine = "1.20.0"
+kristine = "1.21.0"
 kotlin = "2.5.0"
 ktor = "3.6.2"
 koin = "4.2.2"
@@ -14,7 +14,7 @@ logback = "1.6.8"
 android-compileSdk = "37"
 # Compose 1.13 needs 37.1
 android-compileSdkMinor = "1"
-android-minSdk = "24"
+android-minSdk = "26"
 #noinspection ExpiredTargetSdkVersion coz Google Play
 android-targetSdk = "31"
 android-jvmTarget = "11"

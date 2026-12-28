@@ -949,11 +949,11 @@ class SpaceGame(
         bar: Int,
         isPassing: Boolean = false,
     ) {
-        group.filter { (_, slot) ->
+        group.filter { [_, slot] ->
             isPassing || enemies.none {
                 it.slot == slot
             }
-        }.forEachIndexed { i, (kind, slot) ->
+        }.forEachIndexed { i, [kind, slot] ->
             waiting += Arrival(
                 start = beat + bar * barLength + if (isPassing) {
                     i / 2f
@@ -1130,7 +1130,7 @@ class SpaceGame(
             group.map {
                 at to it.at(at)
             }
-        }.filter { (_, place) ->
+        }.filter { [_, place] ->
             abs(place.y - SHIP_Y) < ENEMY_REACH + 6
         }.toList()
         if (hits.isEmpty()) {
@@ -1287,7 +1287,7 @@ class SpaceGame(
             offsets.map {
                 ship to it
             }
-        }.forEach { (ship, it) ->
+        }.forEach { [ship, it] ->
             shots += Flying(
                 x = shipX + ship + it,
                 y = SHIP_Y - 14,

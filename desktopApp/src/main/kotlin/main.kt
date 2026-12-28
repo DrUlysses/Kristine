@@ -1,3 +1,6 @@
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -7,6 +10,7 @@ import dr.ulysses.entities.LibraryScan
 import dr.ulysses.entities.stopUsageData
 import dr.ulysses.inject.initKoin
 import dr.ulysses.network.NetworkManager
+import dr.ulysses.network.showApprovalNotifications
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kristine.shared.generated.resources.Res
@@ -41,6 +45,12 @@ fun main() {
             ),
         ) {
             window.minimumSize = Dimension(300, 300)
+            val windowInfo = LocalWindowInfo.current
+            LaunchedEffect(windowInfo) {
+                showApprovalNotifications(snapshotFlow {
+                    windowInfo.isWindowFocused
+                })
+            }
             App()
         }
     }

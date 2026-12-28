@@ -229,6 +229,7 @@ fun PlaylistFromTextDialog(
                             } else {
                                 "The text model can't read this. Clear the text to use only tags."
                             }
+
                             songs.isEmpty() -> error = "No songs match"
                             else -> onDraft(
                                 Playlist(

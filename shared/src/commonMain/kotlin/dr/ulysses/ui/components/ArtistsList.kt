@@ -37,7 +37,7 @@ fun ArtistsList(
                 nameKey(artistOf(it))
             }.entries.sortedBy {
                 it.key
-            }.map { (key, bySong) ->
+            }.map { [key, bySong] ->
                 ArtistRow(
                     key = key,
                     name = mostCommon(bySong.map(::artistOf)),

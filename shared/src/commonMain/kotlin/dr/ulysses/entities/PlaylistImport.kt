@@ -97,7 +97,7 @@ internal fun playlistEntries(
     val folder = file.substringBeforeLast('/')
     var info: String? = null
     return text.lineSequence().map {
-        it.trim().removePrefix("﻿")
+        it.trim().removePrefix("\uFEFF")
     }.mapNotNull { line ->
         when {
             line.startsWith("#EXTINF:") -> {

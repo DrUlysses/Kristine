@@ -447,7 +447,7 @@ object MetadataSearch {
         val hasWords = text.orEmpty().any {
             it.isLetterOrDigit()
         }
-        return text.orEmpty().lowercase().replace(
+        return composed(text.orEmpty()).lowercase().replace(
             // Russian names are written with "ё" or plain "е"
             oldChar = 'ё',
             newChar = 'е'
