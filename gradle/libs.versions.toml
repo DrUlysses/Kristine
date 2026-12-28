@@ -1,14 +1,14 @@
 [versions]
 # Main
-kristine = "1.21.0"
+kristine = "1.22.0"
 kotlin = "2.5.0"
-ktor = "3.6.2"
+ktor = "3.6.3"
 koin = "4.2.2"
 agp = "9.5.3"
 oxikt = "1.5.0"
 
 # Logging
-logback = "1.6.8"
+logback = "1.6.10"
 
 # Platform
 android-compileSdk = "37"
@@ -23,7 +23,7 @@ jvmTarget = "17"
 # Database
 sqlDelight = "2.4.1"
 sqliteWasm = "3.55.0-build1"
-taglibWasm = "3.0.0"
+taglibWasm = "3.0.3"
 terserWebpackPlugin = "5.6.1"
 multiplatformSettings = "1.3.0"
 
@@ -32,7 +32,7 @@ kotlinx-serialization = "1.13.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-io = "0.9.3"
 onnxruntime = "1.32.0"
-kotlinx-datetime = "0.8.0"
+kotlinx-datetime = "0.9.1"
 accompanist = "0.37.3"
 
 # Filesystem
@@ -42,10 +42,10 @@ filekit = "0.17.1"
 coil = "3.7.0"
 
 # AndroidX
-androidx-activityCompose = "1.13.0"
+androidx-activityCompose = "1.13.1"
 androidx-appcompat = "1.8.0"
-androidx-core = "1.19.1"
-androidx-media3 = "1.11.1"
+androidx-core = "1.20.0"
+androidx-media3 = "1.11.2"
 youtubedl-android = "0.18.1"
 androidx-lifecycle = "2.11.0"
 androidx-adaptive = "1.3.0"
@@ -89,6 +89,7 @@ sqldelight-coroutines-extension = { module = "app.cash.sqldelight:coroutines-ext
 sqldelight-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqlDelight" }
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqlDelight" }
 sqldelight-webworker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "sqlDelight" }
+sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqlDelight" }
 
 appdirs = { module = "net.harawata:appdirs", version.ref = "appdirs" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
@@ -115,6 +116,7 @@ koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }

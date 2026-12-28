@@ -459,16 +459,23 @@ object MusicFolder {
     } == true
 
     /**
-     * Writes [content], a buffer or a stream, to the file at [path], new or not; throws when that isn't possible.
+     * Writes [content], a buffer or a stream, to the file at [path], new or not; throws when that isn't possible, or
+     * when a file is there that wasn't when the folder was read.
      */
     suspend fun write(
         path: String,
         content: JsAny,
     ) {
-        writeAt(
+        val file = openAt(
             root = checkNotNull(root),
             files = checkNotNull(files),
             path = path,
+            mayReplace = path in this
+        ).await()
+        fill(
+            file = checkNotNull(file) {
+                "$path is taken"
+            },
             content = content
         ).await()
     }
@@ -486,10 +493,11 @@ object MusicFolder {
             throw UnsupportedOperationException("The browser wasn't allowed to change the music folder. Try again")
         }
         val file = explained {
-            newFileAt(
+            openAt(
                 root = checkNotNull(root),
                 files = checkNotNull(files),
-                path = path
+                path = path,
+                mayReplace = false
             ).await()
         } ?: return false
         val buffer = ByteArray(BUFFER_BYTES)

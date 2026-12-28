@@ -711,14 +711,15 @@ class SpaceGame(
             it.moveTo(beat)
             if (wasAbove && it.left <= 0 && isNearShip(it) && !isOver) {
                 land(it)
-                caught += it.drop
+                if (it.drop != Drop.Bomb) {
+                    caught += it.drop
+                }
                 true
             } else {
                 it.y > FIELD_HEIGHT + 20
             }
         }
         val hasDodged = dodge()
-        caught -= Drop.Bomb
         if (caught.isNotEmpty() || hasDodged) {
             onSuccess(hasDodged && caught.isNotEmpty() || caught.any {
                 it != Drop.Note
@@ -1110,12 +1111,9 @@ class SpaceGame(
                 boss to it
             }
         }?.let { [boss, beam] ->
-            return Threat(
+            return beamThreat(
                 x = boss.at(beam.start + 1).x,
-                reach = BEAM_WIDTH,
-                // It takes a beat to get down to the ship
-                from = beam.start + 1,
-                until = beam.endInclusive - 1,
+                beam = beam,
                 enemies = group
             )
         }
@@ -1171,20 +1169,31 @@ class SpaceGame(
         )
     }
 
+    private fun beamThreat(
+        x: Float,
+        beam: ClosedFloatingPointRange<Float>,
+        enemies: List<Enemy>,
+    ) = Threat(
+        x = x,
+        reach = BEAM_WIDTH,
+        // It takes a beat to get down to the ship
+        from = beam.start + 1,
+        until = beam.endInclusive - 1,
+        enemies = enemies
+    )
+
     private fun castBeam(boss: Enemy) {
         val side = sideOf(boss)
         val from = beat + beatsIn(APPROACH_SECONDS)
         val until = from + beatsIn(BEAM_SECONDS).coerceAtLeast(3)
+        val beam = from..until
         val threat = route.aimAtShip {
-            Threat(
+            beamThreat(
                 x = it.coerceIn(
                     minimumValue = BEAM_WIDTH + 10,
                     maximumValue = FIELD_WIDTH - BEAM_WIDTH - 10
                 ),
-                reach = BEAM_WIDTH,
-                // It takes a beat to get down to the ship
-                from = from + 1,
-                until = until - 1,
+                beam = beam,
                 enemies = listOf(boss)
             )
         } ?: return
@@ -1192,7 +1201,7 @@ class SpaceGame(
             x = threat.x,
             y = HOVER_Y
         )
-        boss.beam = from..until
+        boss.beam = beam
         boss.flights = listOf(
             Flight(
                 places = approach(

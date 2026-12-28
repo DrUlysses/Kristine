@@ -12,9 +12,6 @@ import java.security.MessageDigest
 import java.security.cert.Certificate
 import javax.security.auth.x500.X500Principal
 
-/** Where this device keeps files that must survive restarts, like the server certificate. */
-internal expect fun appDataDirectory(): String
-
 /**
  * The server's self-signed certificate, created on the first start and kept, so that clients which pinned its
  * fingerprint keep trusting it.

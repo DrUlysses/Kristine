@@ -5,6 +5,7 @@ import dr.ulysses.api.internal.LibraryRoutes
 import dr.ulysses.api.internal.PlaylistSaveRequest
 import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.Song
+import dr.ulysses.entities.closestCopy
 import dr.ulysses.entities.containsText
 import dr.ulysses.network.*
 import dr.ulysses.player.RepeatMode
@@ -142,12 +143,10 @@ internal class MpdClient(
             )
 
             is PlaySongCommand -> {
-                // The queue may have changed since the tap: then the copy closest to the tapped place
-                val position = queue.indices.filter {
-                    queue[it].path == command.song.path
-                }.minByOrNull {
-                    abs(it - (command.index ?: 0))
-                }
+                val position = queue.closestCopy(
+                    path = command.song.path,
+                    index = command.index ?: 0
+                )
                 if (position != null) {
                     command("playid ${queueIds[position]}")
                 } else {

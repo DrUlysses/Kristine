@@ -10,7 +10,6 @@ use rten_tensor::Layout;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
-use symphonia::core::audio::SampleBuffer;
 
 // From github.com/danigb/beat-this-rs, folder models
 static MEL_MODEL: &[u8] = include_bytes!("models/mel_spectrogram.onnx");
@@ -55,20 +54,20 @@ fn analyze(path: &Path, is_stopped: &(dyn Fn() -> bool + Sync)) -> Result<(Vec<f
     };
     let mut tracker = BeatThis::from_models(load(MEL_MODEL)?, load(BEAT_MODEL)?);
     let mut decoding = Decoding::open(path, true)?;
-    let mut buffer: Option<SampleBuffer<f32>> = None;
+    let mut buffer: Vec<f32> = Vec::new();
     let mut stream = None;
     let mut mono: Vec<f32> = Vec::new();
     let mut frames = 0;
     while let Some((count, spec)) = decoding.next(&mut buffer) {
         frames += count;
-        ensure!(frames <= MAX_SECONDS * spec.rate as usize, "too long");
-        let channels = spec.channels.count();
+        ensure!(frames <= MAX_SECONDS * spec.rate() as usize, "too long");
+        let channels = spec.channels().count();
         if stream.is_none() {
-            stream = Some(tracker.stream(spec.rate)?);
+            stream = Some(tracker.stream(spec.rate())?);
         }
-        if let (Some(stream), Some(samples)) = (&mut stream, &buffer) {
+        if let Some(stream) = &mut stream {
             mono.clear();
-            mix_down(&samples.samples()[..count * channels], channels, &mut mono);
+            mix_down(&buffer, channels, &mut mono);
             stream.push(&mono)?;
         }
     }

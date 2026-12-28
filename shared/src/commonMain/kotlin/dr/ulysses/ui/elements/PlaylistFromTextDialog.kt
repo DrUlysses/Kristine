@@ -10,11 +10,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dr.ulysses.Platform
 import dr.ulysses.entities.Playlist
 import dr.ulysses.entities.PlaylistIdea
 import dr.ulysses.entities.PlaylistMaker
 import dr.ulysses.entities.TextModel
-import dr.ulysses.ui.views.isDesktopOrWasm
+import dr.ulysses.platform
 import kotlinx.coroutines.launch
 
 /**
@@ -58,7 +59,7 @@ fun PlaylistFromTextDialog(
     val textModel by TextModel.state.collectAsState()
     val canRead = canAsk || textModel.isInstalled
     // Offered here where the text can't be used without it; Settings always has it
-    val offersTextModel = !isDesktopOrWasm() && !textModel.isInstalled && (!canAsk || error == NO_AI_ANSWER)
+    val offersTextModel = platform == Platform.Android && !textModel.isInstalled && (!canAsk || error == NO_AI_ANSWER)
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,

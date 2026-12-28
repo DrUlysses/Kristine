@@ -4,8 +4,6 @@ import dr.ulysses.Logger
 import dr.ulysses.PLAYLIST_EXTENSIONS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import java.io.File
 
 // shortcut: java.io.File, as kotlinx-io has no recursive walk
@@ -48,22 +46,5 @@ internal actual suspend fun emptyFolders(
             folder.delete() -> removed.add(folder)
             else -> false
         }
-    }
-}
-
-/** Folders a move left empty, up to [root] itself, which stays. */
-internal fun removeEmptyFolders(
-    from: Path?,
-    root: Path,
-) {
-    var folder = from
-    while (
-        folder != null &&
-        folder != root &&
-        folder.toString().startsWith(root.toString()) &&
-        SystemFileSystem.list(folder).isEmpty()
-    ) {
-        SystemFileSystem.delete(folder)
-        folder = folder.parent
     }
 }

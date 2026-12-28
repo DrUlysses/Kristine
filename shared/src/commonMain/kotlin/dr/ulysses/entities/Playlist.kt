@@ -10,6 +10,7 @@ import dr.ulysses.entities.base.Searchable
 import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 import dr.ulysses.database.Playlist as PlaylistRow
@@ -215,4 +216,17 @@ fun <T> List<T>.moved(
         index = to,
         element = removeAt(from)
     )
+}
+
+/**
+ * Where the song at [path] is in this queue: the copy closest to [index], as the queue may have changed since it was
+ * shown; null when it's gone.
+ */
+internal fun List<Song>.closestCopy(
+    path: String,
+    index: Int,
+): Int? = indices.filter {
+    this[it].path == path
+}.minByOrNull {
+    abs(it - index)
 }

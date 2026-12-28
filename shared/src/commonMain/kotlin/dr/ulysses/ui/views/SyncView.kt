@@ -376,36 +376,15 @@ private data class Change(
 }
 
 private fun changes(different: List<Sync.Match>): List<Change> {
-    fun tags(match: Sync.Match) = listOfNotNull(
-        Triple("Title", match.own.title, match.server.title).takeUnless {
-            looksSame(
-                a = it.second,
-                b = it.third
-            )
-        },
-        Triple("Artist", match.own.artist, match.server.artist).takeUnless {
-            looksSame(
-                a = it.second,
-                b = it.third
-            )
-        },
-        Triple("Album", match.own.album.orEmpty(), match.server.album.orEmpty()).takeUnless {
-            looksSame(
-                a = it.second,
-                b = it.third
-            )
-        }
-    )
-
     val [titles, others] = different.partition {
         !looksSame(
             a = it.own.title,
             b = it.server.title
         )
     }
-    val grouped = others.groupBy(::tags).map { [tags, songs] ->
+    val grouped = others.groupBy(SortSuggestions::tagsOf).map { [tags, songs] ->
         Change(
-            section = if (tags.first().first == "Artist") {
+            section = if (tags.first().first == SortSuggestions.ARTIST) {
                 Change.Section.Artist
             } else {
                 Change.Section.Album
@@ -431,7 +410,7 @@ private fun changes(different: List<Sync.Match>): List<Change> {
         val match = byPath.getValue(own.path)
         Change(
             section = Change.Section.Title,
-            tags = tags(match),
+            tags = SortSuggestions.tagsOf(match),
             songs = listOf(match)
         )
     }

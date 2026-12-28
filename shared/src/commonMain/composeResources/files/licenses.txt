@@ -727,7 +727,7 @@ Under this license, or under version 2 or later of it:
 - FFmpeg's decoders for WMA and Opus (inside decoder.wasm, web app)
 - FriBidi, Game_Music_Emu, GLib, GnuTLS, Graphite2, LAME, libbluray, libiconv, libsoxr, libssh, libudfread, libv4l, mpg123 and ZeroMQ (inside youtubedl-android)
 
-Their source code: https://bitbucket.org/ijabz/jaudiotagger, https://github.com/qos-ch/logback, https://github.com/taglib/taglib (https://github.com/CharlesWiltgen/TagLib-Wasm builds it for the web app), https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz (webApp/decoder in Kristine's source builds it for the web app), https://github.com/termux/termux-packages
+Their source code: https://bitbucket.org/ijabz/jaudiotagger, https://github.com/qos-ch/logback, https://github.com/taglib/taglib (https://github.com/CharlesWiltgen/TagLib-Wasm builds it for the web app), https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz (webApp/decoder in Kristine's source builds it for the web app), https://github.com/termux/termux-packages
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -1417,7 +1417,7 @@ Library.
 - symphonia-format-riff (Rust)
 - symphonia-metadata (Rust)
 - symphonia (Rust)
-- symphonia-utils-xiph (Rust)
+- symphonia-common (Rust)
 - uniffi_core (Rust)
 - uniffi (Rust)
 - uniffi_pipeline (Rust)
@@ -1904,6 +1904,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - app.cash.sqldelight:async-extensions
 - app.cash.sqldelight:coroutines-extensions
 - app.cash.sqldelight:jdbc-driver
+- app.cash.sqldelight:native-driver
 - app.cash.sqldelight:runtime
 - app.cash.sqldelight:sqlite-driver
 - app.cash.sqldelight:web-worker-driver
@@ -1920,6 +1921,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - com.typesafe:config
 - co.touchlab:kermit
 - co.touchlab:kermit-core
+- co.touchlab:sqliter-driver
 - co.touchlab:stately-concurrency
 - co.touchlab:stately-concurrent-collections
 - co.touchlab:stately-strict
@@ -1934,6 +1936,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - io.insert-koin:koin-core-viewmodel
 - io.ktor:ktor-client-content-negotiation
 - io.ktor:ktor-client-core
+- io.ktor:ktor-client-darwin
 - io.ktor:ktor-client-js
 - io.ktor:ktor-client-okhttp
 - io.ktor:ktor-client-websockets
@@ -1986,6 +1989,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - org.jetbrains.compose.annotation-internal:annotation
 - org.jetbrains.compose.collection-internal:collection
 - org.jetbrains.compose.components:components-resources
+- org.jetbrains.compose.components:components-resources-iosArm64
 - org.jetbrains.compose.components:components-resources-wasmJs
 - org.jetbrains.compose.foundation:foundation
 - org.jetbrains.compose.foundation:foundation-layout
@@ -2004,6 +2008,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 - org.jetbrains.compose.ui:ui-graphics
 - org.jetbrains.compose.ui:ui-skiko
 - org.jetbrains.compose.ui:ui-text
+- org.jetbrains.compose.ui:ui-uikit
 - org.jetbrains.compose.ui:ui-unit
 - org.jetbrains.compose.ui:ui-util
 - org.jetbrains.kotlin:kotlin-reflect

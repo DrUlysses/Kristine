@@ -33,12 +33,14 @@ import androidx.window.core.layout.WindowSizeClass
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import dr.ulysses.Platform
 import dr.ulysses.entities.LyricLine
 import dr.ulysses.entities.Lyrics
 import dr.ulysses.entities.Song
 import dr.ulysses.models.MainViewModel
 import dr.ulysses.network.NetworkManager
 import dr.ulysses.network.PlayOn
+import dr.ulysses.platform
 import dr.ulysses.player.Casting
 import dr.ulysses.player.Player
 import dr.ulysses.player.RepeatMode
@@ -564,8 +566,8 @@ private fun NowPlayingContent(
                     }
                 }
 
-                // Android has hardware volume keys; a server's volume is set here
-                if (isDesktopOrWasm() || state.isRemotePlaying) {
+                // Phones have hardware volume keys; a server's volume is set here
+                if (platform == Platform.Desktop || platform == Platform.Web || state.isRemotePlaying) {
                     item {
                         var volume by remember {
                             mutableStateOf(getVolume())
@@ -1012,7 +1014,6 @@ fun getCurrentPosition(): Int = (getCurrentPositionMs() / 1000).toInt()
 expect fun getCurrentPositionMs(): Long
 expect fun getVolume(): Float
 expect fun setVolume(volume: Float)
-expect fun isDesktopOrWasm(): Boolean
 
 /**
  * The window's size class, for layouts that change with the width.

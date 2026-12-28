@@ -1,7 +1,10 @@
 package dr.ulysses.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -164,40 +167,6 @@ actual fun MusicFolderNotice(onConnect: () -> Unit) {
             title = "Changes here aren't kept",
             text = "Kristine is open in another tab, or this is a private window. The library lasts until this tab closes."
         )
-    }
-}
-
-@Composable
-private fun Notice(
-    title: String,
-    text: String,
-    actions: @Composable () -> Unit = {},
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-            }
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            actions()
-        }
     }
 }
 
@@ -378,12 +347,4 @@ private fun LoginField(
         }
     },
     modifier = Modifier.fillMaxWidth()
-)
-
-// Below each other where they don't fit side by side
-@Composable
-private fun NoticeButtons(buttons: @Composable FlowRowScope.() -> Unit) = FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.padding(top = 12.dp),
-    content = buttons
 )

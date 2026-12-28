@@ -53,7 +53,6 @@ class PlaybackService : MediaLibraryService() {
         private const val CHANNEL_ID = "kristine_session_notification_channel_id"
     }
 
-    @UnstableApi // MediaSessionService.setListener
     override fun onCreate() {
         super.onCreate()
         exo = ExoPlayer.Builder(this).build().apply {
@@ -101,7 +100,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    @OptIn(UnstableApi::class)
     private fun castTo(device: CastDevice?) {
         // From one Cast device to another it plays on
         val isCastPlaying = castPlayer?.playWhenReady == true
@@ -149,7 +147,6 @@ class PlaybackService : MediaLibraryService() {
     /**
      * Moves the queue, where it is, to the player [to].
      */
-    @OptIn(UnstableApi::class)
     private fun play(
         to: MediaPlayer,
         playWhenReady: Boolean,
@@ -174,12 +171,10 @@ class PlaybackService : MediaLibraryService() {
         onIsPlayingChangedOnDevice(to.isPlaying)
     }
 
-    @OptIn(UnstableApi::class)
     override fun onGetSession(
         controllerInfo: MediaSession.ControllerInfo,
     ): MediaLibrarySession? = mediaSession
 
-    @OptIn(UnstableApi::class)
     override fun onTaskRemoved(rootIntent: Intent?) {
         mediaSession?.let {
             val player = it.player
@@ -189,7 +184,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    @UnstableApi
     override fun onDestroy() {
         scope.cancel()
         Casting.caster = null
@@ -208,7 +202,6 @@ class PlaybackService : MediaLibraryService() {
     /**
      * Tells the app what [player] does while it's the one that plays, and skips what it can't play.
      */
-    @UnstableApi
     private inner class PlaybackListener(private val player: MediaPlayer) : MediaPlayer.Listener {
         private val isInUse
             get() = PlayerObject.player === player
@@ -255,7 +248,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    @UnstableApi // MediaSessionService.Listener
     private inner class MediaSessionServiceListener : Listener {
 
         // Android 12+: a controller tried to resume playback while the service is in the background
