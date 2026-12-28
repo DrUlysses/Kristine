@@ -36,15 +36,13 @@ class KeepAliveService : Service() {
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    "Connection and tasks",
-                    NotificationManager.IMPORTANCE_LOW
-                )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                "Connection and tasks",
+                NotificationManager.IMPORTANCE_LOW
             )
-        }
+        )
         scope.launch {
             reasons().collect { reason ->
                 if (reason == null) {

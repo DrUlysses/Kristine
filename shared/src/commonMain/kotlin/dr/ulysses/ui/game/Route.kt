@@ -106,7 +106,7 @@ class Route(
      * @param isUrgent Whether it may turn on every half beat at first
      * @param isComplete Whether it must lead to everything that already falls
      */
-    private inner class Care(
+    private class Care(
         val gap: Float,
         val speed: Float,
         val isUrgent: Boolean = false,

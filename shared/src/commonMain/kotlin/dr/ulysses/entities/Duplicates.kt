@@ -23,6 +23,15 @@ import kotlin.math.roundToInt
 expect suspend fun deleteSongFile(path: String): Boolean
 
 /**
+ * Whether [a] and [b] are one file: Android ignores letter case and how accents are stored in file names, so the library
+ * can have it twice.
+ */
+internal expect fun isSameFile(
+    a: String,
+    b: String,
+): Boolean
+
+/**
  * Asks the user once to let the app change the song files of [paths] that other apps created, which Android 11+
  * requires; files the user refuses then fail to change. Files refused before are asked for only when [again].
  */
@@ -177,7 +186,7 @@ suspend fun findDuplicates(onProgress: (step: String, done: Int, total: Int) -> 
         }
     ) { song ->
         song.path to identify(song)
-    }.forEach { (path, match) ->
+    }.forEach { [path, match] ->
         matches[path] = match
     }
     val keptTogether = KeptTogether.pairs()
@@ -361,14 +370,19 @@ suspend fun resolveDuplicates(
             it.path != keeper.path
         }
     }
-    allowChanges(deletions.flatMap { (_, copies) ->
+    allowChanges(deletions.flatMap { [_, copies] ->
         copies.map {
             it.path
         }
     })
-    return deletions.flatMap { (keeper, copies) ->
+    return deletions.flatMap { [keeper, copies] ->
         copies.filter { song ->
-            val deleted = deleteSongFile(song.path)
+            val deleted = kept.any {
+                isSameFile(
+                    a = it.path,
+                    b = song.path
+                )
+            } || deleteSongFile(song.path)
             if (deleted) {
                 SongRepository.mergeInto(
                     oldPath = song.path,
@@ -406,10 +420,12 @@ fun suggest(group: DuplicateGroup): Suggestion {
     }
     val reason = match.soundMatch?.let {
         "AcoustID recognizes its sound as ${match.title} – ${match.artist} (${(it * 100).roundToInt()}%)"
-    } ?: "Closest to ${match.source}'s ${match.title} – ${match.artist}" +
-    match.durationSeconds?.let {
-        " (${formatTime(it)})"
-    }.orEmpty()
+    } ?: (
+            "Closest to ${match.source}'s ${match.title} – ${match.artist}" +
+                    match.durationSeconds?.let {
+                        " (${formatTime(it)})"
+                    }.orEmpty()
+            )
     return Suggestion(
         recording = recording,
         reason = reason

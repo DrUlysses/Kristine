@@ -23,6 +23,9 @@
             android:name="dr.ulysses.network.KeepAliveService"
             android:foregroundServiceType="connectedDevice"
             android:exported="false"/>
+        <receiver
+            android:name="dr.ulysses.network.ApprovalReceiver"
+            android:exported="false"/>
         <service
             android:name="dr.ulysses.player.PlaybackService"
             android:foregroundServiceType="mediaPlayback"

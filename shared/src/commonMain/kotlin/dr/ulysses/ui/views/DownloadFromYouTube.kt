@@ -77,11 +77,11 @@ fun DownloadLinkDialog(
                 Text(
                     if (intoPlaylist == null) {
                         "A video's song, or every song of a playlist, is added here unsorted. The menu shows the " +
-                            "progress."
+                                "progress."
                     } else {
                         "Every song of the playlist is added here unsorted, and to this playlist as it downloads; " +
-                            "unnamed, it takes the YouTube playlist's name. Songs here already join it without a " +
-                            "download."
+                                "unnamed, it takes the YouTube playlist's name. Songs here already join it without a " +
+                                "download."
                     }
                 )
                 OutlinedTextField(

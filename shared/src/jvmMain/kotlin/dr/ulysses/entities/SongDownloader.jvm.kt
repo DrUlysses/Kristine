@@ -60,7 +60,7 @@ private suspend fun downloadMp3(
     fileName: String,
     onProgress: (String) -> Unit,
 ): File {
-    val (exitCode, output) = ytDlp(
+    val [exitCode, output] = ytDlp(
         "--extract-audio",
         "--audio-format", "mp3",
         "--no-playlist",

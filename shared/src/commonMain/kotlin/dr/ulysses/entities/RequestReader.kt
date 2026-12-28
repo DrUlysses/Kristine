@@ -116,7 +116,7 @@ internal object RequestReader {
      * What a song for the [wanted] tags is better without: the model finds what is close but doesn't know opposites,
      * and a song can be tagged both relaxed and energetic.
      */
-    private fun opposites(wanted: List<String>): List<String> = OPPOSITES.filter { (some, others) ->
+    private fun opposites(wanted: List<String>): List<String> = OPPOSITES.filter { [some, others] ->
         wanted.count(some::contains) > wanted.count(others::contains)
     }.flatMap {
         it.second

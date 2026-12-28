@@ -93,7 +93,7 @@ object BackgroundTasks {
                         total = sync.total
                     )
                 },
-                autoSort.sorting?.let { (done, total) ->
+                autoSort.sorting?.let { [done, total] ->
                     RunningTask(
                         name = "Auto-sort: sorting",
                         screen = TaskScreen.AutoSort,
@@ -115,7 +115,7 @@ object BackgroundTasks {
                 ).takeIf {
                     autoSort.isRunning
                 },
-                merge?.let { (done, total) ->
+                merge?.let { [done, total] ->
                     RunningTask(
                         name = "Merging names",
                         screen = TaskScreen.MergeNames,
@@ -159,7 +159,7 @@ object BackgroundTasks {
                         total = duplicates.total
                     )
                 },
-                maintenance?.let { (name, progress) ->
+                maintenance?.let { [name, progress] ->
                     RunningTask(
                         name = name,
                         screen = TaskScreen.Unsorted,

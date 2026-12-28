@@ -27,6 +27,7 @@ import androidx.media3.common.Player as MediaPlayer
 import androidx.media3.session.R as MediaSessionR
 import androidx.media3.ui.R as MediaUiR
 
+@OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
@@ -281,10 +282,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun ensureNotificationChannel(notificationManagerCompat: NotificationManagerCompat) {
-        if (
-            Build.VERSION.SDK_INT < 26 ||
-            notificationManagerCompat.getNotificationChannel(CHANNEL_ID) != null
-        ) {
+        if (notificationManagerCompat.getNotificationChannel(CHANNEL_ID) != null) {
             return
         }
 

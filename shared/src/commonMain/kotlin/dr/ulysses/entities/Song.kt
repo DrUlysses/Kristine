@@ -137,12 +137,13 @@ object SongRepository : KoinComponent {
                     db.playlistSongQueries.countBySong(path).awaitAsOne() == 0L
 
             val scannedByLowercase = scannedPaths.associateBy {
-                it.lowercase()
+                composed(it).lowercase()
             }
-            for ((path, state) in stored) {
-                // Where names ignore case, MediaStore may know the file only in another spelling (after a case-only
-                // move) and denies the app this one: the entry takes the scan's spelling
-                val respelled = scannedByLowercase[path.lowercase()]?.takeIf {
+            for ([path, state] in stored) {
+                // Where names ignore case and how accents are stored, MediaStore may know the file only in another
+                // spelling (after a move that changes nothing else) and denies the app this one: the entry takes the
+                // scan's spelling
+                val respelled = scannedByLowercase[composed(path).lowercase()]?.takeIf {
                     path !in scannedPaths &&
                             it !in claimed &&
                             (it !in stored || makesWay(it))
@@ -456,7 +457,11 @@ object SongRepository : KoinComponent {
                         it.path == path
                     }
                 }
-            } ?: byTitleAndArtist[titleAndArtist(song)]?.singleOrNull()
+            } ?: byTitleAndArtist[titleAndArtist(song)]?.let { same ->
+                same.singleOrNull() ?: same.singleOrNull {
+                    it.title == song.title && it.artist == song.artist
+                }
+            }
         }
     }
 
@@ -467,7 +472,7 @@ object SongRepository : KoinComponent {
     ): String? {
         val segments = path.split('/').asReversed()
         val scored = candidates.map { candidate ->
-            candidate to candidate.split('/').asReversed().zip(segments).takeWhile { (a, b) ->
+            candidate to candidate.split('/').asReversed().zip(segments).takeWhile { [a, b] ->
                 a == b
             }.size
         }
@@ -690,7 +695,7 @@ object SongRepository : KoinComponent {
     }
 
     /**
-     * The songs that match [query], then the other songs of playlists of that name. Compared here, not in SQL: SQLite's
+     * The songs that match [input], then the other songs of playlists of that name. Compared here, not in SQL: SQLite's
      * LIKE ignores case only for Latin letters.
      */
     suspend fun search(input: String): List<Song> {
@@ -703,20 +708,11 @@ object SongRepository : KoinComponent {
             val [matching, others] = db.songQueries.selectAllSongs(::listedSong).awaitAsList()
                 .partition { (val title, val album, val artist) ->
                     listOfNotNull(title, artist, album).any {
-                        it.contains(
-                            other = query,
-                            ignoreCase = true
-                        )
+                        it.containsText(query)
                     }
                 }
             val inPlaylists = db.playlistSongQueries.selectNamesAndPaths().awaitAsList().filter {
-                it.playlist_name.contains(
-                    other = query,
-                    ignoreCase = true
-                ) || it.song_path.contains(
-                    other = query,
-                    ignoreCase = true
-                )
+                it.playlist_name.containsText(query) || it.song_path.containsText(query)
             }.map {
                 it.song_path
             }.toSet()

@@ -116,7 +116,7 @@ object PlaylistMaker {
         idea: PlaylistIdea,
         size: Int?,
     ): List<Song> {
-        val tags = TagRepository.all().mapValues { (_, words) ->
+        val tags = TagRepository.all().mapValues { [_, words] ->
             words.filterNot {
                 it.isRemoved
             }.map {
@@ -142,7 +142,7 @@ object PlaylistMaker {
         }.map {
             it.first
         }
-        val (likely, others) = matches.partition {
+        val [likely, others] = matches.partition {
             tags[it.path].orEmpty().none(idea.unlikely::contains)
         }
         return if (size == null) {

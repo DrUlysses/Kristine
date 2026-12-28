@@ -151,9 +151,10 @@ fun featuredOf(song: Song) = song.artist.split(FEATURING).drop(1).map {
 }
 
 /**
- * Equal for the spellings of one name: case, punctuation, "&" for "and" and "ё" for "е" aside.
+ * Equal for the spellings of one name: case, punctuation, "&" for "and", "ё" for "е" and how accents are stored
+ * aside. "Café" and "Cafe" are different names.
  */
-fun nameKey(name: String) = name.lowercase().replace(
+fun nameKey(name: String) = composed(name).lowercase().replace(
     oldValue = "&",
     newValue = "and"
 ).replace(
@@ -162,6 +163,34 @@ fun nameKey(name: String) = name.lowercase().replace(
 ).filter {
     it.isLetterOrDigit()
 }
+
+/**
+ * Whether a search for [query] finds this text: case aside, and "é" as one character is the same as "e" with a
+ * separate accent.
+ */
+internal fun String.containsText(query: String) = decomposed(this).contains(
+    other = decomposed(query),
+    ignoreCase = true
+)
+
+/**
+ * [text] with every accent as a character of its own (Unicode's NFD). Not composed: then "Cafe" would no longer find
+ * a "Café" stored this way.
+ */
+internal expect fun decomposed(text: String): String
+
+/**
+ * [text] with every accent as part of its letter (Unicode's NFC): the same for names that look the same.
+ */
+internal expect fun composed(text: String): String
+
+/**
+ * Whether [a] and [b] are written the same, however their accents are stored.
+ */
+internal fun looksSame(
+    a: String?,
+    b: String?,
+) = a == b || (a != null && b != null && composed(a) == composed(b))
 
 /**
  * What a list sorted by [name]'s [nameKey] shows while fast scrolling past it: its first letter, or "#" for a number.
@@ -254,11 +283,21 @@ fun albumKey(song: Song) = albumTitleOf(song)?.let {
 /**
  * The spelling most of [names] use.
  */
-fun mostCommon(names: List<String>) = names.groupingBy {
-    it
-}.eachCount().maxBy {
-    it.value
-}.key
+fun mostCommon(names: List<String>) = spellings(names).first().first
+
+/**
+ * Each spelling in [names] and how many use it, the most used first. One that is stored in two ways is the way most
+ * use.
+ */
+internal fun spellings(names: List<String>): List<Pair<String, Int>> = names.groupBy(::composed).values.map { same ->
+    same.groupingBy {
+        it
+    }.eachCount().maxBy {
+        it.value
+    }.key to same.size
+}.sortedByDescending {
+    it.second
+}
 
 private val FEATURING = Regex(
     pattern = """,\s*|\s+(?:feat\.?|ft\.?|featuring)\s+""",

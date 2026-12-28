@@ -34,6 +34,15 @@ data class MoveInQueueCommand(
     val path: String,
 ) : WebSocketCommand
 
+/**
+ * Takes the song at [path] out of the server's queue: the copy closest to [index], as the queue may have changed since.
+ */
+@Serializable
+data class RemoveFromQueueCommand(
+    val index: Int,
+    val path: String,
+) : WebSocketCommand
+
 @Serializable
 data object PauseCommand : WebSocketCommand
 

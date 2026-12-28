@@ -199,7 +199,7 @@ open class MediaLibrarySessionCallback(context: Context) :
             nameKey(artistOf(it))
         }.entries.sortedBy {
             it.key
-        }.map { (key, songs) ->
+        }.map { [key, songs] ->
             folder(
                 id = "$ARTIST$SEP$key",
                 title = mostCommon(songs.map(::artistOf))
@@ -207,13 +207,13 @@ open class MediaLibrarySessionCallback(context: Context) :
         }
 
         // One album per title and artist, so two artists' albums of the same name stay apart
-        ALBUMS -> library().groupBy(::albumKey).entries.mapNotNull { (key, songs) ->
+        ALBUMS -> library().groupBy(::albumKey).entries.mapNotNull { [key, songs] ->
             key?.let {
                 it to songs
             }
         }.sortedBy {
             it.first
-        }.map { (key, songs) ->
+        }.map { [key, songs] ->
             folder(
                 id = "$ALBUM$SEP$key",
                 title = mostCommon(songs.mapNotNull(::albumTitleOf))

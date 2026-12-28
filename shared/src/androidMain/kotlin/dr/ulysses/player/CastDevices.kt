@@ -97,7 +97,7 @@ internal fun castDevices(context: Context): Flow<List<CastDevice>> = callbackFlo
         listener
     )
     awaitClose {
-        runCatching {
+        val _ = runCatching {
             nsd.stopServiceDiscovery(listener)
         }
     }

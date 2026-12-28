@@ -146,7 +146,6 @@ internal fun Route.libraryApi() {
             "Not a setting for clients"
         }
         SettingsRepository.upsert(setting)
-        Unit
     }
     serve(LibraryRoutes.DEVICE_REMOVE) { id: String ->
         DeviceAccess.remove(id)
@@ -159,7 +158,6 @@ internal fun Route.libraryApi() {
     }
     serve(LibraryRoutes.TAG_EDIT) { edit: TagEdit ->
         TagRepository.ownEdit(edit)
-        Unit
     }
     serve(LibraryRoutes.AI_ASK) { request: AskRequest ->
         LanguageModel.ask(

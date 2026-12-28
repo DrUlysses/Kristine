@@ -7,3 +7,8 @@ actual suspend fun allowChanges(
     paths: List<String>,
     again: Boolean,
 ) = MusicFolder.allowChanges()
+
+internal actual fun isSameFile(
+    a: String,
+    b: String,
+): Boolean = a == b

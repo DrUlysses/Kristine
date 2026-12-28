@@ -182,18 +182,12 @@ object PlaylistRepository : KoinComponent {
         }
         return sharedDatabase { appDatabase ->
             val withSong = appDatabase.playlistSongQueries.selectNamesAndPaths().awaitAsList().filter {
-                it.song_path.contains(
-                    other = query,
-                    ignoreCase = true
-                )
+                it.song_path.containsText(query)
             }.map {
                 it.playlist_name
             }.toSet()
             appDatabase.playlistQueries.selectAll().awaitAsList().filter {
-                it.name in withSong || it.name.contains(
-                    other = query,
-                    ignoreCase = true
-                )
+                it.name in withSong || it.name.containsText(query)
             }.map {
                 it.toPlaylist()
             }

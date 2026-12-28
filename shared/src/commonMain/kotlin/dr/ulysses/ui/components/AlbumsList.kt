@@ -42,7 +42,7 @@ fun AlbumsList(
             }.entries
                 .sortedBy {
                     it.key
-                }.map { (key, inAlbum) ->
+                }.map { [key, inAlbum] ->
                     AlbumRow(
                         key = key,
                         album = AlbumRef(

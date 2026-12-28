@@ -51,3 +51,10 @@ data class PositionUpdate(
     val sentAtMs: Long,
     val positionMs: Long,
 ) : PlayerUpdate
+
+/**
+ * Sent once to each client: this server takes a [RemoveFromQueueCommand]. Older apps ignore it, older servers don't
+ * send it.
+ */
+@Serializable
+data object CanRemoveFromQueueUpdate : PlayerUpdate

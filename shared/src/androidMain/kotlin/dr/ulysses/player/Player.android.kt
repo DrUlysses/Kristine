@@ -2,6 +2,7 @@ package dr.ulysses.player
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -27,6 +28,7 @@ object PlayerObject {
 }
 
 // The player must be called on the main thread
+@OptIn(UnstableApi::class)
 private fun onMain(block: MediaPlayer.() -> Unit) {
     MainScope().launch {
         PlayerObject.player?.block()

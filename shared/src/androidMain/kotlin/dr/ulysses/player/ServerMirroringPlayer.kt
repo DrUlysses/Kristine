@@ -48,7 +48,7 @@ internal class ServerMirroringPlayer(player: MediaPlayer) : ForwardingSimpleBase
         if (!isMirroring) {
             return state
         }
-        val (songs, current) = neighbors()
+        val [songs, current] = neighbors()
         if (Player.state.currentSong == null || songs.isEmpty()) {
             return state.buildUpon()
                 .setPlaylist(emptyList())
@@ -101,7 +101,7 @@ internal class ServerMirroringPlayer(player: MediaPlayer) : ForwardingSimpleBase
         when {
             mediaItemIndex > current -> Player.onNextCommand()
             mediaItemIndex in 0..<current -> Player.onPreviousCommand()
-            else -> Player.onSeekCommand((positionMs.coerceAtLeast(0) / 1000).toInt())
+            else -> Player.onSeekCommand(positionMs.coerceAtLeast(0))
         }
         return Futures.immediateVoidFuture()
     }

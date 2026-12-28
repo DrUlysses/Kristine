@@ -86,7 +86,7 @@ object SortSuggestions {
      * EP, single or compilation. Null for what it doesn't know, as for most rare songs.
      */
     private suspend fun byCatalog(match: Sync.Match): SortSuggestion? = decide(
-        tagsOf(match).map { (name, own, server) ->
+        tagsOf(match).map { [name, own, server] ->
             when (name) {
                 ARTIST -> {
                     val deezer = Catalog.artistName(artistOf(match.server)) ?: Catalog.artistName(artistOf(match.own))
@@ -173,7 +173,7 @@ object SortSuggestions {
         match: Sync.Match,
         library: List<Song>,
     ): SortSuggestion? = decide(
-        tagsOf(match).map { (name, own, server) ->
+        tagsOf(match).map { [name, own, server] ->
             val uses = when (name) {
                 ARTIST -> { value: String ->
                     library.count {
@@ -228,14 +228,14 @@ object SortSuggestions {
     ): Map<Sync.Match, SortSuggestion> {
         val groups = matches.groupBy(::tagsOf).toList()
         return groups.chunked(BATCH).flatMap { batch ->
-            val prompt = batch.mapIndexed { index, (tags, songs) ->
+            val prompt = batch.mapIndexed { index, [tags, songs] ->
                 val song = songs.first()
                 Question(
                     id = index,
                     songs = songs.size,
                     title = song.own.title,
                     artist = song.own.artist,
-                    differences = tags.map { (name, own, server) ->
+                    differences = tags.map { [name, own, server] ->
                         "$name: this device \"$own\", server \"$server\""
                     },
                     // How the rest of both libraries writes this artist, so the answer fits them
@@ -249,7 +249,7 @@ object SortSuggestions {
                 prompt = json.encodeToString(prompt)
             )?.answers.orEmpty()
             answers.flatMap { answer ->
-                val (_, songs) = batch.getOrNull(answer.id) ?: return@flatMap emptyList()
+                val [_, songs] = batch.getOrNull(answer.id) ?: return@flatMap emptyList()
                 val choice = when (answer.choice.lowercase()) {
                     "server" -> Sync.Choice.Server
                     "device" -> Sync.Choice.Mine
@@ -269,8 +269,11 @@ object SortSuggestions {
         Triple(TITLE, match.own.title, match.server.title),
         Triple(ARTIST, match.own.artist, match.server.artist),
         Triple(ALBUM, match.own.album.orEmpty(), match.server.album.orEmpty())
-    ).filter {
-        it.second != it.third
+    ).filterNot {
+        looksSame(
+            a = it.second,
+            b = it.third
+        )
     }
 
     @Serializable
@@ -316,7 +319,7 @@ object SortSuggestions {
     private const val BATCH = 25
     private const val MAX_ALBUMS = 15
 
-    private val SYSTEM = """
+    private const val SYSTEM = """
         You keep a music library consistent. Each question is one song (or several songs that differ the same way)
         whose tags differ between this device and the server. Pick the side whose tags are right:
         - the official spelling of the artist and title, as the artist writes it (letter case, "The", spacing, accents);

@@ -264,7 +264,7 @@ fun SyncView() {
                     },
                     chosen = choices,
                     enabled = isIdle,
-                    reasons = state.suggestions.mapValues { (_, suggestion) ->
+                    reasons = state.suggestions.mapValues { [_, suggestion] ->
                         suggestionText(
                             suggestion = suggestion,
                             direction = direction
@@ -377,21 +377,33 @@ private data class Change(
 
 private fun changes(different: List<Sync.Match>): List<Change> {
     fun tags(match: Sync.Match) = listOfNotNull(
-        Triple("Title", match.own.title, match.server.title).takeIf {
-            it.second != it.third
+        Triple("Title", match.own.title, match.server.title).takeUnless {
+            looksSame(
+                a = it.second,
+                b = it.third
+            )
         },
-        Triple("Artist", match.own.artist, match.server.artist).takeIf {
-            it.second != it.third
+        Triple("Artist", match.own.artist, match.server.artist).takeUnless {
+            looksSame(
+                a = it.second,
+                b = it.third
+            )
         },
-        Triple("Album", match.own.album.orEmpty(), match.server.album.orEmpty()).takeIf {
-            it.second != it.third
+        Triple("Album", match.own.album.orEmpty(), match.server.album.orEmpty()).takeUnless {
+            looksSame(
+                a = it.second,
+                b = it.third
+            )
         }
     )
 
-    val (titles, others) = different.partition {
-        it.own.title != it.server.title
+    val [titles, others] = different.partition {
+        !looksSame(
+            a = it.own.title,
+            b = it.server.title
+        )
     }
-    val grouped = others.groupBy(::tags).map { (tags, songs) ->
+    val grouped = others.groupBy(::tags).map { [tags, songs] ->
         Change(
             section = if (tags.first().first == "Artist") {
                 Change.Section.Artist
@@ -495,7 +507,7 @@ private fun LazyListScope.differentList(
             }
         }
     }
-    changes.groupBy(Change::section).forEach { (section, inSection) ->
+    changes.groupBy(Change::section).forEach { [section, inSection] ->
         item(
             key = "different/${section.name}"
         ) {
@@ -564,7 +576,7 @@ private fun LazyListScope.differentList(
                 }
             ) {
                 Column {
-                    change.tags.forEach { (name, here, server) ->
+                    change.tags.forEach { [name, here, server] ->
                         // The tag's name only where it isn't the section's
                         val prefix = if (name == section.title) {
                             ""

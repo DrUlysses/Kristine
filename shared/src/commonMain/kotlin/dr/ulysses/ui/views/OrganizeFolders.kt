@@ -270,10 +270,10 @@ private fun PlanContent(plan: OrganizePlan) {
                     }
                     items(
                         items = plan.skipped,
-                        key = { (song, _) ->
+                        key = { [song, _] ->
                             "skipped:${song.path}"
                         }
-                    ) { (song, reason) ->
+                    ) { [song, reason] ->
                         ListItem(
                             supportingContent = {
                                 Text(

@@ -458,10 +458,10 @@ object Sync {
             ).filter {
                 it.state != Song.State.NotDownloaded
             }
-            val (ownSorted, ownUnsorted) = own.partition {
+            val [ownSorted, ownUnsorted] = own.partition {
                 it.state == Song.State.Sorted
             }
-            val (serverSorted, serverUnsorted) = server.partition {
+            val [serverSorted, serverUnsorted] = server.partition {
                 it.state == Song.State.Sorted
             }
             val sortHere = sortMatches(
@@ -469,7 +469,7 @@ object Sync {
                 sorted = serverSorted
             ) {
                 serverSameSound(it)
-            }.map { (unsorted, sorted) ->
+            }.map { [unsorted, sorted] ->
                 Match(
                     own = unsorted,
                     server = sorted
@@ -483,7 +483,7 @@ object Sync {
                     songs = it,
                     sorted = ownSorted
                 )
-            }.map { (unsorted, sorted) ->
+            }.map { [unsorted, sorted] ->
                 Match(
                     own = sorted,
                     server = unsorted
@@ -520,9 +520,12 @@ object Sync {
                     songs = ownSorted,
                     library = serverSorted
                 )
-            ).mapNotNull { (song, match) ->
+            ).mapNotNull { [song, match] ->
                 match?.takeIf {
-                    it.title != song.title || it.artist != song.artist || it.album != song.album
+                    !isTaggedAlike(
+                        a = it,
+                        b = song
+                    )
                 }?.let {
                     Match(
                         own = song,
@@ -560,6 +563,20 @@ object Sync {
         }
     }
 
+    private fun isTaggedAlike(
+        a: Song,
+        b: Song,
+    ) = looksSame(
+        a = a.title,
+        b = b.title
+    ) && looksSame(
+        a = a.artist,
+        b = b.artist
+    ) && looksSame(
+        a = a.album,
+        b = b.album
+    )
+
     /**
      * Each of [unsorted] with its copy among [sorted], by name, else by [bySound]; one copy sorts only one song.
      */
@@ -579,7 +596,7 @@ object Sync {
         }.map {
             it.first
         })
-        return byName.mapNotNull { (song, match) ->
+        return byName.mapNotNull { [song, match] ->
             (match ?: sound[song.path])?.let {
                 song to it
             }
@@ -774,7 +791,7 @@ object Sync {
                     it.second
                 })
             )
-        }.mapNotNull { (path, match) ->
+        }.mapNotNull { [path, match] ->
             match?.let {
                 path to it
             }
@@ -964,7 +981,7 @@ object Sync {
                 library = serverSorted
             )
         )
-        pairs.forEach { (own, server) ->
+        pairs.forEach { [own, server] ->
             server ?: return@forEach
             check(NetworkManager.isConnected.value) {
                 "The connection to the server ended"
@@ -1046,7 +1063,7 @@ object Sync {
             it.name
         }
         var skipped = 0
-        playlists.forEachIndexed { index, (pair, strategy) ->
+        playlists.forEachIndexed { index, [pair, strategy] ->
             check(NetworkManager.isConnected.value) {
                 "The connection to the server ended"
             }
@@ -1081,7 +1098,7 @@ object Sync {
                         name = "${pair.name} (server)",
                         taken = ownNames
                     )
-                )?.let { (playlist, oldName) ->
+                )?.let { [playlist, oldName] ->
                     PlaylistRepository.save(
                         playlist = playlist,
                         oldName = oldName,
@@ -1107,7 +1124,7 @@ object Sync {
                         name = "${pair.name} (client)",
                         taken = serverNames
                     )
-                )?.let { (playlist, oldName) ->
+                )?.let { [playlist, oldName] ->
                     LibraryClient.savePlaylist(
                         PlaylistSaveRequest(
                             playlist = playlist,

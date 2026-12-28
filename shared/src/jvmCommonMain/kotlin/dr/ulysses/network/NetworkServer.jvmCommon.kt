@@ -30,6 +30,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.net.InetAddress
 import java.net.NetworkInterface
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.use
 
@@ -223,6 +224,7 @@ actual class NetworkServer {
                     closeOnRemoval()
                     // Ends with the connection
                     launch {
+                        send(Frame.Text(Json.encodeToString<PlayerUpdate>(CanRemoveFromQueueUpdate)))
                         // The whole queue may be long, so it only goes out when it changed
                         var sentQueue: List<Song>? = null
                         windows.collect { window ->
@@ -453,8 +455,17 @@ actual class NetworkServer {
                 }
             }
 
+            is RemoveFromQueueCommand -> {
+                val songs = Player.state.currentPlaylist.songs
+                songs.indices.filter {
+                    songs[it].path == command.path
+                }.minByOrNull {
+                    abs(it - command.index)
+                }?.let(Player::onRemoveFromQueueCommand)
+            }
+
             PauseCommand -> Player.onPauseCommand()
-            is SeekCommand -> Player.onSeekCommand(command.position)
+            is SeekCommand -> Player.onSeekCommand(command.position * 1000L)
             is SetVolumeCommand -> Player.onVolumeCommand(command.volume)
             is ShuffleCommand -> Player.setShuffle(command.shuffle)
             is RadioCommand -> Player.setRadio(command.on)
@@ -511,6 +522,9 @@ actual class NetworkServer {
 
             // Only sent to the client that asked
             is PositionUpdate -> Unit
+
+            // Each client gets it when it connects
+            CanRemoveFromQueueUpdate -> Unit
 
             // Every client's connection sends them itself
             is ApprovalRequestsUpdate -> Unit

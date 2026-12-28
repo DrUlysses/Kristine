@@ -124,11 +124,13 @@ fun RemoveSongsButton(
                 when {
                     isOne && deleteFiles -> "$name and its file are deleted, and it leaves its playlists."
                     isOne -> "$name leaves the library and its playlists. Its file stays, and refreshing the " +
-                        "library doesn't add it again."
+                            "library doesn't add it again."
+
                     deleteFiles -> "The ${songs.size} songs of $name and their files are deleted, and they leave " +
-                        "their playlists."
+                            "their playlists."
+
                     else -> "The ${songs.size} songs of $name leave the library and their playlists. Their files " +
-                        "stay, and refreshing the library doesn't add them again."
+                            "stay, and refreshing the library doesn't add them again."
                 }
             )
         },

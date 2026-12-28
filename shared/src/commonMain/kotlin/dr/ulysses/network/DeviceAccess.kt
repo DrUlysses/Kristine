@@ -33,7 +33,7 @@ object DeviceAccess : KoinComponent {
     private val ANSWER_TIME = 2.minutes
 
     // Finding the server's log takes a while
-    private val CODE_TIME = 10.minutes
+    internal val CODE_TIME = 10.minutes
     private val REFUSED_TIME = 5.minutes
 
     // For all devices together: trying every code would take months

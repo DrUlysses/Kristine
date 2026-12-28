@@ -184,7 +184,7 @@ fun Main() {
                 route = ManageUnsortedList
             )
         }
-        val (title, route) = when (screen) {
+        val [title, route] = when (screen) {
             TaskScreen.Sync -> SYNC to SyncLibrary
             TaskScreen.AutoSort -> AUTO_SORT to AutoSortSongs
             TaskScreen.Duplicates -> RESOLVE_DUPLICATES to ManageDuplicates
@@ -671,10 +671,7 @@ fun Main() {
                                             onMove = Player::onMoveInQueueCommand.takeIf {
                                                 Player.canMoveInQueue
                                             },
-                                            // A server's queue is changed on the server
-                                            action = if (Player.state.isRemotePlaying) {
-                                                null
-                                            } else {
+                                            action = if (Player.canRemoveFromQueue) {
                                                 { index, _ ->
                                                     IconButton(
                                                         onClick = {
@@ -687,6 +684,8 @@ fun Main() {
                                                         )
                                                     }
                                                 }
+                                            } else {
+                                                null
                                             }
                                         )
                                     }

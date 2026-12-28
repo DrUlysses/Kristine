@@ -35,7 +35,7 @@ expect suspend fun downloadAudio(
 ): String
 
 /**
- * The percent and speed of a yt-dlp progress line like "[download]  45.3% of 3.45MiB at 1.23MiB/s ETA 00:02", or
+ * The percent and speed of a yt-dlp progress line like `[download]  45.3% of 3.45MiB at 1.23MiB/s ETA 00:02`, or
  * null for any other line.
  */
 internal fun downloadProgressOf(line: String): Pair<Int, String?>? {
@@ -126,7 +126,7 @@ object SongDownloader {
         progress.value = start
         try {
             return download { line ->
-                downloadProgressOf(line)?.let { (percent, speed) ->
+                downloadProgressOf(line)?.let { [percent, speed] ->
                     progress.update {
                         it?.copy(
                             percent = percent,

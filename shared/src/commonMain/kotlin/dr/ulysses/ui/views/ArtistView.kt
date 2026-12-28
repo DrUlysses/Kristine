@@ -44,7 +44,7 @@ fun ArtistView(
             nameKey(artistOf(it)) == nameKey(artist)
         }
     }
-    val (withAlbum, withoutAlbum) = bySong.partition {
+    val [withAlbum, withoutAlbum] = bySong.partition {
         albumOf(it) != null
     }
     val libraryAlbums = withAlbum.groupBy {

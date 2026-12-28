@@ -32,6 +32,3 @@ untaggedSorted:
 SELECT path, title, artist, album FROM song WHERE state = 'Sorted' AND path NOT IN (
     SELECT song_path FROM song_tag WHERE source = 'ai' OR removed = 1
 );
-
-wordCounts:
-SELECT word, COUNT(*) AS uses FROM song_tag WHERE removed = 0 GROUP BY word ORDER BY uses DESC LIMIT ?;

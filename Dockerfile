@@ -2,7 +2,8 @@
 # Built from the jars that `./gradlew :serverApp:collectJars` collects (CI does both).
 
 # GraalVM turns them into a program that needs no Java and a fraction of its memory. Takes about 2 minutes and 5 GB
-FROM ghcr.io/graalvm/native-image-community:25 AS build
+# ol8, as newer variants link in a C library for newer processors: the server then doesn't start on older ones
+FROM ghcr.io/graalvm/native-image-community:25-ol8 AS build
 # Without a UTF-8 locale the program can't open files outside ASCII, whatever the locale it runs with
 ENV LANG=C.UTF-8
 WORKDIR /out
