@@ -17,13 +17,25 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 // Below this, two speakers sound as one; a seek's own skip is worse than the drift
 private const val DRIFT_TOLERANCE_MS = 50L
 
+// One check alone may be wrong, e.g. on slow Wi-Fi: the middle one of this many counts
+private const val DRIFT_CHECKS = 3
+
+// A device that isn't in step after this many corrections in a song never lands exactly: each further one must be worth
+// twice as much, as every one is heard as a short pause
+private const val EXACT_CORRECTIONS = 3
+
 // More than any device takes to play on after a seek
 private const val MAX_SEEK_LAG_MS = 1000L
+
+// Longer without a new position, the device's player is stuck
+private val MAX_POSITION_STEP = 1500.milliseconds
+private val POSITION_CHECK_INTERVAL = 20.milliseconds
 
 // The server tells its position in whole seconds; further apart, it was moved
 private const val SEEK_TOLERANCE_MS = 2000L
@@ -100,6 +112,12 @@ object Player {
     // How far ahead to seek so this device is in step once it plays on, learned from one correction to the next
     private var seekLagMs = 0L
     private var wasCorrected = false
+
+    // How far this device was ahead at the last checks, how often it was corrected in this song, and for which delay
+    private val drifts = mutableListOf<Long>()
+    private var corrections = 0
+    private var driftDelayMs = 0L
+    private var isCheckingDrift = false
 
     private val remote get() = state.isRemotePlaying
 
@@ -314,26 +332,72 @@ object Player {
     }
 
     /**
-     * As a remote control that plays along: moves this device to [targetMs] in the followed song when it has drifted
-     * further than [DRIFT_TOLERANCE_MS] from there. Must be called on the main thread, where the device's player lives.
+     * As a remote control that plays along: moves this device to the server's position plus [delayMs] when several checks
+     * agree that it is further than [DRIFT_TOLERANCE_MS] from there. Must be called on the main thread, where the
+     * device's player lives.
      */
-    fun correctDrift(targetMs: Long) {
-        // A Cast device takes seconds to play on after a seek, so chasing the drift would only stutter
-        if (!remote || followedPath == null || Casting.state.device != null || !isPlayingOnDevice()) {
-            wasCorrected = false
+    suspend fun correctDrift(delayMs: Long) {
+        if (isCheckingDrift) {
             return
         }
-        val aheadMs = getCurrentPositionMs() - targetMs
-        if (abs(aheadMs) <= DRIFT_TOLERANCE_MS) {
-            wasCorrected = false
+        if (!canCorrectDrift()) {
+            drifts.clear()
             return
         }
-        // Still behind after the last correction: that is how long this device takes to play on after a seek
+        if (delayMs != driftDelayMs) {
+            driftDelayMs = delayMs
+            forgetDrift()
+        }
+        val positionMs = try {
+            isCheckingDrift = true
+            newPositionOnDevice()
+        } finally {
+            isCheckingDrift = false
+        }
+        // Paused meanwhile, or stuck
+        if (positionMs == null || !canCorrectDrift()) {
+            drifts.clear()
+            return
+        }
+        drifts += positionMs - remotePositionMs() - delayMs
+        if (drifts.size < DRIFT_CHECKS) {
+            return
+        }
+        val aheadMs = drifts.sorted()[DRIFT_CHECKS / 2]
+        drifts.clear()
+        // What is left after a correction is how long this device takes to play on after a seek
         if (wasCorrected && abs(aheadMs) < MAX_SEEK_LAG_MS) {
             seekLagMs = (seekLagMs - aheadMs).coerceIn(0, MAX_SEEK_LAG_MS)
         }
-        wasCorrected = true
-        seekToOnDevice(targetMs + seekLagMs)
+        wasCorrected = abs(aheadMs) > DRIFT_TOLERANCE_MS shl (corrections - EXACT_CORRECTIONS + 1).coerceAtLeast(0)
+        if (wasCorrected) {
+            corrections++
+            seekToOnDevice(remotePositionMs() + delayMs + seekLagMs)
+        }
+    }
+
+    // A Cast device takes seconds to play on after a seek, so chasing the drift would only stutter
+    private fun canCorrectDrift() =
+        remote && state.isPlaying && followedPath != null && Casting.state.device == null && isPlayingOnDevice()
+
+    // After a new song, a seek or a pause the checks before say nothing anymore
+    private fun forgetDrift() {
+        drifts.clear()
+        corrections = 0
+        wasCorrected = false
+    }
+
+    // Android tells its position in steps up to a second apart: in between it looks behind, so only a new one counts
+    private suspend fun newPositionOnDevice(): Long? {
+        val oldMs = getCurrentPositionMs()
+        return withTimeoutOrNull(MAX_POSITION_STEP) {
+            var positionMs = oldMs
+            while (positionMs == oldMs) {
+                delay(POSITION_CHECK_INTERVAL)
+                positionMs = getCurrentPositionMs()
+            }
+            positionMs
+        }
     }
 
     /** As a remote control that plays along: plays [song] (a local copy of the server's current song) on this device. */
@@ -353,10 +417,12 @@ object Player {
             setPlayListOnDevice(listOf(song))
             playTrackOnDevice(0)
             // Where the server is by now, also after a download
-            seekToOnDevice(position() * 1000L)
+            seekToOnDevice(remotePositionMs() + seekLagMs)
+            forgetDrift()
         } else if (song != null && abs(getCurrentPositionMs() - position() * 1000L) > SEEK_TOLERANCE_MS) {
             // Someone moved the server within the song
-            seekToOnDevice(position() * 1000L)
+            seekToOnDevice(remotePositionMs() + seekLagMs)
+            forgetDrift()
         }
         if (song == null) {
             return
@@ -365,6 +431,7 @@ object Player {
             resumeCurrentSongOnDevice()
         } else {
             pauseCurrentSongOnDevice()
+            forgetDrift()
         }
     }
 
